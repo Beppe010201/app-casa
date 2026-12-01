@@ -44,7 +44,8 @@ Principi guida:
       │
       └──HTTPS / WebSocket──>  Supabase          (Postgres + Auth + Storage + Realtime + Edge Functions)
                                      │
-GitHub (repo privato) <── backup settimanale + keep-alive (GitHub Actions)
+GitHub repo PUBBLICO (codice) ── keep-alive (GitHub Actions)
+GitHub repo PRIVATO app-casa-backup <── backup settimanale cifrato
 ```
 
 ### Stack
@@ -78,6 +79,8 @@ Così la futura migrazione a PocketBase richiederà di riscrivere solo `src/data
 - **Row Level Security attiva su TUTTE le tabelle.** Accesso consentito solo ai membri della stessa `household` (funzione helper `is_household_member(household_id)`), più le regole di visibilità (es. calendari personali visibili solo al proprietario).
 - **Chiavi Supabase**: nel frontend SOLO la chiave pubblica (*publishable*, ex `anon`). La chiave segreta (*secret*, ex `service_role`) esiste solo nei segreti delle Edge Functions e di GitHub Actions. Mai nel codice, mai nel repo.
 - `.env` in `.gitignore`; nel repo solo `.env.example` senza valori.
+- **Il repository del codice è PUBBLICO**: nessun dato personale, segreto, dump di database, foto, email o nome reale deve mai finirci (nemmeno nei test, nei seed o nei log). Prima di ogni commit verificare i file inclusi.
+- **Backup**: MAI nel repository pubblico né come artifact di GitHub Actions del repo pubblico. I backup vanno **cifrati** (es. age/GPG, chiave conservata solo dall'utente) e salvati in un **repository separato privato** (`app-casa-backup`).
 - **Storage foto**: bucket privato `attachments`, percorso `household_id/...`, policy che verificano l'appartenenza alla household. Accesso alle immagini solo con URL firmati a scadenza breve.
 - **Niente dati finanziari sensibili**: non si salvano IBAN, numeri di carte, credenziali di fornitori. Per le utenze solo "domiciliata sì/no".
 - **Inviti**: la compagna entra con un codice invito monouso con scadenza, non con link permanenti.
@@ -221,4 +224,4 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 - **Fase corrente**: Fase 0 – Fondamenta (non iniziata)
 - **Ultimo aggiornamento**: 2026-12-01
-- **Note**: account GitHub, Supabase (casa-dev, casa-prod) e Cloudflare da creare/collegare.
+- **Note**: repo GitHub `app-casa` creato (pubblico, contiene README) → clonarlo, non inizializzarne uno nuovo. Progetti Supabase `casa-dev` e `casa-prod` creati. Account Cloudflare creato; progetto Pages da collegare a fine Fase 0. Repo privato `app-casa-backup` da creare in Fase 1.
