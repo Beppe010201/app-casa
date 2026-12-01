@@ -1,0 +1,10 @@
+# Store text files with LF line endings, so Windows and the Linux build server agree
+* text=auto eol=lf
+
+# Binary files: never touch line endings
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary

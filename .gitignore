@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dev-dist/
+coverage/
+
+# Environment files: real values stay on this PC only, never in the public repo
+.env
+.env.*
+!.env.example
+*.local
+
+# Supabase CLI local state (project link, temp files)
+supabase/.temp/
+supabase/.branches/
+
+# Claude Code: local settings and personal permissions
+.claude/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
