@@ -185,6 +185,7 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
 - **Fase 0 – Fondamenta**: repo, progetto Vite+React+TS+Tailwind+PWA, struttura cartelle, collegamento a `casa-dev`, CLI Supabase e prima migrazione vuota, `.env.example`, `docs/`, lint/format, primo deploy su Cloudflare Pages (pagina "Hello casa" installabile).
 - **Fase 1 – Accesso e casa condivisa**: login (email + password), profilo, creazione household, invito con codice, RLS di base, keep-alive e backup con GitHub Actions.
   - ⚠️ Nota keep-alive: nei repository pubblici GitHub **disattiva automaticamente i workflow programmati (`schedule`) dopo 60 giorni senza attività nel repo**. Il keep-alive deve tenerne conto (es. avviso quando il workflow viene disattivato, procedura documentata per riattivarlo, o un meccanismo che mantenga attivo il repo) — da progettare in Fase 1.
+  - **CI**: aggiungere un workflow GitHub Actions che a ogni push e pull request esegue lint, typecheck, test e build, così i controlli non dipendono dal ricordarsi di eseguirli a mano.
 - **Fase 2 – Lista spesa**: liste, voci, negozi e reparti ordinabili, prodotti frequenti con suggerimenti, sincronizzazione realtime, uso offline con coda modifiche.
 - **Fase 3 – Calendari**: calendari multipli (colore, icona, condiviso/personale), eventi singoli e ricorrenti, eccezioni, completamento per occorrenza, viste mese / settimana / agenda, filtro calendari.
 - **Fase 4 – Differenziata**: tipi di rifiuto configurabili, regole ricorrenti e date singole, eccezioni, vista dedicata "prossime raccolte".
