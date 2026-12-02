@@ -191,6 +191,7 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
 - **Fase 4 – Differenziata**: tipi di rifiuto configurabili, regole ricorrenti e date singole, eccezioni, vista dedicata "prossime raccolte".
 - **Fase 5 – Modelli e campi personalizzati**: sistema `templates` + `field_definitions` applicato a liste, eventi, calendari; eventi-progetto con sezioni.
 - **Fase 6 – Foto**: fotocamera/galleria, compressione, storage privato, allegati su voci lista, eventi, sezioni.
+  - **CSP**: `img-src` in `public/_headers` dovrà consentire il nostro host Supabase (URL firmati) e `blob:` (anteprime locali delle foto), sempre senza wildcard.
 - **Fase 7 – Notifiche e riepiloghi**: Web Push, promemoria, riepiloghi configurabili (mattina, sera prima, recap serale con "sposta a domani" / "fatto").
 - **Fase 8 – Rifinitura**: ricerca globale, registro attività, tema scuro, esportazione CSV, revisione sicurezza, test, documentazione d'uso.
 
