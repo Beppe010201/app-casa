@@ -80,3 +80,21 @@ salvati offline identico. Se la build si rompe, questo è il primo punto da cont
 **rimuovere l'override** e verificare con `npm audit` e `npm run build`.
 
 **Alternative scartate.** Accettare le segnalazioni; `npm audit fix --force`, che riporta il plugin alla 1.1.0.
+
+## 2026-12-02 — Header di sicurezza e CSP
+
+**Decisione.** `public/_headers` definisce gli header per Cloudflare Pages. La Content-Security-Policy parte da
+"tutto vietato" e riapre solo ciò che l'app usa. `connect-src` consente `https://` e `wss://` (realtime) verso
+l'host Supabase **della singola build**: la build sostituisce `__SUPABASE_HOST__` con l'host della configurazione.
+
+**Motivo.** Se del codice malevolo entrasse nell'app, non potrebbe inviare dati altrove, nemmeno a un altro
+progetto Supabase. Produzione e anteprime usano progetti diversi; nessun identificativo finisce nel repo.
+
+**Conseguenze.**
+
+- Zod va importato da `src/lib/zod.ts`, che disattiva l'uso di `eval` (vietato dalla CSP). Lo impone oxlint.
+- Ogni nuova risorsa esterna, o le foto da Supabase Storage (Fase 6, `img-src`), richiede di aggiornare la CSP.
+- Non attivare Cloudflare Web Analytics: inserisce uno script esterno, che verrebbe bloccato.
+
+**Alternative scartate.** `*.supabase.co`: più semplice, ma ammette qualsiasi progetto Supabase.
+Consentire `unsafe-eval` per Zod: indebolisce la CSP.

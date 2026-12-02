@@ -5,7 +5,12 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "no-restricted-imports": [
       "error",
       {
@@ -21,6 +26,12 @@
             ],
             "message": "Only src/data/ may talk to the backend: use a repository from src/data/ instead."
           }
+        ],
+        "paths": [
+          {
+            "name": "zod",
+            "message": "Import z from src/lib/zod.ts (CSP-safe configuration)."
+          }
         ]
       }
     ]
@@ -28,7 +39,42 @@
   "overrides": [
     {
       "files": ["src/data/**"],
-      "rules": { "no-restricted-imports": "off" }
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Import z from src/lib/zod.ts (CSP-safe configuration)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/zod.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@supabase/*",
+                  "@supabase/**",
+                  "**/supabaseClient",
+                  "**/supabaseClient.*",
+                  "http://**",
+                  "https://**"
+                ],
+                "message": "Only src/data/ may talk to the backend: use a repository from src/data/ instead."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

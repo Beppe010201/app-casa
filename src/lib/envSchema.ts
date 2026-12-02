@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod.ts'
 
 // Pure validation, shared by the app (env.ts) and the build (vite.config.ts).
 // Error messages must never include the values themselves.

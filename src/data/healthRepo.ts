@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '@/lib/zod.ts'
 import { getEnv } from '@/lib/env.ts'
 
 export type BackendHealth = 'ok' | 'rejected' | 'unreachable'
