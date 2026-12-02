@@ -65,3 +65,18 @@ Non si usa `supabase config push`: `config.jsonc` contiene valori predefiniti pe
 **Motivo.** Stessa versione ovunque; nessun bisogno di Docker sul PC.
 
 **Alternativa scartata.** Database locale con Docker: più isolato, ma più pesante da installare e mantenere.
+
+## 2026-12-02 — Versione di `glob` imposta a `workbox-build`
+
+**Decisione.** In `package.json`, `overrides` impone `glob` 15 a `workbox-build` (dipendenza di `vite-plugin-pwa`).
+
+**Motivo.** `workbox-build` 7.4.1 usa versioni di `glob` e `minimatch` con segnalazioni di gravità media.
+Agiscono solo durante la build, non nell'app pubblicata, ma un `npm audit` pulito rende visibili i problemi nuovi.
+
+**Rischio.** È una combinazione non prevista dagli autori. Alla scelta: build riuscita ed elenco dei file
+salvati offline identico. Se la build si rompe, questo è il primo punto da controllare.
+
+**Da ricontrollare a ogni fase.** Se `vite-plugin-pwa` o `workbox-build` hanno aggiornato le dipendenze,
+**rimuovere l'override** e verificare con `npm audit` e `npm run build`.
+
+**Alternative scartate.** Accettare le segnalazioni; `npm audit fix --force`, che riporta il plugin alla 1.1.0.
