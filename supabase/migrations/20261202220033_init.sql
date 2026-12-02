@@ -1,0 +1,1 @@
+-- Intentionally empty: first migration, used to verify the migration pipeline.

@@ -35,3 +35,33 @@ Non vede un repository che riesporta il client, un commento che disattiva la reg
 
 **Alternativa scartata.** ESLint: più diffuso e con più plugin, ma richiede più pacchetti e configurazione.
 Resta il ripiego se la regola smettesse di funzionare.
+
+## 2026-12-02 — Permessi espliciti (GRANT) per la Data API di Supabase
+
+**Decisione.** Ogni migrazione che crea una tabella in `public` contiene, insieme: `GRANT` espliciti,
+attivazione di RLS, policy. I `GRANT` si danno solo ai ruoli e per le operazioni che servono.
+In particolare niente `GRANT` ad `anon` (utenti non autenticati) salvo necessità motivata.
+In `supabase/config.jsonc` è impostato `auto_expose_new_tables = false` (riguarda solo il database locale).
+
+**Motivo.** Secondo il [changelog di Supabase](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)
+le nuove tabelle di `public` non sono più esposte automaticamente alla Data API: dal 2026-05-30 per i
+progetti nuovi (gradualmente), dal 2026-10-30 per quelli esistenti. Senza `GRANT` la richiesta fallisce
+con un errore di permessi. `GRANT` e RLS sono due livelli distinti: il primo dice quali operazioni un
+ruolo può tentare su una tabella, il secondo su quali righe. Servono entrambi.
+
+**Da verificare in Fase 1.** Con la prima tabella reale, controllare su `casa-dev` i permessi effettivi.
+Il changelog non chiarisce funzioni e viste: verificarli caso per caso (le viste vanno create con
+`security_invoker`, altrimenti possono aggirare RLS).
+
+**Alternativa scartata.** Riattivare l'esposizione automatica: renderebbe raggiungibile ogni nuova
+tabella, anche in caso di dimenticanza.
+
+## 2026-12-02 — Supabase CLI nel progetto, senza database locale
+
+**Decisione.** La CLI è una dipendenza di sviluppo, con versione bloccata. Le migrazioni si provano su `casa-dev`.
+Non si usa `supabase config push`: `config.jsonc` contiene valori predefiniti per lo sviluppo locale
+(per esempio registrazione aperta e password di 6 caratteri) che sovrascriverebbero le impostazioni online.
+
+**Motivo.** Stessa versione ovunque; nessun bisogno di Docker sul PC.
+
+**Alternativa scartata.** Database locale con Docker: più isolato, ma più pesante da installare e mantenere.
