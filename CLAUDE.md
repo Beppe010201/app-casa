@@ -62,6 +62,7 @@ GitHub repo PRIVATO app-casa-backup <── backup settimanale cifrato
 | Notifiche | Web Push standard (VAPID) | nessun servizio terzo |
 | Hosting | Cloudflare Pages (piano Free) | deploy automatico da branch `main` |
 | Test | Vitest (logica), Playwright (flussi principali) | |
+| Qualità del codice | oxlint (lint) + Prettier (formattazione) | oxlint vieta il client Supabase fuori da `src/data/`; vedi `docs/DECISIONI.md` |
 
 ### Strato dati isolato (portabilità)
 Tutto l'accesso ai dati passa da `src/data/` (repository per entità: `listsRepo`, `eventsRepo`...).
