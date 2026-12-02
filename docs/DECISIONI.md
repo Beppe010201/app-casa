@@ -98,3 +98,41 @@ progetto Supabase. Produzione e anteprime usano progetti diversi; nessun identif
 
 **Alternative scartate.** `*.supabase.co`: più semplice, ma ammette qualsiasi progetto Supabase.
 Consentire `unsafe-eval` per Zod: indebolisce la CSP.
+
+## 2026-12-02 — Progetti Supabase per ambiente
+
+**Decisione.** Il sito di produzione usa `casa-prod`, le anteprime di Cloudflare e il PC di sviluppo usano
+`casa-dev`. I valori di `casa-prod` stanno solo su Cloudflare. In Fase 0 su `casa-prod` si fa solo il controllo
+di raggiungibilità, senza migrazioni.
+
+**Motivo.** Le prove non toccano mai i dati reali e dal PC non si può usare per sbaglio il progetto di produzione.
+
+**Alternativa scartata.** Usare `casa-dev` ovunque in Fase 0: avrebbe richiesto di cambiare configurazione più avanti.
+
+## 2026-12-02 — Configurazione validata anche nella build
+
+**Decisione.** Le variabili d'ambiente si validano con Zod all'avvio dell'app e prima di ogni build.
+Una chiave segreta in una qualsiasi variabile `VITE_` ferma la build.
+
+**Motivo.** Le variabili `VITE_` finiscono nel sito pubblicato: un controllo solo all'avvio arriverebbe tardi.
+
+**Alternativa scartata.** Solo il controllo all'avvio.
+
+## 2026-12-02 — Aggiornamento della PWA
+
+**Decisione.** Il service worker nuovo si attiva subito, ma la pagina aperta non viene ricaricata: la versione
+nuova compare alla riapertura. In memoria vanno solo i file dell'app, mai le risposte di Supabase.
+
+**Motivo.** Nessun ricaricamento improvviso mentre si usa l'app. I dati offline saranno gestiti con Dexie (Fase 2).
+
+**Da rivalutare in Fase 2.** Con le modifiche offline può servire un avviso "nuova versione disponibile".
+
+**Alternativa scartata.** Ricaricamento automatico: potrebbe far perdere ciò che si sta scrivendo.
+
+## 2026-12-02 — Cartella `.claude/` esclusa dal repository
+
+**Decisione.** `.claude/` è interamente in `.gitignore`.
+
+**Motivo.** Contiene permessi personali e impostazioni locali, che non devono finire in un repository pubblico.
+
+**Alternativa scartata.** Esclusione parziale: anche `settings.json` contiene permessi personali.
