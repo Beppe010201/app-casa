@@ -307,5 +307,26 @@ oxlint consente il client Supabase e Zod in `supabase/functions/`, ma vieta gli 
 a versione esatta i propri sottopacchetti (`auth-js`, `postgrest-js`…), mentre le loro dipendenze di secondo livello
 possono usare intervalli. Rischio basso, accettato; da rivedere se si installa Deno.
 
-**Alternative scartate.** Creare anche il secondo account dalla dashboard: chi gestisce conoscerebbe la password
+**Alternative scartate (Edge Function).** Creare anche il secondo account dalla dashboard: chi gestisce conoscerebbe la password
 dell'altra persona. Installare Deno solo per il lockfile: un programma in più, per un vantaggio limitato oggi.
+
+## 2026-12-04 — Cambio password con la password attuale
+
+**Decisione.** `authRepo.changePassword(attuale, nuova)` verifica la password attuale con un accesso
+(`signInWithPassword`) e solo se è corretta imposta la nuova con `updateUser`, inviando anche `current_password`.
+Password attuale sbagliata → errore `wrong_password`, nessuna modifica. Il form chiede password attuale, nuova
+(6–72 caratteri, diversa dall'attuale) e conferma.
+
+**Motivo.** Richiesta dell'utente: chi trova un dispositivo con l'app aperta non deve poter cambiare la password.
+Il controllo nell'app funziona con qualunque impostazione del server. L'opzione di Supabase "richiedi la password
+attuale" sposterebbe la verifica sul server: è la difesa vera contro chi ha solo il gettone di sessione e chiama l'API
+direttamente, saltando l'app.
+
+**"Secure password change" (riautenticazione): da lasciare spenta.** Se la sessione ha più di 24 ore, Supabase chiede
+un codice (nonce) inviato per email. Senza un server SMTP personalizzato, il servizio email di Supabase consegna solo
+agli indirizzi del team del progetto, 2 messaggi all'ora ([documentazione](https://supabase.com/docs/guides/auth/auth-smtp)).
+Il codice non arriverebbe alla seconda persona, che non potrebbe più cambiare la password. La verifica della password
+attuale dà una protezione simile senza email.
+
+**Alternative scartate.** Cambio password senza password attuale (comportamento predefinito di Supabase).
+Riautenticazione via email: richiederebbe un servizio SMTP esterno.

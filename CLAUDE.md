@@ -232,7 +232,7 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 ## 9. Stato attuale
 
-- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passi 1–4 fatti; prossimo passo 5, strato dati in `src/data/`). Su `casa-dev`: Edge Function `redeem-invite` pubblicata (impostazione `ALLOWED_ORIGINS` = localhost e anteprime Cloudflare); dati di prova `prova1`/`prova3` in "Casa prova", `prova2` senza casa. Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
+- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passi 1–5 fatti; prossimo passo 6, schermate). Su `casa-dev`: Edge Function `redeem-invite` pubblicata (impostazione `ALLOWED_ORIGINS` = localhost e anteprime Cloudflare); dati di prova `prova1`/`prova3` in "Casa prova", `prova2` senza casa. Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
 - **Aperto dalla Fase 0**: prova di installazione su iPhone, compreso il confronto con le istruzioni iPhone di `docs/GUIDA-UTENTE.md` (voce non spuntata in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
 - **Ultimo aggiornamento**: 2026-12-04
 - **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Migrazioni applicate solo a `casa-dev` (`casa-prod` ancora vuoto, fino alla Fase 1b). Verifica permessi: `supabase/tests/rls_check.sql` (solo su dev, si annulla da sé). A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.

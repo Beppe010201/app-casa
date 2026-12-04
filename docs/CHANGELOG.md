@@ -11,6 +11,9 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Funzioni per creare la casa e per creare, revocare e usare i codici invito (validi 48 ore, monouso).
 - Edge Function `redeem-invite` (pubblicata su `casa-dev`): crea l'account di chi ha un codice invito e lo aggiunge
   alla casa come owner. Nei log nessun dato personale; "email già registrata" solo dopo un codice valido.
+- Strato dati in `src/data/`: accesso, profilo, casa, inviti; ogni risposta del backend validata con Zod.
+  Il cambio password richiede la password attuale.
+- Regole dei form (`src/lib/validation/`), con gli stessi limiti della Edge Function e del database.
 
 ### Sicurezza
 
