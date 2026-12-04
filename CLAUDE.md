@@ -188,6 +188,7 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
   - **Fase 1a – solo su `casa-dev`**: impostazioni Auth (registrazione libera disattivata: si entra solo tramite invito), migrazione con tabelle/GRANT/RLS/policy, verifica dei permessi, Edge Function `redeem-invite`, strato dati, schermate, test Vitest, workflow CI (a ogni push e pull request: lint, format, typecheck, test, build).
   - **Fase 1b**: repo privato `app-casa-backup` con keep-alive e backup cifrato (age), passaggio a `casa-prod`, documentazione di fine fase.
     - ⚠️ **Prima di configurare il backup**: ricordare all'utente di **reimpostare le password dei database di `casa-prod` e `casa-dev`** (quelle attuali sono state esposte in una chat).
+    - Su `casa-prod` (Auth → Email): attivare **"Require current password when changing password"** e lasciare spenta "Secure password change", come su `casa-dev`.
     - In `docs/GUIDA-UTENTE.md` sottolineare che la chiave privata age va conservata in **due posti diversi** (password manager + copia offline): senza di essa i backup sono illeggibili.
   - Keep-alive e backup stanno nel repo **privato**: la disattivazione dei workflow programmati dopo 60 giorni di inattività riguarda solo i repo pubblici (vedi `docs/DECISIONI.md`).
   - Ruoli: chi entra con l'invito diventa anche lui **owner** (stessi diritti per entrambi).
@@ -232,7 +233,7 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 ## 9. Stato attuale
 
-- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passi 1–5 fatti; prossimo passo 6, schermate). Su `casa-dev`: Edge Function `redeem-invite` pubblicata (impostazione `ALLOWED_ORIGINS` = localhost e anteprime Cloudflare); dati di prova `prova1`/`prova3` in "Casa prova", `prova2` senza casa. Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
+- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passi 1–6 scritti, schermate da provare dall'utente su `casa-dev`; poi passo 7 test e passo 8 CI). Su `casa-dev`: Edge Function `redeem-invite` pubblicata (impostazione `ALLOWED_ORIGINS` = localhost e anteprime Cloudflare); dati di prova `prova1`/`prova3` in "Casa prova", `prova2` senza casa. Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
 - **Aperto dalla Fase 0**: prova di installazione su iPhone, compreso il confronto con le istruzioni iPhone di `docs/GUIDA-UTENTE.md` (voce non spuntata in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
 - **Ultimo aggiornamento**: 2026-12-04
 - **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Migrazioni applicate solo a `casa-dev` (`casa-prod` ancora vuoto, fino alla Fase 1b). Verifica permessi: `supabase/tests/rls_check.sql` (solo su dev, si annulla da sé). A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.

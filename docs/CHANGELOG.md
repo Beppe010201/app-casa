@@ -14,6 +14,9 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Strato dati in `src/data/`: accesso, profilo, casa, inviti; ogni risposta del backend validata con Zod.
   Il cambio password richiede la password attuale.
 - Regole dei form (`src/lib/validation/`), con gli stessi limiti della Edge Function e del database.
+- Schermate: accesso, "Ho un codice invito", scelta del nome, creazione della casa, e la schermata principale con
+  le sezioni Casa (nome e membri), Profilo (nome, fuso orario, cambio password, esci) e Invita (codice mostrato
+  una sola volta, scadenza, revoca).
 
 ### Sicurezza
 

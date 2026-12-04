@@ -322,7 +322,11 @@ Il controllo nell'app funziona con qualunque impostazione del server. L'opzione 
 attuale" sposterebbe la verifica sul server: è la difesa vera contro chi ha solo il gettone di sessione e chiama l'API
 direttamente, saltando l'app.
 
-**"Secure password change" (riautenticazione): da lasciare spenta.** Se la sessione ha più di 24 ore, Supabase chiede
+**"Require current password when changing password": attiva.** Attivata dall'utente su `casa-dev` il 2026-12-04;
+**da attivare anche su `casa-prod` in Fase 1b** (promemoria in `CLAUDE.md`). Con l'opzione attiva, il server
+rifiuta un cambio password senza la password attuale corretta, anche se la richiesta non arriva dall'app.
+
+**"Secure password change" (riautenticazione): spenta**, su scelta dell'utente. Se la sessione ha più di 24 ore, Supabase chiede
 un codice (nonce) inviato per email. Senza un server SMTP personalizzato, il servizio email di Supabase consegna solo
 agli indirizzi del team del progetto, 2 messaggi all'ora ([documentazione](https://supabase.com/docs/guides/auth/auth-smtp)).
 Il codice non arriverebbe alla seconda persona, che non potrebbe più cambiare la password. La verifica della password
