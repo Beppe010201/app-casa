@@ -9,6 +9,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Tabelle `profiles`, `households`, `household_members`, `household_invites` (solo su `casa-dev`).
 - Profilo creato in automatico per ogni nuovo account.
 - Funzioni per creare la casa e per creare, revocare e usare i codici invito (validi 48 ore, monouso).
+- Edge Function `redeem-invite` (pubblicata su `casa-dev`): crea l'account di chi ha un codice invito e lo aggiunge
+  alla casa come owner. Nei log nessun dato personale; "email già registrata" solo dopo un codice valido.
 
 ### Sicurezza
 
