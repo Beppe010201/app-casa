@@ -6,6 +6,8 @@ La guida cresce con l'app: ogni fase aggiunge la sua sezione.
 
 L'app si apre da un normale indirizzo web e si può installare come le altre app.
 
+**Indirizzo dell'app:** <https://app-casa-3bn.pages.dev>
+
 - **Windows (Chrome o Edge)**: apri l'indirizzo e premi l'icona di installazione nella barra degli indirizzi.
 - **Android (Chrome)**: apri l'indirizzo, menu ⋮, poi "Aggiungi a schermata Home" o "Installa app".
 - **iPhone (Safari)**: apri l'indirizzo, pulsante Condividi, poi "Aggiungi alla schermata Home".

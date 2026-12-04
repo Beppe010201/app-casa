@@ -167,3 +167,16 @@ un uso futuro per errore toccherebbe i dati reali.
 
 **Regola.** Su Cloudflare restano solo le variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`,
 diverse per ambiente. Mai chiavi segrete: il controllo della build blocca solo quelle con prefisso `VITE_`.
+
+## 2026-12-04 — Indirizzo di produzione nella guida utente
+
+**Decisione.** `docs/GUIDA-UTENTE.md` riporta l'indirizzo del sito di produzione. L'utente sa che diventa pubblico.
+
+**Motivo.** Chi usa l'app deve trovare l'indirizzo nella guida, senza chiederlo.
+
+**Conseguenze.** L'indirizzo non è un segreto e la sicurezza non dipende dal tenerlo nascosto: l'accesso ai dati
+sarà protetto da login, solo su invito, e RLS (Fase 1). Il reference ID di `casa-prod` era già visibile a chiunque
+apra il sito (CSP e codice dell'app); quello di `casa-dev` resta fuori dal repo. Gli indirizzi delle anteprime
+non vanno scritti nel repo.
+
+**Alternativa scartata.** Comunicare l'indirizzo solo a voce: più riservato, ma la guida resterebbe incompleta.
