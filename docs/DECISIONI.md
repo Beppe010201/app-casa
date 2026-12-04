@@ -180,3 +180,33 @@ apra il sito (CSP e codice dell'app); quello di `casa-dev` resta fuori dal repo.
 non vanno scritti nel repo.
 
 **Alternativa scartata.** Comunicare l'indirizzo solo a voce: più riservato, ma la guida resterebbe incompleta.
+
+## 2026-12-04 — Keep-alive e backup nel repository privato
+
+**Decisione.** I workflow programmati di keep-alive e di backup cifrato stanno nel repository privato
+`app-casa-backup`, non in quello pubblico del codice. Nel repository pubblico resta solo la CI, che parte a ogni
+push e pull request. Modifica lo schema in `CLAUDE.md` §3; approvata dall'utente.
+
+**Motivo.**
+
+- GitHub disattiva i workflow programmati dopo 60 giorni senza attività **solo nei repository pubblici**.
+- Il backup fa un commit ogni settimana nel repository privato, che resta comunque attivo.
+- La stringa di connessione al database, il segreto più potente, non compare mai nel repository pubblico,
+  nemmeno come nome di variabile.
+
+**Costo.** I repository privati gratuiti hanno 2000 minuti di Actions al mese; ne servono circa 20.
+
+**Alternative scartate.** Keep-alive nel repository pubblico con commit periodici automatici (cronologia sporca e
+permessi di scrittura al workflow) o con riattivazione via API (non documentata come metodo affidabile).
+
+## 2026-12-04 — Ruoli nella casa: anche l'invitato entra come owner
+
+**Decisione.** La colonna `role` di `household_members` ammette `owner` e `member`, ma chi entra con un codice
+invito diventa **owner**: le due persone hanno gli stessi diritti (rinominare la casa, creare e revocare inviti).
+
+**Motivo.** Scelta dell'utente: la casa è gestita alla pari.
+
+**Conseguenze.** Il ruolo `member` resta disponibile per eventuali usi futuri (per esempio un ospite con meno
+diritti), senza bisogno di cambiare lo schema.
+
+**Alternativa scartata.** Invitato come `member`: avrebbe creato una differenza di diritti non voluta.

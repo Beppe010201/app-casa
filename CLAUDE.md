@@ -44,8 +44,8 @@ Principi guida:
       │
       └──HTTPS / WebSocket──>  Supabase          (Postgres + Auth + Storage + Realtime + Edge Functions)
                                      │
-GitHub repo PUBBLICO (codice) ── keep-alive (GitHub Actions)
-GitHub repo PRIVATO app-casa-backup <── backup settimanale cifrato
+GitHub repo PUBBLICO (codice) ── CI (GitHub Actions)
+GitHub repo PRIVATO app-casa-backup ── keep-alive + backup settimanale cifrato (GitHub Actions)
 ```
 
 ### Stack
@@ -183,10 +183,13 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
 
 ### Versione 1
 - **Fase 0 – Fondamenta**: repo, progetto Vite+React+TS+Tailwind+PWA, struttura cartelle, collegamento a `casa-dev`, CLI Supabase e prima migrazione vuota, `.env.example`, `docs/`, lint/format, primo deploy su Cloudflare Pages (pagina "Hello casa" installabile).
-- **Fase 1 – Accesso e casa condivisa**: login (email + password), profilo, creazione household, invito con codice, RLS di base, keep-alive e backup con GitHub Actions.
-  - ⚠️ Nota keep-alive: nei repository pubblici GitHub **disattiva automaticamente i workflow programmati (`schedule`) dopo 60 giorni senza attività nel repo**. Il keep-alive deve tenerne conto (es. avviso quando il workflow viene disattivato, procedura documentata per riattivarlo, o un meccanismo che mantenga attivo il repo) — da progettare in Fase 1.
-  - **Registrazione**: disattivare la registrazione libera su Supabase (Auth). Si entra solo tramite invito.
-  - **CI**: aggiungere un workflow GitHub Actions che a ogni push e pull request esegue lint, typecheck, test e build, così i controlli non dipendono dal ricordarsi di eseguirli a mano.
+- **Fase 1 – Accesso e casa condivisa**: login (email + password), profilo, creazione household, invito con codice, RLS di base, keep-alive e backup con GitHub Actions. Divisa in due parti:
+  - **Fase 1a – solo su `casa-dev`**: impostazioni Auth (registrazione libera disattivata: si entra solo tramite invito), migrazione con tabelle/GRANT/RLS/policy, verifica dei permessi, Edge Function `redeem-invite`, strato dati, schermate, test Vitest, workflow CI (a ogni push e pull request: lint, format, typecheck, test, build).
+  - **Fase 1b**: repo privato `app-casa-backup` con keep-alive e backup cifrato (age), passaggio a `casa-prod`, documentazione di fine fase.
+    - ⚠️ **Prima di configurare il backup**: ricordare all'utente di **reimpostare le password dei database di `casa-prod` e `casa-dev`** (quelle attuali sono state esposte in una chat).
+    - In `docs/GUIDA-UTENTE.md` sottolineare che la chiave privata age va conservata in **due posti diversi** (password manager + copia offline): senza di essa i backup sono illeggibili.
+  - Keep-alive e backup stanno nel repo **privato**: la disattivazione dei workflow programmati dopo 60 giorni di inattività riguarda solo i repo pubblici (vedi `docs/DECISIONI.md`).
+  - Ruoli: chi entra con l'invito diventa anche lui **owner** (stessi diritti per entrambi).
 - **Fase 2 – Lista spesa**: liste, voci, negozi e reparti ordinabili, prodotti frequenti con suggerimenti, sincronizzazione realtime, uso offline con coda modifiche.
 - **Fase 3 – Calendari**: calendari multipli (colore, icona, condiviso/personale), eventi singoli e ricorrenti, eccezioni, completamento per occorrenza, viste mese / settimana / agenda, filtro calendari.
 - **Fase 4 – Differenziata**: tipi di rifiuto configurabili, regole ricorrenti e date singole, eccezioni, vista dedicata "prossime raccolte".
@@ -220,14 +223,14 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 ├─ supabase/
 │  ├─ migrations/   SQL versionato
 │  └─ functions/    Edge Functions
-└─ .github/workflows/  keep-alive, backup, CI
+└─ .github/workflows/  CI (keep-alive e backup sono nel repo privato app-casa-backup)
 ```
 
 ---
 
 ## 9. Stato attuale
 
-- **Fase corrente**: Fase 1 – Accesso e casa condivisa (non iniziata). Fase 0 completata il 2026-12-04.
+- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso, passo 1: impostazioni Auth). Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
 - **Aperto dalla Fase 0**: prova di installazione su iPhone, compreso il confronto con le istruzioni iPhone di `docs/GUIDA-UTENTE.md` (voce non spuntata in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
 - **Ultimo aggiornamento**: 2026-12-04
 - **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Prima migrazione, vuota, applicata solo a `casa-dev`. A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.
