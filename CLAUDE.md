@@ -190,6 +190,7 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
     - In `docs/GUIDA-UTENTE.md` sottolineare che la chiave privata age va conservata in **due posti diversi** (password manager + copia offline): senza di essa i backup sono illeggibili.
   - Keep-alive e backup stanno nel repo **privato**: la disattivazione dei workflow programmati dopo 60 giorni di inattività riguarda solo i repo pubblici (vedi `docs/DECISIONI.md`).
   - Ruoli: chi entra con l'invito diventa anche lui **owner** (stessi diritti per entrambi).
+  - Password: minimo **6 caratteri**, nessun obbligo sui tipi (scelta dell'utente, `docs/DECISIONI.md`). Stesso valore in Supabase, `config.jsonc`, Zod dell'app e della Edge Function.
 - **Fase 2 – Lista spesa**: liste, voci, negozi e reparti ordinabili, prodotti frequenti con suggerimenti, sincronizzazione realtime, uso offline con coda modifiche.
 - **Fase 3 – Calendari**: calendari multipli (colore, icona, condiviso/personale), eventi singoli e ricorrenti, eccezioni, completamento per occorrenza, viste mese / settimana / agenda, filtro calendari.
 - **Fase 4 – Differenziata**: tipi di rifiuto configurabili, regole ricorrenti e date singole, eccezioni, vista dedicata "prossime raccolte".
@@ -230,7 +231,7 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 ## 9. Stato attuale
 
-- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso, passo 1: impostazioni Auth). Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
+- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passo 1 fatto, passo 2 migrazione). Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
 - **Aperto dalla Fase 0**: prova di installazione su iPhone, compreso il confronto con le istruzioni iPhone di `docs/GUIDA-UTENTE.md` (voce non spuntata in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
 - **Ultimo aggiornamento**: 2026-12-04
 - **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Prima migrazione, vuota, applicata solo a `casa-dev`. A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.

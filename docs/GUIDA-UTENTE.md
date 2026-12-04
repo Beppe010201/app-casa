@@ -18,6 +18,12 @@ Le voci dei menu possono cambiare secondo la versione del dispositivo.
 
 L'app si aggiorna da sola: la versione nuova si scarica in sottofondo e compare alla riapertura successiva.
 
+## Password
+
+La password deve avere almeno 6 caratteri; non servono numeri o simboli obbligatori.
+Consiglio: più è lunga, più è sicura. Una frase facile da ricordare, come "gatto rosso in cucina",
+è meglio di una parola corta piena di simboli. Non usare la stessa password di altri siti.
+
 ## Messaggi sullo stato
 
 | Messaggio | Significato | Cosa fare |

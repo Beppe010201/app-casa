@@ -60,7 +60,7 @@ tabella, anche in caso di dimenticanza.
 
 **Decisione.** La CLI è una dipendenza di sviluppo, con versione bloccata. Le migrazioni si provano su `casa-dev`.
 Non si usa `supabase config push`: `config.jsonc` contiene valori predefiniti per lo sviluppo locale
-(per esempio registrazione aperta e password di 6 caratteri) che sovrascriverebbero le impostazioni online.
+(per esempio per email, URL e limiti) che sovrascriverebbero le impostazioni online.
 
 **Motivo.** Stessa versione ovunque; nessun bisogno di Docker sul PC.
 
@@ -210,3 +210,17 @@ invito diventa **owner**: le due persone hanno gli stessi diritti (rinominare la
 diritti), senza bisogno di cambiare lo schema.
 
 **Alternativa scartata.** Invitato come `member`: avrebbe creato una differenza di diritti non voluta.
+
+## 2026-12-04 — Lunghezza minima della password: 6 caratteri
+
+**Decisione.** Su Supabase resta la lunghezza minima predefinita, 6 caratteri, senza obblighi sui tipi di
+carattere. Lo stesso valore vale in tutto il progetto: `supabase/config.jsonc`, validazione Zod dei form
+dell'app e della Edge Function `redeem-invite`.
+
+**Motivo.** Scelta dell'utente, che ha preferito il predefinito di Supabase alla proposta iniziale di 12.
+
+**Rischio accettato.** L'indirizzo dell'app è pubblico e la password è l'unica protezione dell'account: una
+password corta è più facile da indovinare. Supabase limita i tentativi di accesso, ma non basta a compensare.
+La guida utente consiglia comunque password più lunghe (una frase).
+
+**Alternativa scartata.** Minimo di 12 caratteri (proposta iniziale).
