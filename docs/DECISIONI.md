@@ -332,5 +332,26 @@ agli indirizzi del team del progetto, 2 messaggi all'ora ([documentazione](https
 Il codice non arriverebbe alla seconda persona, che non potrebbe più cambiare la password. La verifica della password
 attuale dà una protezione simile senza email.
 
-**Alternative scartate.** Cambio password senza password attuale (comportamento predefinito di Supabase).
+**Alternative scartate (cambio password).** Cambio password senza password attuale (comportamento predefinito di Supabase).
 Riautenticazione via email: richiederebbe un servizio SMTP esterno.
+
+## 2026-12-04 — Password dimenticata: password temporanea via SQL
+
+**Decisione.** Per ora una password dimenticata si reimposta con un comando SQL nell'editor della dashboard
+Supabase, che imposta una password temporanea per un'email (procedura e avvertenze in `docs/GUIDA-UTENTE.md`).
+La persona la cambia subito dal Profilo.
+
+**Motivo.** Scelta dell'utente come soluzione immediata. Nessuna chiave segreta sul PC, nessuna email necessaria.
+Verificato su `casa-dev` (in sola lettura) che le password salvate da Supabase e quelle prodotte da
+`extensions.crypt(…, gen_salt('bf', 10))` hanno lo stesso formato: bcrypt `$2a$`, costo 10.
+
+**Rischi accettati.** La colonna `auth.users.encrypted_password` è interna: Supabase avverte che gli oggetti dello
+schema `auth` possono cambiare. L'editor SQL conserva la cronologia, quindi la password deve essere temporanea.
+Il comando aggiorna una sola riga e si ferma se l'email non esiste.
+
+**Rimandato.** Una Edge Function con cui un owner imposta una password temporanea per chi vive nella stessa casa,
+direttamente dall'app (fase da decidere). L'API di amministrazione documentata (`auth.admin.updateUserById`)
+richiede la chiave segreta, che può stare solo in una Edge Function.
+
+**Alternative scartate.** Eliminare l'account e reinvitare: si perde il collegamento ai dati ("chi ha fatto cosa").
+Script sul PC con l'API di amministrazione: richiederebbe la chiave segreta sul PC.
