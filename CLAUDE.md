@@ -228,6 +228,6 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 ## 9. Stato attuale
 
 - **Fase corrente**: Fase 1 – Accesso e casa condivisa (non iniziata). Fase 0 completata il 2026-12-04.
-- **Aperto dalla Fase 0**: prova di installazione su iPhone e confronto con `docs/GUIDA-UTENTE.md` (voci non spuntate in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
+- **Aperto dalla Fase 0**: prova di installazione su iPhone, compreso il confronto con le istruzioni iPhone di `docs/GUIDA-UTENTE.md` (voce non spuntata in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
 - **Ultimo aggiornamento**: 2026-12-04
 - **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Prima migrazione, vuota, applicata solo a `casa-dev`. A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.

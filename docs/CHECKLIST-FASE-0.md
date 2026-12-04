@@ -20,4 +20,4 @@ Segna `[x]` ciò che hai provato con esito positivo. Fase chiusa il 2026-12-04 c
 - [x] Android (Chrome): si installa, icona corretta, si apre a schermo intero
 - [ ] iPhone (Safari): si aggiunge alla schermata Home, icona corretta, si apre a schermo intero
 - [x] Su almeno un telefono, in modalità aereo: si apre e mostra "Backend non raggiungibile ✗"
-- [ ] Le istruzioni di `GUIDA-UTENTE.md` corrispondono a ciò che si vede
+- [x] Le istruzioni di `GUIDA-UTENTE.md` corrispondono a ciò che si vede (PC e Android; iPhone da verificare con la sua prova)

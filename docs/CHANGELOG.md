@@ -28,9 +28,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 ### Verificato
 
 - Anteprime collegate a `casa-dev`, produzione a `casa-prod`.
-- Installazione su Windows e Android; apertura senza rete.
+- Installazione su Windows e Android, con le istruzioni di `GUIDA-UTENTE.md`; apertura senza rete.
 
 ### Ancora aperto
 
-- Prova di installazione su iPhone.
-- Confronto tra `GUIDA-UTENTE.md` e ciò che si vede sui dispositivi.
+- Prova di installazione su iPhone, con le relative istruzioni di `GUIDA-UTENTE.md`.
