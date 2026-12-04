@@ -342,6 +342,10 @@ Supabase, che imposta una password temporanea per un'email (procedura e avverten
 La persona la cambia subito dal Profilo.
 
 **Motivo.** Scelta dell'utente come soluzione immediata. Nessuna chiave segreta sul PC, nessuna email necessaria.
+La dashboard non permette di impostare una password: nel pannello di un utente (verificato dall'utente su `casa-dev`,
+2026-12-04) ci sono solo "Reset password – Send password recovery" e "Send magic link". Entrambe funzionano via email,
+che senza SMTP esterno non arriva alla seconda persona. Procedura provata dall'utente su `prova4`: funziona e le
+istruzioni sono chiare.
 Verificato su `casa-dev` (in sola lettura) che le password salvate da Supabase e quelle prodotte da
 `extensions.crypt(…, gen_salt('bf', 10))` hanno lo stesso formato: bcrypt `$2a$`, costo 10.
 
