@@ -12,6 +12,7 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Collegamento a Supabase, isolato in `src/data/`.
 - Supabase CLI e prima migrazione, vuota, applicata a `casa-dev`.
 - PWA: app installabile che si apre anche senza rete; icona provvisoria.
+- Pubblicazione su Cloudflare Pages (produzione collegata a `casa-prod`).
 
 ### Sicurezza
 
@@ -26,4 +27,5 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ### Da completare
 
-- Pubblicazione su Cloudflare Pages e prova di installazione su PC, Android e iPhone.
+- Verifica che le anteprime usino `casa-dev`.
+- Prova di installazione dal sito su PC, Android e iPhone.

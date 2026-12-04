@@ -136,3 +136,34 @@ nuova compare alla riapertura. In memoria vanno solo i file dell'app, mai le ris
 **Motivo.** Contiene permessi personali e impostazioni locali, che non devono finire in un repository pubblico.
 
 **Alternativa scartata.** Esclusione parziale: anche `settings.json` contiene permessi personali.
+
+## 2026-12-03 — Cloudflare Pages per l'hosting
+
+**Decisione.** L'app è pubblicata con Cloudflare Pages, collegato a GitHub. L'app GitHub di Cloudflare vede
+solo questo repository. Le variabili di produzione sono di `casa-prod`, quelle delle anteprime di `casa-dev`.
+
+**Motivo.** È la scelta di `CLAUDE.md`, semplice per un sito di soli file e senza configurazione specifica nel codice.
+
+**Da rivedere in futuro.** Per i nuovi siti collegati a Git la
+[documentazione di Cloudflare](https://developers.cloudflare.com/pages/get-started/git-integration/) oggi consiglia
+Workers Builds. Non abbiamo trovato una data di dismissione di Pages: ricontrollare a ogni versione dell'app.
+
+**Attenzione.** Le anteprime sono pubbliche per impostazione predefinita: devono usare solo `casa-dev`, mai dati reali.
+Le variabili inserite alla creazione del progetto valgono per entrambi gli ambienti e vanno separate a mano.
+
+**Alternativa scartata.** Cloudflare Workers: consigliato per i nuovi progetti, ma richiede una configurazione
+dedicata che oggi non serve.
+
+## 2026-12-04 — Variabili Cloudflare senza prefisso `VITE_`
+
+**Situazione.** Nel progetto Pages comparivano `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`, senza prefisso,
+con i valori di `casa-prod`, sia in Production sia in Preview. Non sono state aggiunte da noi.
+
+**Verifica.** Nessun file del progetto le legge: Vite e `vite.config.ts` caricano solo le variabili `VITE_`;
+la configurazione della CLI Supabase non le usa e la CLI non gira nella build di Cloudflare.
+
+**Decisione.** Eliminarle in entrambi gli ambienti. Non sono segrete, ma in Preview puntano a `casa-prod`:
+un uso futuro per errore toccherebbe i dati reali.
+
+**Regola.** Su Cloudflare restano solo le variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`,
+diverse per ambiente. Mai chiavi segrete: il controllo della build blocca solo quelle con prefisso `VITE_`.

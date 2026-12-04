@@ -226,6 +226,6 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 ## 9. Stato attuale
 
-- **Fase corrente**: Fase 0 – Fondamenta (non iniziata)
-- **Ultimo aggiornamento**: 2026-12-01
-- **Note**: repo GitHub `app-casa` creato (pubblico, contiene README) → clonarlo, non inizializzarne uno nuovo. Progetti Supabase `casa-dev` e `casa-prod` creati. Account Cloudflare creato; progetto Pages da collegare a fine Fase 0. Repo privato `app-casa-backup` da creare in Fase 1.
+- **Fase corrente**: Fase 0 – Fondamenta (in chiusura: mancano la verifica delle anteprime su `casa-dev` e la prova di installazione, vedi `docs/CHECKLIST-FASE-0.md`)
+- **Ultimo aggiornamento**: 2026-12-03
+- **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Prima migrazione, vuota, applicata solo a `casa-dev`. A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.
