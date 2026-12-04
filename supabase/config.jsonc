@@ -467,6 +467,14 @@
     // },
   },
 
+  "functions": {
+    // Called before the person has an account. With the new API keys the gateway
+    // JWT check authenticates no one, so the function does its own checks.
+    "redeem-invite": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

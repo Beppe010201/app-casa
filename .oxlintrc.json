@@ -54,6 +54,22 @@
       }
     },
     {
+      "files": ["supabase/functions/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["http://**", "https://**"],
+                "message": "Pin dependencies in the function's deno.json instead of importing from a URL."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/lib/zod.ts"],
       "rules": {
         "no-restricted-imports": [

@@ -270,3 +270,40 @@ HaveIBeenPwned, non è attivabile nel piano gratuito. L'Advisor continuerà a se
 la sicurezza delle password dipende dalle persone: la guida utente consiglia frasi lunghe e password non riusate.
 
 **Da rivalutare.** Se in futuro l'opzione diventasse gratuita, attivarla su entrambi i progetti.
+
+## 2026-12-04 — Edge Function `redeem-invite`
+
+**Decisione.** L'account della persona invitata lo crea la Edge Function `redeem-invite`, con la chiave segreta che
+Supabase le fornisce (`SUPABASE_SECRET_KEYS`). La chiave non passa mai dall'utente né dal repo. Ordine fisso:
+validazione → codice valido? → creazione account → `redeem_invite`. Se l'ultimo passo fallisce, l'account appena
+creato viene cancellato.
+
+**Privacy.**
+
+- Nei log solo eventi fissi (`invalid_invite`, `email_taken`…) e codici d'errore del backend, mai password, codice,
+  email, nome, corpo o header della richiesta. Gli errori imprevisti si registrano solo con il nome della classe.
+  Un test Vitest lo verifica in tutti i casi d'errore.
+- "Email già registrata" (`email_taken`) compare solo dopo che il codice è risultato valido: chi non ha un invito
+  non può scoprire quali email hanno un account.
+- Le risposte usano codici (`invalid_invite`…), non testi: i messaggi in italiano sono compito dell'app.
+- Non abbiamo trovato documentato se la piattaforma registri il corpo delle richieste: i dati viaggiano solo nel corpo
+  (mai nell'URL), dove di norma non finiscono nei log di accesso.
+
+**Controlli d'ingresso.** `verify_jwt = false`, perché con le nuove chiavi il controllo del gateway non autentica
+nessuno (documentazione Supabase sulle API key). La funzione accetta solo `POST` da origini in `ALLOWED_ORIGINS`,
+un'impostazione della funzione, non nel repo. `https://*.<dominio>` ammette un solo livello, per le anteprime di
+Cloudflare. Richiede la chiave pubblica nell'header `apikey` e un corpo di al massimo 4 KB.
+Contro chi prova a indovinare i codici: 60 bit casuali, 48 ore di validità, uso singolo.
+
+**Struttura.** La logica sta in `supabase/functions/_shared/` senza codice specifico di Deno: è controllata da
+TypeScript (`tsconfig.functions.json`) e testata con Vitest. `index.ts` è solo l'involucro Deno. `inviteRules.ts`
+contiene le regole comuni ad app e funzione (password minima 6, alfabeto e lunghezza del codice).
+oxlint consente il client Supabase e Zod in `supabase/functions/`, ma vieta gli import da URL.
+
+**Dipendenze.** `npm:@supabase/supabase-js@2.120.0` e `npm:zod@4.6.7`, versioni esatte uguali all'app, in
+`deno.json`. Deno non è installato sul PC, quindi non c'è `deno.lock`. Zod non ha dipendenze; supabase-js fissa
+a versione esatta i propri sottopacchetti (`auth-js`, `postgrest-js`…), mentre le loro dipendenze di secondo livello
+possono usare intervalli. Rischio basso, accettato; da rivedere se si installa Deno.
+
+**Alternative scartate.** Creare anche il secondo account dalla dashboard: chi gestisce conoscerebbe la password
+dell'altra persona. Installare Deno solo per il lockfile: un programma in più, per un vantaggio limitato oggi.
