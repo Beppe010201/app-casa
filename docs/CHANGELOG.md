@@ -2,7 +2,7 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 0 – Fondamenta (in corso)
+## Fase 0 – Fondamenta (completata il 2026-12-04)
 
 ### Aggiunto
 
@@ -25,7 +25,12 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 - oxlint, Prettier, controllo dei tipi e test con Vitest.
 
-### Da completare
+### Verificato
 
-- Verifica che le anteprime usino `casa-dev`.
-- Prova di installazione dal sito su PC, Android e iPhone.
+- Anteprime collegate a `casa-dev`, produzione a `casa-prod`.
+- Installazione su Windows e Android; apertura senza rete.
+
+### Ancora aperto
+
+- Prova di installazione su iPhone.
+- Confronto tra `GUIDA-UTENTE.md` e ciò che si vede sui dispositivi.

@@ -1,6 +1,6 @@
 # Checklist di prova – Fase 0
 
-Segna `[x]` ciò che hai provato con esito positivo.
+Segna `[x]` ciò che hai provato con esito positivo. Fase chiusa il 2026-12-04 con le voci non spuntate ancora aperte.
 
 ## Sito pubblicato (produzione)
 
@@ -10,14 +10,14 @@ Segna `[x]` ciò che hai provato con esito positivo.
 
 ## Anteprime
 
-- [ ] Le variabili Preview hanno i valori di `casa-dev`
-- [ ] Un'anteprima usa `casa-dev` e mostra "Backend raggiungibile ✓"
-- [ ] La produzione usa ancora `casa-prod`
+- [x] Le variabili Preview hanno i valori di `casa-dev`
+- [x] Un'anteprima usa `casa-dev` e mostra "Backend raggiungibile ✓"
+- [x] La produzione usa ancora `casa-prod`
 
 ## Installazione dal sito pubblicato
 
-- [ ] Windows (Chrome o Edge): si installa e si apre in una finestra propria
-- [ ] Android (Chrome): si installa, icona corretta, si apre a schermo intero
+- [x] Windows (Chrome o Edge): si installa e si apre in una finestra propria
+- [x] Android (Chrome): si installa, icona corretta, si apre a schermo intero
 - [ ] iPhone (Safari): si aggiunge alla schermata Home, icona corretta, si apre a schermo intero
-- [ ] Su almeno un telefono, in modalità aereo: si apre e mostra "Backend non raggiungibile ✗"
+- [x] Su almeno un telefono, in modalità aereo: si apre e mostra "Backend non raggiungibile ✗"
 - [ ] Le istruzioni di `GUIDA-UTENTE.md` corrispondono a ciò che si vede
