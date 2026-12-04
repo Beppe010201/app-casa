@@ -286,8 +286,10 @@ creato viene cancellato.
 - "Email già registrata" (`email_taken`) compare solo dopo che il codice è risultato valido: chi non ha un invito
   non può scoprire quali email hanno un account.
 - Le risposte usano codici (`invalid_invite`…), non testi: i messaggi in italiano sono compito dell'app.
-- Non abbiamo trovato documentato se la piattaforma registri il corpo delle richieste: i dati viaggiano solo nel corpo
-  (mai nell'URL), dove di norma non finiscono nei log di accesso.
+- I dati viaggiano solo nel corpo della richiesta, mai nell'URL. Verificato dall'utente il 2026-12-04 su `casa-dev`,
+  dopo la prova reale: nei Logs della funzione solo gli eventi attesi; nel dettaglio delle Invocations (compreso il
+  Raw JSON) nessuna traccia del corpo, di email, password, codice o nome.
+  Da ricontrollare a ogni modifica della funzione.
 
 **Controlli d'ingresso.** `verify_jwt = false`, perché con le nuove chiavi il controllo del gateway non autentica
 nessuno (documentazione Supabase sulle API key). La funzione accetta solo `POST` da origini in `ALLOWED_ORIGINS`,
