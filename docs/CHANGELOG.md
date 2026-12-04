@@ -2,6 +2,26 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 1a – Accesso e casa condivisa, su `casa-dev` (in corso)
+
+### Aggiunto
+
+- Tabelle `profiles`, `households`, `household_members`, `household_invites` (solo su `casa-dev`).
+- Profilo creato in automatico per ogni nuovo account.
+- Funzioni per creare la casa e per creare, revocare e usare i codici invito (validi 48 ore, monouso).
+
+### Sicurezza
+
+- Registrazione libera disattivata su `casa-dev`: si entra solo con un account creato dalla dashboard o con un invito.
+- Permessi espliciti (GRANT) e RLS su tutte le tabelle; nessun permesso per chi non ha fatto l'accesso.
+- I codici invito sono salvati solo come impronta (SHA-256).
+- Funzioni di supporto spostate nello schema `private`, non raggiungibile dall'API.
+- Script di verifica dei permessi (35 controlli) e controllo con l'Advisor di Supabase.
+
+### Verificato
+
+- `npm audit`: nessuna vulnerabilità. L'override di `glob` serve ancora: `workbox-build` 7.4.1 è sempre l'ultima versione.
+
 ## Fase 0 – Fondamenta (completata il 2026-12-04)
 
 ### Aggiunto

@@ -224,3 +224,49 @@ password corta è più facile da indovinare. Supabase limita i tentativi di acce
 La guida utente consiglia comunque password più lunghe (una frase).
 
 **Alternativa scartata.** Minimo di 12 caratteri (proposta iniziale).
+
+## 2026-12-04 — Verifica dei permessi effettivi (chiude il punto aperto della Fase 0)
+
+**Esito.** Su `casa-dev`, con le prime tabelle reali, i `GRANT` effettivi coincidono con quelli della migrazione:
+`anon` non ha nessun permesso; `authenticated` ha SELECT sulle tabelle e UPDATE solo sulle colonne previste;
+`service_role` non ha accesso diretto alle tabelle. RLS è attiva su tutte le tabelle.
+Lo script `supabase/tests/rls_check.sql` (35 controlli) si spaccia per i vari ruoli e utenti e termina sempre con
+un errore voluto, così Postgres annulla ogni modifica. Si esegue solo su `casa-dev`.
+
+**Attenzione.** Le viste `information_schema` (`role_table_grants`, `column_privileges`) risultano vuote con la CLI:
+mostrano solo i permessi visibili al ruolo che interroga. Per i permessi reali leggere `pg_class.relacl`,
+`pg_attribute.attacl` e `pg_proc.proacl`.
+
+**Funzioni.** Una funzione nuova è eseguibile da tutti (`PUBLIC`) finché non si revoca il permesso: ogni migrazione
+fa `REVOKE ALL` e poi concede `EXECUTE` solo ai ruoli che servono.
+
+## 2026-12-04 — Funzioni di supporto nello schema `private`
+
+**Decisione.** I controlli usati dalle policy, le funzioni dei trigger e le utilità interne stanno nello schema
+`private`, che la Data API non espone. In `public` restano solo le funzioni che l'app o una Edge Function chiamano,
+ciascuna con i propri controlli interni. `authenticated` ha `USAGE` su `private`, necessario perché le policy
+girano con l'identità di chi fa la richiesta. La regola è in `CLAUDE.md` §4.
+
+**Motivo.** L'Advisor di Supabase segnalava come chiamabili dall'API i controlli `is_household_member`,
+`is_household_owner` e `shares_household_with`. Non rivelavano dati di altre case, ma erano porte aperte senza motivo.
+
+**Alternativa scartata.** Lasciarle in `public` revocando `EXECUTE`: impossibile, perché le policy devono poterle eseguire.
+
+## 2026-12-04 — Avvisi dell'Advisor accettati
+
+**Decisione.** Restano tre avvisi "Signed-In Users Can Execute SECURITY DEFINER Function", tutti voluti:
+`create_household`, `create_invite`, `revoke_invite`. Sono le azioni che l'app deve poter chiamare.
+Ognuna controlla al suo interno chi la chiama: un utente autenticato, owner della casa, senza un'altra casa.
+Le funzioni dell'invito per la Edge Function (`invite_is_valid`, `redeem_invite`) sono eseguibili solo da `service_role`.
+
+**Da ricontrollare.** A ogni nuova migrazione, rilanciare l'Advisor: un avviso nuovo va corretto o motivato qui.
+
+## 2026-12-04 — Protezione dalle password trapelate non disponibile
+
+**Situazione.** L'opzione "Prevent use of leaked passwords" di Supabase Auth, che confronta le password con l'archivio
+HaveIBeenPwned, non è attivabile nel piano gratuito. L'Advisor continuerà a segnalarla.
+
+**Decisione.** Limite del piano gratuito, accettato (principio "costo zero"). Insieme al minimo di 6 caratteri,
+la sicurezza delle password dipende dalle persone: la guida utente consiglia frasi lunghe e password non riusate.
+
+**Da rivalutare.** Se in futuro l'opzione diventasse gratuita, attivarla su entrambi i progetti.

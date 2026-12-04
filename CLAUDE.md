@@ -77,7 +77,8 @@ Così la futura migrazione a PocketBase richiederà di riscrivere solo `src/data
 
 ## 4. Sicurezza (requisiti non negoziabili)
 
-- **Row Level Security attiva su TUTTE le tabelle.** Accesso consentito solo ai membri della stessa `household` (funzione helper `is_household_member(household_id)`), più le regole di visibilità (es. calendari personali visibili solo al proprietario).
+- **Row Level Security attiva su TUTTE le tabelle.** Accesso consentito solo ai membri della stessa `household` (funzione helper `private.is_household_member(household_id)`), più le regole di visibilità (es. calendari personali visibili solo al proprietario).
+- **Funzioni del database**: le funzioni di supporto (controlli usati dalle policy, funzioni dei trigger, utilità interne) vanno **sempre nello schema `private`**, che la Data API non espone. In `public` solo le funzioni che l'app (o una Edge Function) deve chiamare, ognuna con i propri controlli interni su chi la chiama. Tutte con `search_path = ''` e nomi completi (`public.…`, `private.…`); `EXECUTE` revocato a tutti e concesso solo ai ruoli che servono.
 - **Chiavi Supabase**: nel frontend SOLO la chiave pubblica (*publishable*, ex `anon`). La chiave segreta (*secret*, ex `service_role`) esiste solo nei segreti delle Edge Functions e di GitHub Actions. Mai nel codice, mai nel repo.
 - `.env` in `.gitignore`; nel repo solo `.env.example` senza valori.
 - **Il repository del codice è PUBBLICO**: nessun dato personale, segreto, dump di database, foto, email o nome reale deve mai finirci (nemmeno nei test, nei seed o nei log). Prima di ogni commit verificare i file inclusi.
@@ -231,7 +232,7 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 ## 9. Stato attuale
 
-- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passo 1 fatto, passo 2 migrazione). Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
+- **Fase corrente**: Fase 1a – Accesso e casa condivisa su `casa-dev` (in corso: passi 1–3 fatti; prossimo passo 4, Edge Function `redeem-invite`). Piano approvato il 2026-12-04. Fase 0 completata il 2026-12-04.
 - **Aperto dalla Fase 0**: prova di installazione su iPhone, compreso il confronto con le istruzioni iPhone di `docs/GUIDA-UTENTE.md` (voce non spuntata in `docs/CHECKLIST-FASE-0.md`), da fare appena possibile.
 - **Ultimo aggiornamento**: 2026-12-04
-- **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Prima migrazione, vuota, applicata solo a `casa-dev`. A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.
+- **Note**: app pubblicata su Cloudflare Pages (produzione → `casa-prod`, anteprime → `casa-dev`). Migrazioni applicate solo a `casa-dev` (`casa-prod` ancora vuoto, fino alla Fase 1b). Verifica permessi: `supabase/tests/rls_check.sql` (solo su dev, si annulla da sé). A ogni fase: `npm audit` e controllo dell'override di `glob` (`docs/DECISIONI.md`). Repo privato `app-casa-backup` da creare in Fase 1. Push: account GitHub indicato nell'URL di `origin`, eseguito dall'utente.
