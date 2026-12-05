@@ -271,6 +271,10 @@ la sicurezza delle password dipende dalle persone: la guida utente consiglia fra
 
 **Da rivalutare.** Se in futuro l'opzione diventasse gratuita, attivarla su entrambi i progetti.
 
+**Nota (2026-12-05).** Su `casa-prod` l'Advisor, lanciato con `--remote=<ref>` (progetto non collegato alla CLI),
+non mostra questo avviso, ma l'utente ha verificato nella dashboard che l'opzione è non disponibile come su dev.
+Quindi su prod gli avvisi attesi sono 3; l'impostazione va controllata nella dashboard, non dall'Advisor.
+
 ## 2026-12-04 — Edge Function `redeem-invite`
 
 **Decisione.** L'account della persona invitata lo crea la Edge Function `redeem-invite`, con la chiave segreta che

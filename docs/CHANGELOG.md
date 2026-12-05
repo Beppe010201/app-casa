@@ -8,6 +8,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 - Funzione `keep_alive()` (migrazione applicata a `casa-dev`): restituisce solo l'ora del database; è l'unica
   cosa che si può chiamare senza accesso. Servirà al workflow che evita la sospensione dei progetti gratuiti.
+- `casa-prod`: applicate le 4 migrazioni (permessi, RLS, policy e trigger identici a `casa-dev`) e pubblicata la
+  Edge Function `redeem-invite`, che accetta richieste solo dal sito di produzione.
 
 ### Qualità
 
