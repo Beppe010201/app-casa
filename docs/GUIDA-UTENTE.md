@@ -24,6 +24,10 @@ La password deve avere almeno 6 caratteri; non servono numeri o simboli obbligat
 Consiglio: più è lunga, più è sicura. Una frase facile da ricordare, come "gatto rosso in cucina",
 è meglio di una parola corta piena di simboli. Non usare la stessa password di altri siti.
 
+Accanto a ogni campo password c'è un **occhio**: premilo per vedere quello che hai scritto, premilo di nuovo
+per nasconderlo. Quando premi "Entra" (o il pulsante del modulo) la password torna nascosta da sola.
+Se c'è qualcuno vicino, controlla che sia nascosta prima di scriverla.
+
 ## Password dimenticata (procedura per chi gestisce l'app)
 
 L'app non può mandare email di recupero: il servizio email gratuito di Supabase consegna solo agli indirizzi

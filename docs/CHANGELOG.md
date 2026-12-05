@@ -11,8 +11,18 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - `casa-prod`: applicate le 4 migrazioni (permessi, RLS, policy e trigger identici a `casa-dev`) e pubblicata la
   Edge Function `redeem-invite`, che accetta richieste solo dal sito di produzione.
 
+- Pulsante a forma di occhio in tutti i campi password (accesso, codice invito, cambio password) per mostrare o
+  nascondere la password. Nascosta all'apertura e di nuovo prima dell'invio; usabile da tastiera; icona SVG nel
+  codice; su Edge nascosto l'occhio del browser per non averne due.
+
+### Dipendenze di sviluppo
+
+- Test dei componenti: `happy-dom` 21.0.4, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2,
+  `@testing-library/user-event` 14.6.14 (solo test, non finiscono nell'app). `npm audit`: 0 vulnerabilità.
+
 ### Qualità
 
+- Test del componente password (10): clic, tastiera, invio del form, riempimento automatico, accessibilità.
 - Lo script dei permessi crea da sé due account temporanei (non dipende più da `prova1`/`prova2`) e controlla
   anche `keep_alive()`: 36 controlli.
 

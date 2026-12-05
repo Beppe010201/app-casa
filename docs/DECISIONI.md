@@ -437,3 +437,33 @@ invece di usare `prova1` e `prova2`; come tutto il resto, spariscono con l'annul
 
 **Motivo.** Dopo le prove dell'app, `prova1` e `prova2` hanno una casa e lo script si fermava al controllo
 iniziale. Ora si può rilanciare dopo ogni migrazione senza preparare dati. Resta da usare **solo su `casa-dev`**.
+
+## 2026-12-05 — Librerie per i test dei componenti
+
+**Decisione.** Dipendenze di sviluppo, a versione esatta: `happy-dom` (un browser simulato in memoria),
+`@testing-library/react` e `@testing-library/dom` (montano un componente e lo cercano come lo vede un utente: per
+ruolo ed etichetta), `@testing-library/user-event` (clic e tastiera realistici). Si attivano solo nei file di test
+che iniziano con `// @vitest-environment happy-dom`; gli altri test restano in Node come prima.
+
+**Motivo.** Il pulsante "occhio" delle password va provato con clic, Tab, Invio e Spazio e con l'invio del form:
+senza un browser simulato non si può. Le stesse librerie serviranno per i componenti delle fasi successive.
+Non entrano nell'app pubblicata.
+
+**Alternativa scartata.** `react-dom/server` (già installato): verifica solo l'aspetto iniziale, non il clic né la
+tastiera.
+
+## 2026-12-05 — Pulsante "occhio" accanto all'input, non sopra
+
+**Decisione.** `PasswordField` (in `src/components/`) riusa `TextField` con una nuova proprietà `trailing`: il
+pulsante sta **accanto** all'input, dentro lo stesso bordo, invece che sovrapposto all'input.
+
+**Motivo.** I password manager (Chrome, Edge, Bitwarden, 1Password...) disegnano le loro icone dentro il campo, a
+destra: un pulsante sovrapposto le coprirebbe o verrebbe coperto. Altre scelte per il riempimento automatico:
+
+- il campo non cambia mai `name`, `id` e `autocomplete`, ma solo `type`;
+- prima dell'invio del form la password torna di tipo `password`, perché alcuni browser propongono di salvarla
+  solo da un campo di quel tipo;
+- `autocomplete` è obbligatorio nel componente (`current-password` o `new-password`).
+
+L'occhio nativo di Edge (`::-ms-reveal`) è nascosto in `src/index.css`, per non averne due. Le icone sono SVG
+nel codice: nessuna risorsa esterna, CSP invariata.
