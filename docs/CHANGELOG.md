@@ -4,6 +4,16 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 1b – Backup, keep-alive e produzione (in corso)
 
+### Aggiunto
+
+- Funzione `keep_alive()` (migrazione applicata a `casa-dev`): restituisce solo l'ora del database; è l'unica
+  cosa che si può chiamare senza accesso. Servirà al workflow che evita la sospensione dei progetti gratuiti.
+
+### Qualità
+
+- Lo script dei permessi crea da sé due account temporanei (non dipende più da `prova1`/`prova2`) e controlla
+  anche `keep_alive()`: 36 controlli.
+
 ### Dipendenze
 
 - `vite` 8.4.0 → 8.4.1 e `prettier` 3.10.1 → 3.10.2 (correzioni di difetti, nessuna di sicurezza).

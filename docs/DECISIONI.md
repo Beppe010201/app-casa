@@ -399,3 +399,37 @@ La build usa valori segnaposto non segreti (`https://ci-placeholder.supabase.co`
 versioni). Facoltativo: rendere obbligatorio il controllo `check` prima di unire una pull request in `main`.
 
 **Alternativa scartata.** Etichette di versione (`@v7`): più comode, ma il proprietario può spostarle su codice diverso.
+
+## 2026-12-05 — `keep_alive()`: l'unica funzione concessa ad `anon`
+
+**Decisione.** La migrazione `20261205160902_keep_alive.sql` aggiunge `public.keep_alive()`, che restituisce solo
+l'ora del database. `EXECUTE` è concesso ad `anon` e `authenticated` (revocato a tutti gli altri). È l'**unica**
+cosa che `anon` può fare: nessuna tabella, nessun'altra funzione.
+
+**Motivo.** Supabase sospende i progetti gratuiti dopo circa 7 giorni senza attività. Il workflow di keep-alive
+(repo privato `app-casa-backup`) gira senza login, con la sola chiave pubblica, e deve fare una vera richiesta al
+database.
+
+**Sicurezza.**
+
+- Non legge tabelle e non restituisce dati: solo `now()`.
+- `security invoker`: gira con i diritti di chi chiama, mai con quelli del proprietario.
+- `search_path` vuoto, come tutte le altre funzioni.
+- Verificata su `casa-dev`: controllo 6b di `supabase/tests/rls_check.sql`, e prova HTTP con la chiave pubblica
+  (`keep_alive` risponde 200; `create_household` e la lettura di `profiles` rispondono 401).
+
+**Alternative scartate.**
+
+- Leggere una tabella vera con `anon`: richiederebbe di aprire una tabella (o una policy) a chi non ha fatto
+  l'accesso.
+- Usare la chiave segreta nel workflow: funzionerebbe, ma metterebbe la chiave più potente in un posto in più
+  per un'operazione che non ne ha bisogno.
+- Una richiesta che non arriva al database (per esempio solo all'API di Auth): non è detto che conti come attività.
+
+## 2026-12-05 — Script dei permessi autonomo
+
+**Decisione.** `supabase/tests/rls_check.sql` crea da sé due account temporanei (`rls-check-a/b@example.invalid`)
+invece di usare `prova1` e `prova2`; come tutto il resto, spariscono con l'annullamento finale.
+
+**Motivo.** Dopo le prove dell'app, `prova1` e `prova2` hanno una casa e lo script si fermava al controllo
+iniziale. Ora si può rilanciare dopo ogni migrazione senza preparare dati. Resta da usare **solo su `casa-dev`**.
