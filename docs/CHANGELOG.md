@@ -2,6 +2,14 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 1b – Backup, keep-alive e produzione (in corso)
+
+### Dipendenze
+
+- `vite` 8.4.0 → 8.4.1 e `prettier` 3.10.1 → 3.10.2 (correzioni di difetti, nessuna di sicurezza).
+- `@vitejs/plugin-react` 6.3.1 non installato: conflitto tra dipendenze facoltative a monte; la correzione che
+  porta non riguarda la nostra configurazione.
+
 ## Fase 1a – Accesso e casa condivisa, su `casa-dev` (completata il 2026-12-05)
 
 Prove: [CHECKLIST-FASE-1A.md](CHECKLIST-FASE-1A.md). Su `casa-prod` nessuna migrazione; a fine fase l'utente ha già
