@@ -359,3 +359,17 @@ richiede la chiave segreta, che può stare solo in una Edge Function.
 
 **Alternative scartate.** Eliminare l'account e reinvitare: si perde il collegamento ai dati ("chi ha fatto cosa").
 Script sul PC con l'API di amministrazione: richiederebbe la chiave segreta sul PC.
+
+## 2026-12-05 — Avvisi Dependabot attivi, senza pull request automatiche
+
+**Decisione.** Sul repository GitHub sono attivi gli **avvisi** Dependabot (attivati dall'utente il 2026-12-05):
+GitHub segnala le dipendenze con vulnerabilità note. **Non** sono attive le pull request automatiche di
+aggiornamento.
+
+**Motivo.** Un avviso arriva anche tra una fase e l'altra, senza aspettare l'`npm audit` di fine fase.
+Gli aggiornamenti restano decisi a mano, uno alla volta, con conferma dell'utente (regola 6 di `CLAUDE.md`).
+
+**Conseguenze.** Gli SHA delle azioni fissati nei workflow vanno aggiornati a mano ogni tanto.
+
+**Alternativa scartata (per ora).** Pull request automatiche di Dependabot: comode, ma porterebbero modifiche
+che non passano dal piano e dalla conferma.
