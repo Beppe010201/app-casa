@@ -1,8 +1,8 @@
 -- Permission check (GRANT + RLS) for profiles, households, members, invites.
 --
 -- Run ONLY on casa-dev: npx supabase db query --remote -f supabase/tests/rls_check.sql
--- Needs two confirmed test accounts with no household:
--- prova1@example.com (A) and prova2@example.com (B).
+-- Self-contained: it creates two temporary accounts (A and B) and needs no
+-- existing data.
 --
 -- Everything runs in one block that ALWAYS ends with an error, so Postgres
 -- rolls back every change. Expected result: an error starting with "OK:".
@@ -24,14 +24,13 @@ declare
   ok boolean;
 begin
   -- ------------------------------------------------------------- setup (admin)
-  select id into a from auth.users where email = 'prova1@example.com';
-  select id into b from auth.users where email = 'prova2@example.com';
-  if a is null or b is null then
-    raise exception 'FAIL 0: account di prova mancanti';
-  end if;
-  if exists (select 1 from public.household_members where user_id in (a, b)) then
-    raise exception 'FAIL 0: gli account di prova hanno già una casa';
-  end if;
+  -- Two temporary accounts, created here and removed by the final rollback
+  a := gen_random_uuid();
+  b := gen_random_uuid();
+  insert into auth.users (id, aud, role, email, raw_user_meta_data)
+  values
+    (a, 'authenticated', 'authenticated', 'rls-check-a@example.invalid', '{}'),
+    (b, 'authenticated', 'authenticated', 'rls-check-b@example.invalid', '{}');
 
   -- 1. The trigger created both profiles, name empty, default time zone
   select count(*) into n from public.profiles
@@ -62,6 +61,12 @@ begin
     if sqlstate <> '42501' then raise; end if;
     checks := checks + 1;
   end;
+
+  -- 6b. The one exception for anon: keep_alive() answers with the clock only
+  if public.keep_alive() is null then
+    raise exception 'FAIL 6b: keep_alive non risponde';
+  end if;
+  checks := checks + 1;
 
   -- ------------------------------------------------------------- A and B create their houses
   perform set_config('role', 'authenticated', true);
