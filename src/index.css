@@ -1,1 +1,7 @@
 @import 'tailwindcss';
+
+/* Edge draws its own eye in password fields: hide it, PasswordField has one */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

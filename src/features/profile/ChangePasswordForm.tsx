@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
-import { TextField } from '@/components/TextField.tsx'
+import { PasswordField } from '@/components/PasswordField.tsx'
 import { authRepo } from '@/data/authRepo.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { PASSWORD_MIN_LENGTH } from '@/lib/inviteRules.ts'
@@ -52,22 +52,19 @@ export function ChangePasswordForm() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <h2 className="font-medium">Cambia password</h2>
-      <TextField
+      <PasswordField
         label="Password attuale"
-        type="password"
         autoComplete="current-password"
         {...field('currentPassword')}
       />
-      <TextField
+      <PasswordField
         label="Nuova password"
-        type="password"
         autoComplete="new-password"
         hint={`Almeno ${PASSWORD_MIN_LENGTH} caratteri. Meglio una frase lunga.`}
         {...field('newPassword')}
       />
-      <TextField
+      <PasswordField
         label="Ripeti la nuova password"
-        type="password"
         autoComplete="new-password"
         {...field('confirmPassword')}
       />

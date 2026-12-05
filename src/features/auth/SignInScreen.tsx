@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { Page } from '@/components/Page.tsx'
+import { PasswordField } from '@/components/PasswordField.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { authRepo } from '@/data/authRepo.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
@@ -54,9 +55,8 @@ export function SignInScreen({ onJoin }: { onJoin: () => void }) {
           onChange={setEmail}
           error={errors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={setPassword}
