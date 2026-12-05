@@ -4,7 +4,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 1a – Accesso e casa condivisa, su `casa-dev` (completata il 2026-12-05)
 
-Prove: [CHECKLIST-FASE-1A.md](CHECKLIST-FASE-1A.md). `casa-prod` non è stato toccato.
+Prove: [CHECKLIST-FASE-1A.md](CHECKLIST-FASE-1A.md). Su `casa-prod` nessuna migrazione; a fine fase l'utente ha già
+spento la registrazione libera e allineato le impostazioni Auth a quelle di `casa-dev` (nessun account presente).
 
 ### Aggiunto
 
