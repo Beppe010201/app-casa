@@ -18,6 +18,11 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   le sezioni Casa (nome e membri), Profilo (nome, fuso orario, cambio password, esci) e Invita (codice mostrato
   una sola volta, scadenza, revoca).
 
+### Qualità
+
+- Test Vitest su strato dati (con un simulatore del client Supabase), regole dei form, Edge Function, scelta
+  della schermata e messaggi d'errore.
+
 ### Sicurezza
 
 - Registrazione libera disattivata su `casa-dev`: si entra solo con un account creato dalla dashboard o con un invito.

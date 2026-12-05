@@ -1,3 +1,4 @@
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { authRepo } from './authRepo.ts'
 import { DataError } from './errors.ts'
@@ -7,14 +8,29 @@ const USER = {
   email: 'prova1@example.com',
 }
 
-const auth = {
-  getSession: vi.fn(),
-  signInWithPassword: vi.fn(),
-  updateUser: vi.fn(),
+const INPUT = {
+  code: 'ABCDEFGHJK23',
+  displayName: 'Prova Quattro',
+  email: 'prova4@example.com',
+  password: 'segreto-di-prova',
 }
 
+function functionError(status: number, body: string) {
+  return new FunctionsHttpError(new Response(body, { status }))
+}
+
+const { auth, functions } = vi.hoisted(() => ({
+  auth: {
+    getSession: vi.fn(),
+    signInWithPassword: vi.fn(),
+    updateUser: vi.fn(),
+    onAuthStateChange: vi.fn(),
+  },
+  functions: { invoke: vi.fn() },
+}))
+
 vi.mock('./supabaseClient.ts', () => ({
-  getSupabase: () => ({ auth }),
+  getSupabase: () => ({ auth, functions }),
 }))
 
 function authError(code: string, name = 'AuthApiError', status = 400) {
@@ -97,7 +113,7 @@ describe('authRepo.changePassword', () => {
     )
   })
 
-  it('reports a network failure during the check', async () => {
+  it('reports a network failure during the check (no change)', async () => {
     auth.signInWithPassword.mockResolvedValue({
       data: { user: null },
       error: authError('', 'AuthRetryableFetchError', 0),
@@ -106,5 +122,83 @@ describe('authRepo.changePassword', () => {
       'network',
     )
     expect(auth.updateUser).not.toHaveBeenCalled()
+  })
+})
+
+describe('authRepo.redeemInvite', () => {
+  it('creates the account, then signs in with the same email and password', async () => {
+    functions.invoke.mockResolvedValue({ data: { ok: true }, error: null })
+
+    expect(await authRepo.redeemInvite(INPUT)).toEqual(USER)
+    expect(functions.invoke).toHaveBeenCalledWith('redeem-invite', {
+      body: INPUT,
+    })
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: INPUT.email,
+      password: INPUT.password,
+    })
+  })
+
+  it.each([
+    ['invalid_invite', 400],
+    ['email_taken', 409],
+    ['weak_password', 400],
+    ['invalid_request', 400],
+  ])(
+    'maps the function error %s and does not sign in',
+    async (code, status) => {
+      functions.invoke.mockResolvedValue({
+        data: null,
+        error: functionError(
+          status,
+          JSON.stringify({ ok: false, error: code }),
+        ),
+      })
+
+      expect(await codeOf(authRepo.redeemInvite(INPUT))).toBe(code)
+      expect(auth.signInWithPassword).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    ['server error', JSON.stringify({ ok: false, error: 'server_error' })],
+    ['unreadable body', 'not json'],
+    ['unexpected shape', JSON.stringify({ message: 'boom' })],
+  ])('answers "unknown" for a %s', async (_label, body) => {
+    functions.invoke.mockResolvedValue({
+      data: null,
+      error: functionError(500, body),
+    })
+    expect(await codeOf(authRepo.redeemInvite(INPUT))).toBe('unknown')
+    expect(auth.signInWithPassword).not.toHaveBeenCalled()
+  })
+
+  it('reports a network failure', async () => {
+    functions.invoke.mockResolvedValue({
+      data: null,
+      error: new FunctionsFetchError(new TypeError('Failed to fetch')),
+    })
+    expect(await codeOf(authRepo.redeemInvite(INPUT))).toBe('network')
+  })
+})
+
+describe('authRepo.onAuthChange', () => {
+  it('passes the user, null for unexpected data, and stops listening', async () => {
+    const unsubscribe = vi.fn()
+    let notify: (event: string, session: unknown) => void = () => {}
+    auth.onAuthStateChange.mockImplementation((callback) => {
+      notify = callback
+      return { data: { subscription: { unsubscribe } } }
+    })
+    const seen: unknown[] = []
+
+    const stop = authRepo.onAuthChange((user) => seen.push(user))
+    notify('SIGNED_IN', { user: USER })
+    notify('SIGNED_IN', { user: { id: 'not-a-uuid', email: '' } })
+    notify('SIGNED_OUT', null)
+    stop()
+
+    expect(seen).toEqual([USER, null, null])
+    expect(unsubscribe).toHaveBeenCalledOnce()
   })
 })
