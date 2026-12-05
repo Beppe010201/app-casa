@@ -2,7 +2,9 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 1a – Accesso e casa condivisa, su `casa-dev` (in corso)
+## Fase 1a – Accesso e casa condivisa, su `casa-dev` (completata il 2026-12-05)
+
+Prove: [CHECKLIST-FASE-1A.md](CHECKLIST-FASE-1A.md). `casa-prod` non è stato toccato.
 
 ### Aggiunto
 
@@ -34,7 +36,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ### Verificato
 
-- `npm audit`: nessuna vulnerabilità. L'override di `glob` serve ancora: `workbox-build` 7.4.1 è sempre l'ultima versione.
+- `npm audit`: nessuna vulnerabilità, all'inizio e alla fine della fase. L'override di `glob` serve ancora:
+  `workbox-build` 7.4.1 è sempre l'ultima versione e chiede `glob` ^11.
 
 ## Fase 0 – Fondamenta (completata il 2026-12-04)
 
