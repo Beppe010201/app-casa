@@ -22,6 +22,7 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 - Test Vitest su strato dati (con un simulatore del client Supabase), regole dei form, Edge Function, scelta
   della schermata e messaggi d'errore.
+- Workflow CI su GitHub: a ogni push e pull request lint, formattazione, tipi, test, build e `npm audit`.
 
 ### Sicurezza
 

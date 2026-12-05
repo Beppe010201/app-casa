@@ -373,3 +373,29 @@ Gli aggiornamenti restano decisi a mano, uno alla volta, con conferma dell'utent
 
 **Alternativa scartata (per ora).** Pull request automatiche di Dependabot: comode, ma porterebbero modifiche
 che non passano dal piano e dalla conferma.
+
+## 2026-12-05 — Workflow CI nel repository pubblico
+
+**Decisione.** `.github/workflows/ci.yml` parte a ogni push e pull request, con due lavori:
+
+- `check` esegue `npm ci`, lint, formattazione, tipi, test e build;
+- `audit` esegue `npm audit`, separato, così una nuova vulnerabilità si distingue da un errore nel codice.
+
+La build usa valori segnaposto non segreti (`https://ci-placeholder.supabase.co`, `sb_publishable_ci-placeholder`).
+
+**Sicurezza.**
+
+- Permessi minimi (`contents: read`).
+- Nessun segreto.
+- `persist-credentials: false`: il token di GitHub non resta sul runner.
+- Azioni fissate al commit SHA completo, recuperato con `git ls-remote` dai repository ufficiali:
+  `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0.
+- Node dalla stessa `.nvmrc` del PC.
+- Un push nuovo annulla il controllo ancora in corso sullo stesso ramo.
+
+**Non programmato**: la disattivazione dopo 60 giorni non lo riguarda.
+
+**Manutenzione.** Gli SHA si aggiornano a mano (gli avvisi Dependabot segnalano le vulnerabilità, non le nuove
+versioni). Facoltativo: rendere obbligatorio il controllo `check` prima di unire una pull request in `main`.
+
+**Alternativa scartata.** Etichette di versione (`@v7`): più comode, ma il proprietario può spostarle su codice diverso.
