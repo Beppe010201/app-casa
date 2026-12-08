@@ -22,6 +22,15 @@ declare
   code_old text;
   code_exp text;
   ok boolean;
+  -- shopping list
+  cat_a uuid;
+  cat_b uuid;
+  list_a uuid;
+  item_a uuid;
+  item_a2 uuid;
+  prod_a uuid;
+  prod_a2 uuid;
+  tpl_a uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -43,7 +52,10 @@ begin
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
 
   -- 2-5. anon cannot read any table
-  foreach t in array array['profiles', 'households', 'household_members', 'household_invites'] loop
+  foreach t in array array[
+    'profiles', 'households', 'household_members', 'household_invites',
+    'shopping_categories', 'templates', 'lists', 'products', 'list_items', 'stores', 'product_prices'
+  ] loop
     begin
       execute format('select 1 from public.%I limit 1', t);
       raise exception 'FAIL 2: anon legge %', t;
@@ -176,6 +188,155 @@ begin
     checks := checks + 1;
   end;
 
+  -- ------------------------------------------------------------- shopping list (A)
+  -- S1. Each new house got the 10 starting categories; A sees only its own
+  select count(*) into n from public.shopping_categories;
+  if n <> 10 then raise exception 'FAIL S1: A vede % categorie', n; end if;
+  checks := checks + 1;
+
+  -- An id of B's categories, read as admin (A cannot see them)
+  perform set_config('role', 'postgres', true);
+  select id into cat_b from public.shopping_categories where household_id = hb order by position limit 1;
+  select count(*) into n from public.shopping_categories where household_id = hb;
+  perform set_config('role', 'authenticated', true);
+  if cat_b is null or n <> 10 then raise exception 'FAIL S1: categorie di B mancanti (%)', n; end if;
+
+  select id into cat_a from public.shopping_categories where household_id = ha order by position limit 1;
+
+  -- S2. A adds an item: the database records the product in the catalog
+  insert into public.lists (household_id, name) values (ha, 'Spesa A') returning id into list_a;
+  insert into public.list_items (household_id, list_id, name, quantity, unit, category_id)
+  values (ha, list_a, 'Latte', 2, 'l', cat_a)
+  returning id, product_id into item_a, prod_a;
+  select count(*) into n from public.products
+  where id = prod_a and use_count = 1 and default_quantity = 2 and default_unit = 'l' and category_id = cat_a;
+  if prod_a is null or n <> 1 then raise exception 'FAIL S2: catalogo non aggiornato'; end if;
+  checks := checks + 1;
+
+  -- S3. Same product with other case and spaces: one entry, 2 uses, quantity of the last time
+  insert into public.list_items (household_id, list_id, name) values (ha, list_a, 'LATTE')
+  returning id, product_id into item_a2, prod_a2;
+  select count(*) into n from public.products
+  where id = prod_a and use_count = 2 and default_quantity is null and category_id = cat_a;
+  if prod_a2 <> prod_a or n <> 1 then raise exception 'FAIL S3: prodotto duplicato o dati abituali errati'; end if;
+  checks := checks + 1;
+
+  -- S4. Who checked and when is written by the database; unchecking clears it
+  update public.list_items set checked = true where id = item_a;
+  select count(*) into n from public.list_items
+  where id = item_a and checked_by = a and checked_at is not null;
+  if n <> 1 then raise exception 'FAIL S4: spunta senza autore o data'; end if;
+  update public.list_items set checked = false where id = item_a;
+  select count(*) into n from public.list_items
+  where id = item_a and checked_by is null and checked_at is null;
+  if n <> 1 then raise exception 'FAIL S4: togliere la spunta non pulisce autore e data'; end if;
+  checks := checks + 1;
+
+  -- S5-S7. Columns the app must not choose
+  begin
+    update public.list_items set checked_by = b where id = item_a;
+    raise exception 'FAIL S5: checked_by scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+  begin
+    update public.list_items set product_id = null where id = item_a;
+    raise exception 'FAIL S6: product_id scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+  begin
+    insert into public.templates (household_id, target_type, name, is_builtin)
+    values (ha, 'list', 'Finto di sistema', true);
+    raise exception 'FAIL S7: is_builtin scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- S8. Nothing goes across households: item in B's house, or with B's category
+  begin
+    insert into public.list_items (household_id, list_id, name) values (hb, list_a, 'Travaso');
+    raise exception 'FAIL S8: voce nella casa di B';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+  begin
+    insert into public.list_items (household_id, list_id, name, category_id)
+    values (ha, list_a, 'Travaso', cat_b);
+    raise exception 'FAIL S8: categoria di B usata da A';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- S9. A cannot change or delete B's categories (RLS: zero rows touched)
+  update public.shopping_categories set name = 'Preso da A' where id = cat_b;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL S9: A modifica una categoria di B'; end if;
+  delete from public.shopping_categories where id = cat_b;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL S9: A elimina una categoria di B'; end if;
+  checks := checks + 1;
+
+  -- S10. Templates: only target_type 'list'; content must be an object
+  insert into public.templates (household_id, target_type, name, payload)
+  values (ha, 'list', 'Spesa settimanale', '{"items": []}') returning id into tpl_a;
+  begin
+    insert into public.templates (household_id, target_type, name) values (ha, 'event', 'Evento');
+    raise exception 'FAIL S10: target_type non previsto accettato';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- S11. Price history (version 2): rows are added, never changed
+  insert into public.product_prices (household_id, product_id, price_cents) values (ha, prod_a, 129);
+  begin
+    update public.product_prices set price_cents = 1 where product_id = prod_a;
+    raise exception 'FAIL S11: prezzo modificabile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- S12. Deleting a category keeps its items, without category
+  delete from public.shopping_categories where id = cat_a;
+  select count(*) into n from public.list_items where id = item_a and category_id is null;
+  if n <> 1 then raise exception 'FAIL S12: voce persa o categoria rimasta'; end if;
+  checks := checks + 1;
+
+  -- S13. B (other house) sees nothing of A's shopping data and cannot touch it
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.lists where household_id = ha;
+  if n <> 0 then raise exception 'FAIL S13: B vede le liste di A'; end if;
+  select count(*) into n from public.list_items where household_id = ha;
+  if n <> 0 then raise exception 'FAIL S13: B vede le voci di A'; end if;
+  select count(*) into n from public.products where household_id = ha;
+  if n <> 0 then raise exception 'FAIL S13: B vede il catalogo di A'; end if;
+  select count(*) into n from public.templates where household_id = ha;
+  if n <> 0 then raise exception 'FAIL S13: B vede i modelli di A'; end if;
+  select count(*) into n from public.product_prices where household_id = ha;
+  if n <> 0 then raise exception 'FAIL S13: B vede i prezzi di A'; end if;
+  update public.list_items set checked = true where id = item_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL S13: B spunta una voce di A'; end if;
+  delete from public.lists where id = list_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL S13: B elimina una lista di A'; end if;
+  checks := checks + 1;
+
+  -- S14. Shopping tables are published for realtime
+  select count(*) into n from pg_catalog.pg_publication_tables
+  where pubname = 'supabase_realtime' and schemaname = 'public'
+    and tablename in ('shopping_categories', 'lists', 'list_items', 'products');
+  if n <> 4 then raise exception 'FAIL S14: % tabelle nel realtime', n; end if;
+  checks := checks + 1;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+
   -- ------------------------------------------------------------- invites
   -- 22. A creates an invite: format XXXX-XXXX-XXXX, 48 hours
   select invite_id, invite_code into inv_a, code_old from public.create_invite();
@@ -287,6 +448,14 @@ begin
   update public.profiles set display_name = 'Preso da B' where user_id = a;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL 34: B modifica il profilo di A'; end if;
+  checks := checks + 1;
+
+  -- S15. Now a housemate, B sees and checks A's shopping list (shared list)
+  select count(*) into n from public.list_items where list_id = list_a;
+  if n <> 2 then raise exception 'FAIL S15: B vede % voci della lista comune', n; end if;
+  update public.list_items set checked = true where id = item_a2;
+  select count(*) into n from public.list_items where id = item_a2 and checked_by = b;
+  if n <> 1 then raise exception 'FAIL S15: spunta di B non registrata a suo nome'; end if;
   checks := checks + 1;
 
   -- 35. An expired code is refused
