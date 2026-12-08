@@ -75,6 +75,44 @@ dalla dashboard di Supabase; la persona entra e la cambia subito.
 
 Le sessioni già aperte sugli altri dispositivi restano attive: la nuova password serve per i prossimi accessi.
 
+## Chiave dei backup (age) — per chi gestisce l'app
+
+Ogni settimana GitHub salva una copia del database di `casa-prod` nel repository **privato** `app-casa-backup`,
+**cifrata** con il programma age. GitHub conosce solo la **chiave pubblica** (variabile `AGE_RECIPIENT`): con
+quella può chiudere il lucchetto, ma non riaprirlo. Per riaprire un backup serve la **chiave privata**, che ha
+solo chi gestisce l'app.
+
+> ⚠️ **Senza la chiave privata i backup sono illeggibili, per sempre.** Né GitHub né Supabase possono
+> recuperarla. Per questo è conservata in **due posti diversi**.
+
+**Dove si trova**
+
+1. Sul PC: `C:\age-temp\chiave-backup.txt`, in una cartella **fuori** dai repository e **non sincronizzata**
+   con il cloud (OneDrive, Google Drive…).
+2. Una copia su **chiavetta USB**, tenuta in un posto sicuro di casa, lontano dal PC.
+
+Il file contiene tre righe: data di creazione, chiave pubblica (`age1…`) e chiave privata (`AGE-SECRET-KEY-1…`).
+
+**Regole**
+
+- Non spostare né rinominare il file senza aggiornare questa guida. Il nome della cartella contiene "temp":
+  **non cancellarla** pensando che sia temporanea.
+- Mai copiare la chiave privata in un repository, in un servizio cloud, in una chat o in un'email.
+- Il file è leggibile da chiunque usi il tuo account Windows: tieni il PC protetto da password e, se possibile,
+  con la **crittografia del disco** attiva (*Impostazioni → Privacy e sicurezza → Crittografia dispositivo*, o
+  BitLocker): così, se il PC venisse rubato, il file non sarebbe leggibile.
+- **Una volta all'anno** controlla che la chiavetta si legga ancora e che il file sia uguale a quello del PC.
+  Una chiavetta dimenticata in un cassetto può rovinarsi.
+- Se perdi entrambe le copie: i backup già fatti non si possono più aprire. Va generata subito una nuova coppia
+  di chiavi (`age-keygen`) e aggiornata la variabile `AGE_RECIPIENT`, così almeno i backup successivi saranno
+  leggibili.
+- Se pensi che qualcuno abbia copiato la chiave privata: genera una nuova coppia, aggiorna `AGE_RECIPIENT` e
+  valuta di cancellare dal repository i backup vecchi.
+
+**File decifrati.** Un backup decifrato contiene i dati della casa in chiaro. Dopo l'uso va eliminato
+**definitivamente**: in Esplora file con **Shift+Canc**, oppure svuotando subito il cestino. Da PowerShell,
+`Remove-Item` elimina senza passare dal cestino.
+
 ## Messaggi sullo stato
 
 | Messaggio | Significato | Cosa fare |

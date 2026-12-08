@@ -467,3 +467,30 @@ destra: un pulsante sovrapposto le coprirebbe o verrebbe coperto. Altre scelte p
 
 L'occhio nativo di Edge (`::-ms-reveal`) è nascosto in `src/index.css`, per non averne due. Le icone sono SVG
 nel codice: nessuna risorsa esterna, CSP invariata.
+
+## 2026-12-07 — Dove si conserva la chiave privata dei backup
+
+**Decisione (dell'utente).** Niente password manager. La chiave privata age resta in due posti:
+
+1. il file `C:\age-temp\chiave-backup.txt` sul PC, fuori dai repository e in una cartella non sincronizzata
+   con il cloud;
+2. una copia su chiavetta USB.
+
+Prima di questa scelta l'utente ha verificato che la chiave funziona: un testo cifrato con la chiave pubblica è
+stato decifrato correttamente. Sostituisce il piano iniziale (password manager + copia offline, con cancellazione
+del file dal PC).
+
+**Rischi accettati e mitigazioni.**
+
+- **Chiave in chiaro sul PC.** Chi usa l'account Windows, o un programma malevolo, può leggerla. Sullo stesso PC
+  ci sono anche le credenziali Git, quindi potrebbe arrivare anche ai backup. Mitigazioni consigliate in
+  GUIDA-UTENTE: account Windows protetto da password e crittografia del disco (Crittografia dispositivo o
+  BitLocker), che protegge il file se il PC viene rubato.
+- **Cancellazione per errore.** Il nome della cartella contiene "temp". La guida avverte di non cancellarla, e
+  la copia sulla chiavetta resta la riserva.
+- **Chiavetta che si rovina.** La guida prevede un controllo all'anno.
+
+**Alternative scartate.**
+
+- Password manager: scartato dall'utente.
+- Solo la copia offline: un solo posto, e se la chiavetta si guasta i backup diventano illeggibili.
