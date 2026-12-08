@@ -2,12 +2,15 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 1b – Backup, keep-alive e produzione (in corso)
+## Fase 1b – Backup, keep-alive e produzione (completata il 2026-12-08)
+
+Con la 1b si chiude la **Fase 1**. Prove: [CHECKLIST-FASE-1B.md](CHECKLIST-FASE-1B.md). L'app è in uso su
+`casa-prod` da due persone (PC, Android, iPhone).
 
 ### Aggiunto
 
-- Funzione `keep_alive()` (migrazione applicata a `casa-dev`): restituisce solo l'ora del database; è l'unica
-  cosa che si può chiamare senza accesso. Servirà al workflow che evita la sospensione dei progetti gratuiti.
+- Funzione `keep_alive()` (applicata a `casa-dev` e `casa-prod`): restituisce solo l'ora del database; è l'unica
+  cosa che si può chiamare senza accesso. La usa il workflow che evita la sospensione dei progetti gratuiti.
 - `casa-prod`: applicate le 4 migrazioni (permessi, RLS, policy e trigger identici a `casa-dev`) e pubblicata la
   Edge Function `redeem-invite`, che accetta richieste solo dal sito di produzione.
 - Repository privato `app-casa-backup` con due workflow: keep-alive (lunedì e giovedì, `casa-prod` e `casa-dev`)
@@ -16,7 +19,6 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   pooler, esclusione di due tabelle interne dello storage che bloccavano il ripristino.
 - Procedura di ripristino in GUIDA-UTENTE ("migrazioni + dati"), collaudata su `casa-dev` con il backup reale
   del 2026-12-08: dati, account, password e permessi ripristinati correttamente.
-
 - Pulsante a forma di occhio in tutti i campi password (accesso, codice invito, cambio password) per mostrare o
   nascondere la password. Nascosta all'apertura e di nuovo prima dell'invio; usabile da tastiera; icona SVG nel
   codice; su Edge nascosto l'occhio del browser per non averne due.
@@ -36,7 +38,14 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 - `vite` 8.4.0 → 8.4.1 e `prettier` 3.10.1 → 3.10.2 (correzioni di difetti, nessuna di sicurezza).
 - `@vitejs/plugin-react` 6.3.1 non installato: conflitto tra dipendenze facoltative a monte; la correzione che
-  porta non riguarda la nostra configurazione.
+  porta non riguarda la nostra configurazione. Riprovato a fine fase (2026-12-08): stesso conflitto, non forzato.
+- Sul PC dell'utente (non nel progetto): age 1.4.0 e strumenti client di PostgreSQL 17.
+
+### Verificato
+
+- `npm audit`: 0 vulnerabilità, all'inizio e alla fine della fase. L'override di `glob` serve ancora:
+  `workbox-build` 7.4.1 è sempre l'ultima versione e chiede `glob` ^11.
+- Fine fase: lint, formattazione, tipi, 181 test e build verdi.
 
 ## Fase 1a – Accesso e casa condivisa, su `casa-dev` (completata il 2026-12-05)
 
