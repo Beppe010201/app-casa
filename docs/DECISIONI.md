@@ -494,3 +494,79 @@ del file dal PC).
 
 - Password manager: scartato dall'utente.
 - Solo la copia offline: un solo posto, e se la chiavetta si guasta i backup diventano illeggibili.
+
+## 2026-12-08 — Workflow keep-alive e backup nel repository privato
+
+**Decisione.** Il repository privato `app-casa-backup` contiene due workflow, approvati dall'utente. Le azioni
+sono fissate al commit SHA: `actions/checkout` v7.0.1 e `supabase/setup-cli` v3.2.0, con la CLI alla 3.5.0.
+
+- **`keep-alive.yml`**
+  - Quando: lunedì e giovedì alle 06:23 UTC, più l'avvio manuale.
+  - Cosa fa: chiama `keep_alive()` su `casa-prod` e su `casa-dev` con la chiave pubblica.
+  - In caso di errore: 3 tentativi, poi il workflow fallisce e GitHub manda un'email.
+  - Permessi sul repository: nessuno.
+  - Limite: non riattiva un progetto già sospeso; quello si fa dalla dashboard.
+- **`backup.yml`**
+  - Quando: domenica alle 02:17 UTC, più l'avvio manuale.
+  - Cosa salva: con `supabase db dump`, ruoli, schema e dati di `casa-prod`. I dati comprendono `auth` (gli
+    account) e `storage`; restano esclusi solo gli schemi interni che la piattaforma ricrea da sé (verificato con
+    `--dry-run` su `casa-dev`).
+  - Controlli: il backup viene rifiutato se un file è vuoto o se mancano `auth.users` o `public.households`.
+  - Cifratura: `tar` dei tre file, cifrato con age usando solo `AGE_RECIPIENT`, la chiave pubblica.
+  - Dove finisce: commit di `backups/AAAA-MM-GG.tar.age`. I file più vecchi di 26 settimane escono dalla
+    cartella, ma restano nella cronologia Git.
+  - Permessi: `contents: write`, solo per il commit.
+  - File in chiaro: il dump esiste solo in `$RUNNER_TEMP` e viene cancellato alla fine del passaggio, con
+    `trap`. Nessun artifact.
+  - Log: oltre al segreto intero, che GitHub nasconde da sé, viene nascosta anche la sola password del
+    database (`::add-mask::`).
+- **Connessione**: Session pooler (porta 5432) con l'utente `postgres`, secondo quanto previsto dal piano. Se
+  cambia la password del database, va aggiornato il segreto `PROD_DB_URL`.
+
+**Motivo.** Quanto all'orario, la notte tra sabato e domenica è il momento con meno uso. I minuti non tondi
+evitano i picchi di GitHub, dove i workflow programmati possono partire in ritardo. Quanto alle 26 settimane,
+ogni backup pesa pochi KB, e sei mesi permettono di tornare indietro anche se un errore si scopre tardi.
+
+**Alternative scartate.**
+
+- Artifact di GitHub Actions: scadono, e sono un posto in più dove stanno i dati.
+- Un ruolo del database in sola lettura dedicato: leggere lo schema `auth` richiede permessi che gestisce Supabase.
+- Backup anche di `casa-dev`: contiene solo dati di prova.
+
+## 2026-12-08 — Rischio accettato: disco del PC non cifrato
+
+**Situazione.** Sul PC dell'utente ci sono, in chiaro:
+
+- la chiave privata age, in `C:\age-temp\chiave-backup.txt`;
+- le password dei database di `casa-prod` e `casa-dev`, in file locali accanto alla chiave.
+
+La crittografia del disco (Crittografia dispositivo o BitLocker) **non è attiva**.
+
+**Decisione (dell'utente).** Per ora non si attiva. Il rischio è accettato.
+
+**Rischio.**
+
+- Con il furto del PC, o con l'accesso fisico al disco, chi lo legge può decifrare tutti i backup, che
+  contengono i dati della casa e gli account, ed entrare nei database.
+- Lo stesso vale per un programma malevolo che giri con l'account Windows dell'utente, anche con la
+  crittografia attiva.
+
+**Mitigazioni presenti.**
+
+- Account Windows con password.
+- Cartella fuori dai repository e non sincronizzata con il cloud.
+- Repository dei backup privato.
+
+**Se succede.** Si rigenera la coppia di chiavi age e si aggiorna `AGE_RECIPIENT`. Si reimpostano le password
+dei database e si aggiorna `PROD_DB_URL`. Si valuta se cancellare dal repository i backup vecchi.
+
+**Da rivalutare.** Attivare la crittografia del disco è gratuito su Windows 11 Pro: si può fare in qualsiasi
+momento.
+
+## 2026-12-08 — Credenziale temporanea di `casa-dev` comparsa nel terminale
+
+**Fatto.** Durante la verifica del contenuto del dump, `supabase db dump --dry-run` su `casa-dev` ha stampato la
+password del **ruolo di accesso temporaneo** che la CLI crea a ogni comando.
+
+**Decisione (dell'utente).** Nessuna azione: il ruolo è temporaneo e `casa-dev` contiene solo dati di prova.
+**Regola**: non usare `--dry-run` di `db dump` su `casa-prod`, né nei workflow.

@@ -10,6 +10,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   cosa che si può chiamare senza accesso. Servirà al workflow che evita la sospensione dei progetti gratuiti.
 - `casa-prod`: applicate le 4 migrazioni (permessi, RLS, policy e trigger identici a `casa-dev`) e pubblicata la
   Edge Function `redeem-invite`, che accetta richieste solo dal sito di produzione.
+- Repository privato `app-casa-backup` con due workflow: keep-alive (lunedì e giovedì, `casa-prod` e `casa-dev`)
+  e backup settimanale di `casa-prod` (domenica), cifrato con age e conservato per 26 settimane.
 
 - Pulsante a forma di occhio in tutti i campi password (accesso, codice invito, cambio password) per mostrare o
   nascondere la password. Nascosta all'apertura e di nuovo prima dell'invio; usabile da tastiera; icona SVG nel
