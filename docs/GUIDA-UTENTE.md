@@ -212,3 +212,16 @@ Un workflow si rilancia a mano da **Actions** → il workflow → **Run workflow
 | Backend non raggiungibile ✗ | Manca la rete, oppure il server non risponde | Controlla la connessione e riapri l'app |
 | Backend raggiunto, ma la chiave non è accettata ✗ | Errore di configurazione | Avvisa chi gestisce l'app |
 | Configurazione non valida | Errore di configurazione | Avvisa chi gestisce l'app |
+| Questa pagina si è bloccata per un errore imprevisto | Un errore nel programma; i dati salvati non sono toccati | Premi **Ricarica**; se si ripete, avvisa chi gestisce l'app (i dettagli sono nella console del browser, F12) |
+
+## Provare l'app dal telefono durante lo sviluppo — per chi gestisce l'app
+
+`npm run dev -- --host` rende l'app raggiungibile dagli altri dispositivi della rete di casa, per esempio
+`http://192.168.0.138:5173`. L'indirizzo è **HTTP senza S**, e il browser lo tratta come "non sicuro".
+
+- Funzionano: accesso, liste, voci, tempo reale, menu, impostazioni.
+- **Non** funzionano:
+  - "Copia" del codice invito: compare "Copia non riuscita: scrivi il codice a mano";
+  - "Ho un codice invito": la Edge Function di `casa-dev` accetta solo `localhost` e le anteprime Cloudflare, e
+    non si allarga ad altri indirizzi.
+- Per provare queste due cose dal telefono, usa l'**anteprima Cloudflare** (HTTPS) del branch.

@@ -5,6 +5,13 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "randomUUID",
+        "message": "Use newId() from src/lib/ids.ts: crypto.randomUUID is missing on plain HTTP (phone on the local network)."
+      }
+    ],
     "react/only-export-components": [
       "warn",
       {
@@ -37,6 +44,10 @@
     ]
   },
   "overrides": [
+    {
+      "files": ["src/lib/ids.ts", "src/lib/ids.test.ts"],
+      "rules": { "no-restricted-properties": "off" }
+    },
     {
       "files": ["src/data/**"],
       "rules": {

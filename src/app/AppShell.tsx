@@ -4,6 +4,7 @@
 //   wide screen:  menu always visible on the left, content on the right
 
 import { useEffect, useRef } from 'react'
+import { ErrorBoundary } from '@/components/ErrorBoundary.tsx'
 import type { AuthUser, HouseholdWithMembers, Profile } from '@/data/types.ts'
 import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
 import { InviteSection } from '@/features/invites/InviteSection.tsx'
@@ -90,42 +91,47 @@ export function AppShell({
           </h1>
 
           <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 lg:p-6">
-            {(route.name === 'lists' || route.name === 'list') && (
-              <ShoppingSection
-                householdId={household.household.id}
-                listId={route.name === 'list' ? route.listId : null}
-              />
-            )}
-            {route.name === 'settings' && <SettingsScreen isOwner={isOwner} />}
-            {route.name === 'profile' && (
-              <>
-                <BackToSettings />
-                <ProfileSection
-                  profile={profile}
-                  email={user.email}
-                  onChanged={onChanged}
+            {/* An error in a page leaves the menu usable; another page tries again */}
+            <ErrorBoundary resetKey={address}>
+              {(route.name === 'lists' || route.name === 'list') && (
+                <ShoppingSection
+                  householdId={household.household.id}
+                  listId={route.name === 'list' ? route.listId : null}
                 />
-              </>
-            )}
-            {route.name === 'house' && (
-              <>
-                <BackToSettings />
-                <HouseholdSection
-                  // Reset the form when the name changes elsewhere
-                  key={household.household.name}
-                  data={household}
-                  myUserId={user.id}
-                  canEdit={isOwner}
-                  onChanged={onChanged}
-                />
-              </>
-            )}
-            {route.name === 'invite' && (
-              <>
-                <BackToSettings />
-                <InviteSection timeZone={profile.timezone} />
-              </>
-            )}
+              )}
+              {route.name === 'settings' && (
+                <SettingsScreen isOwner={isOwner} />
+              )}
+              {route.name === 'profile' && (
+                <>
+                  <BackToSettings />
+                  <ProfileSection
+                    profile={profile}
+                    email={user.email}
+                    onChanged={onChanged}
+                  />
+                </>
+              )}
+              {route.name === 'house' && (
+                <>
+                  <BackToSettings />
+                  <HouseholdSection
+                    // Reset the form when the name changes elsewhere
+                    key={household.household.name}
+                    data={household}
+                    myUserId={user.id}
+                    canEdit={isOwner}
+                    onChanged={onChanged}
+                  />
+                </>
+              )}
+              {route.name === 'invite' && (
+                <>
+                  <BackToSettings />
+                  <InviteSection timeZone={profile.timezone} />
+                </>
+              )}
+            </ErrorBoundary>
           </div>
         </main>
       </div>

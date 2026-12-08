@@ -823,3 +823,34 @@ nessuna libreria, CSP invariata.
 - Pannello fatto a mano con `div`: bisognerebbe riscrivere trappola del cursore, Esc e pagina sotto inerte.
 - Impostazioni come gruppo a fisarmonica nel menu: il menu si allungherebbe a ogni fase.
 - Voci future visibili come "in arrivo": pagine vuote.
+
+## 2026-12-08 — Identificativi e rete di sicurezza per gli errori
+
+**Problema.** Dal telefono, con `npm run dev -- --host` (`http://192.168.0.138:5173`), la pagina restava bianca.
+`crypto.randomUUID` esiste solo nei "contesti sicuri" (HTTPS o `localhost`), e un errore non gestito durante il
+disegno della pagina smonta tutta l'app.
+
+**Decisione.**
+
+- **`newId()`** (`src/lib/ids.ts`) è l'unica funzione che crea gli identificativi. Usa `crypto.randomUUID()` se
+  c'è; altrimenti costruisce un UUID versione 4 da 16 byte di `crypto.getRandomValues()`, che esiste anche su
+  HTTP. Se manca anche quella si ferma con un errore: mai `Math.random()`. La regola di oxlint
+  `no-restricted-properties` vieta `randomUUID` fuori da `ids.ts`.
+- **Error boundary a due livelli** (`src/components/ErrorBoundary.tsx`):
+  - attorno al contenuto della pagina: il menu resta usabile, e aprendo un'altra pagina si riprova;
+  - attorno a tutta l'app: mai una pagina bianca.
+  A schermo solo "Questa pagina si è bloccata per un errore imprevisto. I dati salvati non sono stati toccati."
+  e **Ricarica**. Nessun dettaglio tecnico: l'errore va solo nella console del browser, senza essere inviato
+  altrove. Gli errori dopo un clic o un salvataggio restano gestiti dove avvengono, con i loro messaggi.
+- **Verifica delle altre API "solo HTTPS".**
+  - Supabase Auth usa `crypto.subtle` solo per l'accesso con link o provider esterni e per `getClaims()`, che non
+    usiamo, e in entrambi i casi ha un'alternativa.
+  - La versione installata non usa `navigator.locks`.
+  - "Copia" del codice invito è già protetta da un messaggio.
+  - In `npm run dev` non c'è service worker.
+
+**Alternative scartate.**
+
+- Libreria per gli UUID: non serve per 20 righe.
+- Aprire `casa-dev` agli indirizzi della rete di casa (Edge Function): allargherebbe i permessi per una comodità
+  di prova.

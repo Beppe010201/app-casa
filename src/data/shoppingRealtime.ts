@@ -9,6 +9,7 @@
 // Events missed while offline are not sent again: every time the channel becomes
 // "live" (also after a reconnection) the screen must read the data again.
 
+import { newId } from '@/lib/ids.ts'
 import type { z } from '@/lib/zod.ts'
 import {
   categoryRowSchema,
@@ -100,7 +101,7 @@ function subscribe(
   const supabase = getSupabase()
   let stopped = false
   // A unique name: two screens open at once get two separate channels
-  let channel = supabase.channel(`shopping-${crypto.randomUUID()}`)
+  let channel = supabase.channel(`shopping-${newId()}`)
 
   for (const source of SOURCES) {
     const deliver = (payload: ChangePayload) => {

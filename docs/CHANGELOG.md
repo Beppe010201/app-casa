@@ -23,6 +23,14 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   ✕, con Esc, scegliendo una voce o con Indietro); su schermi larghi sempre visibile. Sezioni con icona (per ora
   Spesa); in fondo Impostazioni, nome ed "Esci". **Impostazioni** è una pagina con Profilo, Casa e Invita. Link
   "Vai al contenuto" per la tastiera; cambiando pagina il cursore va sul titolo.
+
+### Corretto
+
+- Pagina bianca aprendo l'app dal telefono con `npm run dev -- --host` (HTTP sulla rete di casa):
+  `crypto.randomUUID` lì non esiste. Ora gli identificativi nascono da `newId()`, che funziona anche su HTTP; la
+  regola di oxlint vieta l'uso diretto di `randomUUID`.
+- Rete di sicurezza per gli errori imprevisti: messaggio in italiano con "Ricarica" al posto della pagina bianca,
+  senza dettagli tecnici a schermo; se si blocca una pagina il menu resta usabile.
 - Sezione **Spesa**: elenco delle liste (crea, liste archiviate a parte); lista con voci raggruppate per
   categoria (emoji e colore), spunta con un tocco (testo barrato, la voce va in fondo alla sua categoria),
   modifica di nome, quantità, unità, categoria e nota, eliminazione della voce, "Togli i presi" con conferma

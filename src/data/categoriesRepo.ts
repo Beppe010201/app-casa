@@ -1,3 +1,4 @@
+import { newId } from '@/lib/ids.ts'
 import { z } from '@/lib/zod.ts'
 import { DataError, fromDatabaseError } from './errors.ts'
 import { parseRow } from './rows.ts'
@@ -33,7 +34,7 @@ async function create(input: NewCategory): Promise<ShoppingCategory> {
   const { data, error } = await getSupabase()
     .from('shopping_categories')
     .insert({
-      id: crypto.randomUUID(),
+      id: newId(),
       household_id: input.householdId,
       name: input.name,
       icon: input.icon,

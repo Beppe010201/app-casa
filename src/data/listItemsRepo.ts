@@ -1,3 +1,4 @@
+import { newId } from '@/lib/ids.ts'
 import { z } from '@/lib/zod.ts'
 import { DataError, fromDatabaseError } from './errors.ts'
 import { parseRow } from './rows.ts'
@@ -33,7 +34,7 @@ function toColumns(changes: ItemChanges): Record<string, unknown> {
 
 function insertRow(item: NewItem) {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     household_id: item.householdId,
     list_id: item.listId,
     ...toColumns(item),

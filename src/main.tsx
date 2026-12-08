@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from '@/app/App.tsx'
+import { ErrorBoundary } from '@/components/ErrorBoundary.tsx'
 import { getEnv } from '@/lib/env.ts'
 import { ConfigError } from '@/lib/envSchema.ts'
 
@@ -14,7 +15,10 @@ try {
   getEnv()
   createRoot(rootElement).render(
     <StrictMode>
-      <App />
+      {/* Last safety net: never a blank page */}
+      <ErrorBoundary variant="app">
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   )
 } catch (error) {

@@ -24,13 +24,15 @@ const T = '2026-12-08T10:00:00+00:00'
 
 const client = vi.hoisted(() => ({ from: undefined as unknown }))
 vi.mock('./supabaseClient.ts', () => ({ getSupabase: () => client }))
+const mocks = vi.hoisted(() => ({ newId: vi.fn() }))
+vi.mock('@/lib/ids.ts', () => ({ newId: mocks.newId }))
 
 let answer: (call: QueryCall) => QueryResult
 let calls: QueryCall[]
 
 beforeEach(() => {
   vi.restoreAllMocks()
-  vi.spyOn(crypto, 'randomUUID').mockReturnValue(NEW_ID)
+  mocks.newId.mockReturnValue(NEW_ID)
   const fake = fakeQueries((call) => answer(call))
   client.from = fake.from
   calls = fake.calls

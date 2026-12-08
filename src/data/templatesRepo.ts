@@ -1,6 +1,7 @@
 // List templates (templates with target_type 'list'). The content is checked
 // with Zod when saved and when read: see src/lib/shopping/templatePayload.ts.
 
+import { newId } from '@/lib/ids.ts'
 import { z } from '@/lib/zod.ts'
 import {
   LIST_TEMPLATE_SCHEMA_VERSION,
@@ -47,7 +48,7 @@ async function create(input: NewListTemplate): Promise<ListTemplate> {
   const { data, error } = await getSupabase()
     .from('templates')
     .insert({
-      id: crypto.randomUUID(),
+      id: newId(),
       household_id: input.householdId,
       target_type: 'list',
       name: input.name,
