@@ -9,6 +9,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Migrazione della lista spesa (solo `casa-dev`): categorie della casa con 10 categorie di partenza, liste, voci,
   catalogo dei prodotti aggiornato in automatico, modelli di lista (`templates`), e per la versione 2 negozi e
   storico prezzi. Aggiornamenti in tempo reale per categorie, liste, voci e catalogo.
+- Logica della lista spesa in `src/lib/shopping/`, con i suoi test: tavolozza di 12 colori, controllo
+  "una sola emoji", lettura delle quantità ("1,5" o "1.5"), raggruppamento per categoria con le voci prese in
+  fondo, suggerimenti dal catalogo (senza distinzione tra maiuscole, minuscole e accenti), contenuto dei
+  modelli di lista (versione 1, controllato con Zod).
 
 ### Sicurezza
 
