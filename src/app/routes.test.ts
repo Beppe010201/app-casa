@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { HOME_ROUTE, hashOf, parseHash, type Route } from './routes.ts'
+import {
+  HOME_ROUTE,
+  hashOf,
+  parseHash,
+  sectionOf,
+  titleOf,
+  type Route,
+} from './routes.ts'
 
 const LIST = '44444444-4444-4444-8444-444444444444'
+
+const ALL_ROUTES: Route[] = [
+  { name: 'lists' },
+  { name: 'list', listId: LIST },
+  { name: 'settings' },
+  { name: 'profile' },
+  { name: 'house' },
+  { name: 'invite' },
+]
 
 describe('parseHash', () => {
   it.each<[string, Route]>([
@@ -12,9 +28,10 @@ describe('parseHash', () => {
     ['#/spesa/', { name: 'lists' }],
     [`#/spesa/${LIST}`, { name: 'list', listId: LIST }],
     [`#/spesa/${LIST.toUpperCase()}`, { name: 'list', listId: LIST }],
-    ['#/casa', { name: 'house' }],
-    ['#/profilo', { name: 'profile' }],
-    ['#/invita', { name: 'invite' }],
+    ['#/impostazioni', { name: 'settings' }],
+    ['#/impostazioni/profilo', { name: 'profile' }],
+    ['#/impostazioni/casa', { name: 'house' }],
+    ['#/impostazioni/invita', { name: 'invite' }],
   ])('%s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route)
   })
@@ -24,7 +41,10 @@ describe('parseHash', () => {
       '#/boh',
       '#/spesa/123',
       `#/spesa/${LIST}/altro`,
-      '#/casa/x',
+      '#/impostazioni/boh',
+      '#/impostazioni/toString',
+      '#/impostazioni/casa/x',
+      '#/casa',
       '#/spesa/<script>',
     ]) {
       expect(parseHash(hash)).toEqual(HOME_ROUTE)
@@ -32,15 +52,29 @@ describe('parseHash', () => {
   })
 })
 
-describe('hashOf', () => {
-  it('is the inverse of parseHash', () => {
-    const routes: Route[] = [
-      { name: 'lists' },
-      { name: 'list', listId: LIST },
-      { name: 'house' },
-      { name: 'profile' },
-      { name: 'invite' },
-    ]
-    for (const route of routes) expect(parseHash(hashOf(route))).toEqual(route)
+describe('hashOf, sectionOf, titleOf', () => {
+  it('hashOf is the inverse of parseHash', () => {
+    for (const route of ALL_ROUTES) {
+      expect(parseHash(hashOf(route))).toEqual(route)
+    }
+  })
+
+  it('each page belongs to a section and has a title', () => {
+    expect(ALL_ROUTES.map(sectionOf)).toEqual([
+      'shopping',
+      'shopping',
+      'settings',
+      'settings',
+      'settings',
+      'settings',
+    ])
+    expect(ALL_ROUTES.map(titleOf)).toEqual([
+      'Spesa',
+      'Spesa',
+      'Impostazioni',
+      'Profilo',
+      'Casa',
+      'Invita',
+    ])
   })
 })

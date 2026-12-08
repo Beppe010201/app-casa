@@ -5,9 +5,9 @@ import { Page } from '@/components/Page.tsx'
 import { authRepo } from '@/data/authRepo.ts'
 import { JoinScreen } from '@/features/auth/JoinScreen.tsx'
 import { SignInScreen } from '@/features/auth/SignInScreen.tsx'
-import { HomeScreen } from '@/features/home/HomeScreen.tsx'
 import { ChooseNameScreen } from '@/features/onboarding/ChooseNameScreen.tsx'
 import { CreateHouseholdScreen } from '@/features/onboarding/CreateHouseholdScreen.tsx'
+import { AppShell } from './AppShell.tsx'
 import { useAppState } from './useAppState.ts'
 
 function SignedOut() {
@@ -54,7 +54,7 @@ function App() {
     case 'home':
       // nextScreen returns 'home' only when all three are loaded
       return user && data?.household ? (
-        <HomeScreen
+        <AppShell
           user={user}
           profile={data.profile}
           household={data.household}

@@ -1,0 +1,76 @@
+import type { ReactNode } from 'react'
+import { HomeIcon, MailIcon, UserIcon } from '@/components/icons.tsx'
+import { hashOf, type Route } from '@/app/routes.ts'
+
+interface SettingsEntry {
+  label: string
+  description: string
+  icon: ReactNode
+  route: Route
+}
+
+// Later steps add Categorie, Prodotti frequenti and Modelli here
+function entries(isOwner: boolean): SettingsEntry[] {
+  const list: SettingsEntry[] = [
+    {
+      label: 'Profilo',
+      description: 'Nome, fuso orario, password',
+      icon: <UserIcon />,
+      route: { name: 'profile' },
+    },
+    {
+      label: 'Casa',
+      description: 'Nome della casa e chi ci vive',
+      icon: <HomeIcon />,
+      route: { name: 'house' },
+    },
+  ]
+  if (isOwner) {
+    list.push({
+      label: 'Invita',
+      description: 'Codice per far entrare qualcuno in casa',
+      icon: <MailIcon />,
+      route: { name: 'invite' },
+    })
+  }
+  return list
+}
+
+/** List of the settings pages, like the settings of a phone. */
+export function SettingsScreen({ isOwner }: { isOwner: boolean }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {entries(isOwner).map((entry) => (
+        <li key={entry.label}>
+          <a
+            href={hashOf(entry.route)}
+            className="flex min-h-11 items-center gap-3 rounded-lg bg-white px-3 py-3 ring-1 ring-slate-200 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
+          >
+            <span className="text-teal-800">{entry.icon}</span>
+            <span className="flex flex-1 flex-col">
+              <span className="font-medium">{entry.label}</span>
+              <span className="text-sm text-slate-600">
+                {entry.description}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-slate-400">
+              ›
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** "‹ Impostazioni" at the top of each settings page. */
+export function BackToSettings() {
+  return (
+    <a
+      href={hashOf({ name: 'settings' })}
+      className="mb-4 inline-block text-sm text-teal-800 underline underline-offset-2"
+    >
+      ‹ Impostazioni
+    </a>
+  )
+}

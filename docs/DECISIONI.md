@@ -796,3 +796,30 @@ com'è e la build contiene solo i 12 colori previsti.
 
 **Alternativa scartata.** Colore impostato da codice sull'elemento: funzionerebbe, ma è il genere di eccezione
 che conviene non aprire.
+
+## 2026-12-08 — Navigazione con menu laterale
+
+**Decisione.** Al posto delle schede in alto:
+
+- **Telefono**: pulsante ☰ che apre un pannello da sinistra. Il pannello è l'elemento nativo `<dialog>` aperto
+  con `showModal()`: tiene la tastiera dentro, rende la pagina sotto non utilizzabile, si chiude con Esc e rimette
+  il cursore su ☰. Si chiude anche toccando fuori, con ✕ o scegliendo una voce.
+- **Tasto Indietro**: aprendo il pannello si aggiunge un passo alla cronologia, senza cambiare indirizzo. Indietro
+  lo consuma e chiude il pannello. Scegliendo una voce quel passo viene **sostituito** dalla nuova pagina, così
+  dopo Indietro torna alla pagina di prima.
+- **Schermi larghi** (da 1024 px): menu sempre visibile a sinistra. Se la finestra si allarga con il pannello
+  aperto, il pannello si chiude.
+- **Impostazioni** è una pagina con l'elenco (Profilo, Casa, Invita; poi Categorie, Prodotti frequenti,
+  Modelli). Ogni voce compare solo quando il suo passo è pronto.
+- **Accessibilità**: link "Vai al contenuto"; voce attiva annunciata come pagina corrente; cambiando pagina il
+  cursore va sul titolo. Sul telefono il titolo visibile è nella barra in alto e quello per gli screen reader è
+  nel contenuto: c'è un solo titolo letto.
+
+**Motivo.** Menu che cresce con le fasi senza riempire lo schermo; comportamento atteso su telefono e PC;
+nessuna libreria, CSP invariata.
+
+**Alternative scartate.**
+
+- Pannello fatto a mano con `div`: bisognerebbe riscrivere trappola del cursore, Esc e pagina sotto inerte.
+- Impostazioni come gruppo a fisarmonica nel menu: il menu si allungherebbe a ogni fase.
+- Voci future visibili come "in arrivo": pagine vuote.

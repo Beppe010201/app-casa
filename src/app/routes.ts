@@ -5,8 +5,9 @@
 export type Route =
   | { name: 'lists' }
   | { name: 'list'; listId: string }
-  | { name: 'house' }
+  | { name: 'settings' }
   | { name: 'profile' }
+  | { name: 'house' }
   | { name: 'invite' }
 
 /** The screen shown when the address is empty or unknown. */
@@ -14,26 +15,31 @@ export const HOME_ROUTE: Route = { name: 'lists' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+const SETTINGS_PAGES: Record<string, Route> = {
+  profilo: { name: 'profile' },
+  casa: { name: 'house' },
+  invita: { name: 'invite' },
+}
+
 /** "#/spesa/<id>" → the route; anything unknown → HOME_ROUTE. */
 export function parseHash(hash: string): Route {
   const parts = hash
     .replace(/^#\/?/, '')
     .split('/')
     .filter((part) => part !== '')
-  const [section, id, ...rest] = parts
+  const [section, page, ...rest] = parts
   if (rest.length > 0) return HOME_ROUTE
   switch (section) {
     case 'spesa':
-      if (id === undefined) return { name: 'lists' }
-      return UUID.test(id)
-        ? { name: 'list', listId: id.toLowerCase() }
+      if (page === undefined) return { name: 'lists' }
+      return UUID.test(page)
+        ? { name: 'list', listId: page.toLowerCase() }
         : HOME_ROUTE
-    case 'casa':
-      return id === undefined ? { name: 'house' } : HOME_ROUTE
-    case 'profilo':
-      return id === undefined ? { name: 'profile' } : HOME_ROUTE
-    case 'invita':
-      return id === undefined ? { name: 'invite' } : HOME_ROUTE
+    case 'impostazioni':
+      if (page === undefined) return { name: 'settings' }
+      return Object.hasOwn(SETTINGS_PAGES, page)
+        ? SETTINGS_PAGES[page]!
+        : HOME_ROUTE
     default:
       return HOME_ROUTE
   }
@@ -46,11 +52,46 @@ export function hashOf(route: Route): string {
       return '#/spesa'
     case 'list':
       return `#/spesa/${route.listId}`
-    case 'house':
-      return '#/casa'
+    case 'settings':
+      return '#/impostazioni'
     case 'profile':
-      return '#/profilo'
+      return '#/impostazioni/profilo'
+    case 'house':
+      return '#/impostazioni/casa'
     case 'invite':
-      return '#/invita'
+      return '#/impostazioni/invita'
+  }
+}
+
+/** Main sections of the menu (each with its icon in NavMenu). */
+export type Section = 'shopping' | 'settings'
+
+export function sectionOf(route: Route): Section {
+  switch (route.name) {
+    case 'lists':
+    case 'list':
+      return 'shopping'
+    case 'settings':
+    case 'profile':
+    case 'house':
+    case 'invite':
+      return 'settings'
+  }
+}
+
+/** Title of the page, shown at the top and read by screen readers. */
+export function titleOf(route: Route): string {
+  switch (route.name) {
+    case 'lists':
+    case 'list':
+      return 'Spesa'
+    case 'settings':
+      return 'Impostazioni'
+    case 'profile':
+      return 'Profilo'
+    case 'house':
+      return 'Casa'
+    case 'invite':
+      return 'Invita'
   }
 }

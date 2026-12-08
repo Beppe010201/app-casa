@@ -1,0 +1,119 @@
+import type { MouseEvent, ReactNode } from 'react'
+import {
+  CartIcon,
+  CloseIcon,
+  GearIcon,
+  LogoutIcon,
+} from '@/components/icons.tsx'
+import { authRepo } from '@/data/authRepo.ts'
+import { hashOf, sectionOf, type Route, type Section } from './routes.ts'
+
+interface MenuEntry {
+  section: Section
+  label: string
+  icon: ReactNode
+  route: Route
+}
+
+// Main sections, in menu order. New phases add theirs here.
+const MAIN: MenuEntry[] = [
+  {
+    section: 'shopping',
+    label: 'Spesa',
+    icon: <CartIcon />,
+    route: { name: 'lists' },
+  },
+]
+
+const SETTINGS: MenuEntry = {
+  section: 'settings',
+  label: 'Impostazioni',
+  icon: <GearIcon />,
+  route: { name: 'settings' },
+}
+
+export interface NavMenuProps {
+  route: Route
+  householdName: string
+  displayName: string
+  /** Phone panel: the menu takes over the navigation (to keep Back right). */
+  onNavigate?: (route: Route) => void
+  /** Phone panel: shows the close button. */
+  onClose?: () => void
+}
+
+/** The menu: same content on the phone panel and on the wide-screen sidebar. */
+export function NavMenu({
+  route,
+  householdName,
+  displayName,
+  onNavigate,
+  onClose,
+}: NavMenuProps) {
+  const current = sectionOf(route)
+
+  function link(entry: MenuEntry) {
+    const active = current === entry.section
+    return (
+      <a
+        href={hashOf(entry.route)}
+        aria-current={active ? 'page' : undefined}
+        onClick={
+          onNavigate
+            ? (event: MouseEvent) => {
+                event.preventDefault()
+                onNavigate(entry.route)
+              }
+            : undefined
+        }
+        className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-medium focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none ${
+          active
+            ? 'bg-teal-50 text-teal-900'
+            : 'text-slate-700 hover:bg-slate-100'
+        }`}
+      >
+        {entry.icon}
+        {entry.label}
+      </a>
+    )
+  }
+
+  return (
+    <nav aria-label="Menu principale" className="flex h-full flex-col">
+      <div className="flex min-h-14 items-center justify-between gap-2 border-b border-slate-200 px-4">
+        <span className="font-semibold break-words">{householdName}</span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Chiudi il menu"
+            className="-mr-2 flex size-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
+          >
+            <CloseIcon />
+          </button>
+        )}
+      </div>
+
+      <ul className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
+        {MAIN.map((entry) => (
+          <li key={entry.section}>{link(entry)}</li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-1 border-t border-slate-200 p-2">
+        {link(SETTINGS)}
+        <div className="flex min-h-11 items-center justify-between gap-2 px-3">
+          <span className="truncate text-sm text-slate-600">{displayName}</span>
+          <button
+            type="button"
+            onClick={() => void authRepo.signOut()}
+            className="-mr-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
+          >
+            <LogoutIcon />
+            Esci
+          </button>
+        </div>
+      </div>
+    </nav>
+  )
+}

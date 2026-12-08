@@ -1,0 +1,134 @@
+// Layout of the signed-in app: menu, top bar on the phone, page content.
+//
+//   phone:        [☰ Title] on top; the menu is a panel (MobileMenu)
+//   wide screen:  menu always visible on the left, content on the right
+
+import { useEffect, useRef } from 'react'
+import type { AuthUser, HouseholdWithMembers, Profile } from '@/data/types.ts'
+import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
+import { InviteSection } from '@/features/invites/InviteSection.tsx'
+import { ProfileSection } from '@/features/profile/ProfileSection.tsx'
+import {
+  BackToSettings,
+  SettingsScreen,
+} from '@/features/settings/SettingsScreen.tsx'
+import { ShoppingSection } from '@/features/shopping/ShoppingSection.tsx'
+import { MobileMenu } from './MobileMenu.tsx'
+import { NavMenu } from './NavMenu.tsx'
+import { hashOf, titleOf, type Route } from './routes.ts'
+import { useRoute } from './useRoute.ts'
+
+interface AppShellProps {
+  user: AuthUser
+  profile: Profile
+  household: HouseholdWithMembers
+  onChanged: () => void
+}
+
+export function AppShell({
+  user,
+  profile,
+  household,
+  onChanged,
+}: AppShellProps) {
+  const requested = useRoute()
+  const isOwner = household.members.some(
+    (member) => member.userId === user.id && member.role === 'owner',
+  )
+  // Only owners may invite: anyone else asking for it sees the settings list
+  const route: Route =
+    requested.name === 'invite' && !isOwner ? { name: 'settings' } : requested
+  const title = titleOf(route)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  // On every page change the focus goes to the new title, so screen readers
+  // read it (not at the first opening: nothing has been chosen yet)
+  const address = hashOf(route)
+  const firstPage = useRef(address)
+  useEffect(() => {
+    if (address === firstPage.current) return
+    firstPage.current = ''
+    heading.current?.focus()
+  }, [address])
+
+  const menuProps = {
+    route,
+    householdName: household.household.name,
+    displayName: profile.displayName ?? '',
+  }
+
+  return (
+    <div className="min-h-dvh bg-slate-50 text-slate-900 lg:flex">
+      <button
+        type="button"
+        onClick={() => heading.current?.focus()}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow"
+      >
+        Vai al contenuto
+      </button>
+
+      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-64 lg:shrink-0 lg:border-r lg:border-slate-200 lg:bg-white">
+        <NavMenu {...menuProps} />
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-slate-200 bg-white px-2 lg:hidden">
+          <MobileMenu {...menuProps} />
+          {/* The same title is the <h1> below, read by screen readers */}
+          <span aria-hidden="true" className="truncate text-lg font-semibold">
+            {title}
+          </span>
+        </header>
+
+        <main className="mx-auto w-full max-w-2xl p-4 lg:px-8 lg:py-8">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="sr-only outline-none lg:not-sr-only lg:mb-6 lg:block lg:text-2xl lg:font-semibold"
+          >
+            {title}
+          </h1>
+
+          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 lg:p-6">
+            {(route.name === 'lists' || route.name === 'list') && (
+              <ShoppingSection
+                householdId={household.household.id}
+                listId={route.name === 'list' ? route.listId : null}
+              />
+            )}
+            {route.name === 'settings' && <SettingsScreen isOwner={isOwner} />}
+            {route.name === 'profile' && (
+              <>
+                <BackToSettings />
+                <ProfileSection
+                  profile={profile}
+                  email={user.email}
+                  onChanged={onChanged}
+                />
+              </>
+            )}
+            {route.name === 'house' && (
+              <>
+                <BackToSettings />
+                <HouseholdSection
+                  // Reset the form when the name changes elsewhere
+                  key={household.household.name}
+                  data={household}
+                  myUserId={user.id}
+                  canEdit={isOwner}
+                  onChanged={onChanged}
+                />
+              </>
+            )}
+            {route.name === 'invite' && (
+              <>
+                <BackToSettings />
+                <InviteSection timeZone={profile.timezone} />
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}

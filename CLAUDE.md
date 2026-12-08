@@ -203,6 +203,13 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
   - **CSP**: `img-src` in `public/_headers` dovrà consentire il nostro host Supabase (URL firmati) e `blob:` (anteprime locali delle foto), sempre senza wildcard.
 - **Fase 7 – Notifiche e riepiloghi**: Web Push, promemoria, riepiloghi configurabili (mattina, sera prima, recap serale con "sposta a domani" / "fatto").
 - **Fase 8 – Rifinitura**: ricerca globale, registro attività, tema scuro, esportazione CSV, revisione sicurezza, test, documentazione d'uso.
+  - **Home "Oggi" a riquadri** (in Fase 8, o prima se ci sono già almeno 3 sezioni: Spesa, Calendari, Differenziata): diventa la prima schermata dell'app, con un riquadro per sezione (es. voci da comprare, appuntamenti di oggi/domani, prossima raccolta, scadenze vicine). Riquadri **scelti e ordinati dall'utente**. Ispirazione: le dashboard a riquadri delle app di organizzazione familiare, **senza copiarne grafica o marchi**.
+
+### Navigazione (dalla Fase 2a; vedi `docs/DECISIONI.md`)
+- Menu laterale: sul telefono pannello aperto da ☰ (si chiude toccando fuori, scegliendo una voce, con Esc o con Indietro); su schermi larghi sempre visibile. Indirizzi dopo il `#`.
+- Nel menu le **sezioni principali** con icona (ogni fase aggiunge la sua: Spesa, poi Calendari, Differenziata…); in fondo **Impostazioni**, nome dell'utente ed **Esci**.
+- **Impostazioni** è una pagina con l'elenco: Profilo, Casa, Invita (solo owner); poi Categorie (passo 6), Prodotti frequenti (passo 7), **Modelli** (passo 8: pagina unica con i modelli divisi per tipo, per ora solo liste). Una voce compare solo quando il suo passo è pronto.
+- Nella sezione Spesa resta l'azione rapida **"Nuova lista da modello"** (passo 8).
 
 ### Versione 2
 Schede apparecchi + garanzie + storico interventi, manutenzioni, scadenze auto/documenti, rubrica, **bollette e utenze**, bacheca, feed iCal.

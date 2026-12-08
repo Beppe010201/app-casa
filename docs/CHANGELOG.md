@@ -17,8 +17,12 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   con ogni riga ricevuta controllata da Zod (`shoppingRows.ts`). Tempo reale (`shoppingRealtime.ts`): un canale
   per casa su categorie, liste, voci e catalogo. Nuovo messaggio d'errore "Esiste già un elemento con questo
   nome".
-- Navigazione con l'indirizzo dopo il `#` (`#/spesa`, `#/spesa/<id>`, `#/casa`, `#/profilo`, `#/invita`): il tasto
-  Indietro del telefono torna alla schermata precedente. Le sezioni in alto sono link, e **Spesa** è la prima.
+- Navigazione con l'indirizzo dopo il `#` (`#/spesa`, `#/spesa/<id>`, `#/impostazioni`,
+  `#/impostazioni/profilo|casa|invita`): il tasto Indietro del telefono torna alla schermata precedente.
+- **Menu laterale** al posto delle schede in alto: sul telefono pannello aperto da ☰ (si chiude toccando fuori, con
+  ✕, con Esc, scegliendo una voce o con Indietro); su schermi larghi sempre visibile. Sezioni con icona (per ora
+  Spesa); in fondo Impostazioni, nome ed "Esci". **Impostazioni** è una pagina con Profilo, Casa e Invita. Link
+  "Vai al contenuto" per la tastiera; cambiando pagina il cursore va sul titolo.
 - Sezione **Spesa**: elenco delle liste (crea, liste archiviate a parte); lista con voci raggruppate per
   categoria (emoji e colore), spunta con un tocco (testo barrato, la voce va in fondo alla sua categoria),
   modifica di nome, quantità, unità, categoria e nota, eliminazione della voce, "Togli i presi" con conferma

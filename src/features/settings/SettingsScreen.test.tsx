@@ -1,0 +1,25 @@
+// @vitest-environment happy-dom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { SettingsScreen } from './SettingsScreen.tsx'
+
+afterEach(cleanup)
+
+const links = () =>
+  screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+
+describe('SettingsScreen', () => {
+  it('an owner sees Profilo, Casa and Invita', () => {
+    render(<SettingsScreen isOwner />)
+    expect(links()).toEqual([
+      '#/impostazioni/profilo',
+      '#/impostazioni/casa',
+      '#/impostazioni/invita',
+    ])
+  })
+
+  it('anyone else does not see Invita', () => {
+    render(<SettingsScreen isOwner={false} />)
+    expect(links()).toEqual(['#/impostazioni/profilo', '#/impostazioni/casa'])
+  })
+})
