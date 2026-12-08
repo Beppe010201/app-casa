@@ -12,6 +12,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   Edge Function `redeem-invite`, che accetta richieste solo dal sito di produzione.
 - Repository privato `app-casa-backup` con due workflow: keep-alive (lunedì e giovedì, `casa-prod` e `casa-dev`)
   e backup settimanale di `casa-prod` (domenica), cifrato con age e conservato per 26 settimane.
+- Backup: age v1.4.0 scaricato con verifica dell'impronta (chiavi post-quantum), controllo della stringa Session
+  pooler, esclusione di due tabelle interne dello storage che bloccavano il ripristino.
+- Procedura di ripristino in GUIDA-UTENTE ("migrazioni + dati"), collaudata su `casa-dev` con il backup reale
+  del 2026-12-08: dati, account, password e permessi ripristinati correttamente.
 
 - Pulsante a forma di occhio in tutti i campi password (accesso, codice invito, cambio password) per mostrare o
   nascondere la password. Nascosta all'apertura e di nuovo prima dell'invio; usabile da tastiera; icona SVG nel

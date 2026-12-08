@@ -115,6 +115,78 @@ Il file contiene tre righe: data di creazione, chiave pubblica (`age1pq1…`) e 
 **definitivamente**: in Esplora file con **Shift+Canc**, oppure svuotando subito il cestino. Da PowerShell,
 `Remove-Item` elimina senza passare dal cestino.
 
+## Ripristinare un backup — per chi gestisce l'app
+
+Procedura collaudata il 2026-12-08 su `casa-dev`. Serve se il database di `casa-prod` è perso o danneggiato.
+Chiedi aiuto prima di iniziare, se puoi: alcune operazioni cancellano dati.
+
+> ⚠️ Un backup decifrato contiene i dati della casa e degli account **in chiaro**. Tienilo sul PC il meno
+> possibile e alla fine eliminalo **definitivamente**.
+
+**Cosa serve sul PC**
+
+- age **1.4.0 o più recente**: `winget install FiloSottile.age`.
+- Gli strumenti client di PostgreSQL (`psql`), installati in `C:\Program Files\PostgreSQL\17\bin\`, che non è nel
+  PATH: nei comandi si usa il percorso completo.
+- La chiave privata age (`C:\age-temp\chiave-backup.txt`, o la copia sulla chiavetta).
+- La password del database del progetto di destinazione.
+
+**Perché "migrazioni + dati".** Il backup contiene la struttura (`schema.sql`), ma **non** il collegamento che crea
+il profilo di ogni nuovo account (un trigger sulla tabella degli account, che Supabase esclude dal dump). Per
+questo la struttura si ricrea con le **migrazioni** del repository `app-casa`, e dal backup si caricano solo i
+**dati** (`data.sql`). `schema.sql` resta come riferimento.
+
+**1. Progetto di destinazione con la struttura.**
+
+- **Progetto nuovo** (prod perso): crealo su Supabase e rifai le impostazioni Auth (registrazione libera spenta,
+  solo Email, password minima 6, "Require current password" attiva). Poi, dalla cartella `app-casa`, applica le
+  migrazioni, prima in prova e poi davvero (`<ref>` è l'identificativo del progetto):
+  ```powershell
+  npx supabase db push --remote=<ref> --skip-vault --dry-run
+  npx supabase db push --remote=<ref> --skip-vault --yes
+  ```
+- **Progetto esistente** con struttura giusta, ma dati da sostituire: i dati vanno prima svuotati. È
+  un'operazione distruttiva: fatti aiutare.
+
+**2. Decifrare il backup.** Scarica l'ultimo `backups/AAAA-MM-GG.tar.age` (`git pull` nella cartella
+`app-casa-backup`) e decifralo in una cartella apposita, fuori dai repository e dal cloud (per esempio
+`C:\ripristino`):
+
+```powershell
+New-Item -ItemType Directory C:\ripristino
+age -d -i C:\age-temp\chiave-backup.txt -o C:\ripristino\backup.tar E:\Documenti\app-casa-backup\backups\AAAA-MM-GG.tar.age
+tar -xf C:\ripristino\backup.tar -C C:\ripristino
+```
+
+Escono `roles.sql`, `schema.sql` e `data.sql`. `roles.sql` contiene solo impostazioni standard di Supabase: di
+solito non serve caricarlo.
+
+**3. Caricare i dati.** Prendi la stringa **Session pooler** del progetto di destinazione (Supabase → **Connect**)
+**senza** la password, perché te la chiede `psql`:
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" "postgresql://postgres.<ref>@<host-pooler>:5432/postgres?sslmode=require" --single-transaction -v ON_ERROR_STOP=1 -f C:\ripristino\data.sql
+```
+
+Deve finire con `RESET` e nessuna riga `ERROR`. Con `--single-transaction` un errore annulla tutto: non restano
+dati a metà.
+
+> I backup fatti **fino al 2026-12-08 compreso** contengono due tabelle interne dello storage
+> (`buckets_vectors`, `vector_indexes`) che fanno fallire il caricamento con "permission denied". Dal
+> 2026-12-08 il workflow le esclude. Con un backup vecchio fatti aiutare a toglierle dal file.
+
+**4. Verifiche.** Conteggi di account, case e membri come atteso; Advisor (`npx supabase db advisors
+--remote=<ref>`); accesso con la propria email e password dall'app collegata a quel progetto.
+
+**5. Se il progetto è nuovo**, rimetti in funzione il resto:
+
+- Edge Function `redeem-invite`: `ALLOWED_ORIGINS` e deploy;
+- in Cloudflare Pages, le variabili di produzione (URL e chiave pubblica nuove);
+- in `app-casa-backup`, i segreti `PROD_DB_URL`, `PROD_SUPABASE_URL` e `PROD_PUBLISHABLE_KEY`.
+
+**6. Pulizia.** Elimina **definitivamente** la cartella con i file decifrati: in Esplora file con **Shift+Canc**,
+oppure da PowerShell con `Remove-Item -Recurse -Force C:\ripristino`, che non passa dal cestino.
+
 ## Email "workflow fallito" (repository `app-casa-backup`)
 
 GitHub manda un'email quando `keep-alive` o `backup` falliscono. Apri il repository, scheda **Actions**, clicca

@@ -604,3 +604,46 @@ In più, il workflow rifiuta un file cifrato vuoto.
 - Rigenerare chiavi non post-quantum: sarebbero compatibili con age di Ubuntu, ma age 1.4 le sconsiglia per
   dati da conservare a lungo.
 - Compilare age dai sorgenti sul runner: più lento, e servirebbe comunque fissare una versione.
+
+## 2026-12-08 — Collaudo del backup: ripristino "migrazioni + dati"
+
+**Esito.** Il backup del 2026-12-08 è stato decifrato sul PC con la chiave dell'utente e caricato su `casa-dev`,
+dopo averne svuotato i dati.
+
+Verifiche dopo il caricamento:
+
+- 2 account con password e identità;
+- 1 casa, con 2 membri owner e 2 profili;
+- 4 migrazioni registrate e trigger su `auth.users` presente;
+- 36 controlli dei permessi superati;
+- Advisor con i 4 avvisi attesi;
+- catalogo identico a prod: 56 righe, stessa impronta.
+
+L'utente è entrato da localhost con le credenziali vere di prod. Alla fine i file decifrati sono stati eliminati
+definitivamente e i dati di `casa-dev` svuotati di nuovo; l'utente ha ricreato `prova1` e `prova2`.
+
+**Decisione: il ripristino si fa con le migrazioni più `data.sql`.** Il dump dello schema esclude tutto lo
+schema `auth`, quindi anche il trigger `on_auth_user_created`: il collegamento che crea il profilo dei nuovi
+account. Ripristinando la struttura da `schema.sql`, i nuovi inviti creerebbero account senza profilo. Le
+migrazioni invece ricreano tutto e tengono allineata la cronologia delle migrazioni. `schema.sql` resta nel
+backup come riferimento. La procedura è in GUIDA-UTENTE.
+
+**Decisione: le tabelle `storage.buckets_vectors` e `storage.vector_indexes` sono escluse dal dump dei dati.**
+Le usano i "vector bucket" di Supabase, che l'app non usa. Il ruolo `postgres` non ha permessi di scrittura su
+di esse, quindi anche il loro `COPY` vuoto bloccava il caricamento (`permission denied`). Il workflow ora usa
+`-x storage.buckets_vectors,storage.vector_indexes`. Se un giorno l'app usasse i vector bucket, andrà rivisto.
+
+**Decisione: strumenti client di PostgreSQL 17 sul PC.** Installati con
+`winget install PostgreSQL.PostgreSQL.17 --override "--mode unattended --disable-components server,pgAdmin,stackbuilder"`.
+
+- Versione 17.12.
+- Verificato che non ci sono servizio, cartella dati e pgAdmin.
+- `psql` non è nel PATH: si usa il percorso completo.
+
+Servono perché `data.sql` usa `COPY … FROM stdin`, che solo `psql` sa caricare.
+
+**Alternative scartate.**
+
+- Ripristino via API con la CLI: non accetta `COPY … FROM stdin`.
+- Ripristino in un workflow GitHub: servirebbe la chiave privata su GitHub.
+- Docker sul PC: molto più pesante.
