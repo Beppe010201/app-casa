@@ -757,3 +757,31 @@ righe.
 **Advisor.** Dopo la migrazione segnala su `casa-dev` solo i 3 avvisi accettati delle funzioni. Anche su dev,
 come già su prod, non compare più quello sulle password trapelate. L'opzione resta non disponibile nel piano
 gratuito: va controllata nella dashboard.
+
+## 2026-12-08 — Lista spesa: strato dati e tempo reale
+
+**Decisione.**
+
+- **Un repository per tabella** in `src/data/` (`categoriesRepo`, `listsRepo`, `listItemsRepo`, `productsRepo`,
+  `templatesRepo`). Le schermate non vedono mai i nomi delle colonne del database.
+- **Identificativi scelti dall'app** (`crypto.randomUUID()`) per le righe nuove: la coda offline della Fase 2b
+  potrà salvare una voce prima di averla inviata.
+- **Orari come testo ISO in UTC.** Ogni orario ricevuto, da una lettura o da un evento in tempo reale, diventa lo
+  stesso testo (`2026-12-08T19:46:54.123Z`). Così due versioni della stessa riga si confrontano senza errori.
+- **Vince la versione più recente** (`updated_at`). Un evento arrivato in ritardo non sostituisce una riga più
+  nuova (`src/lib/shopping/sync.ts`).
+- **Un canale in tempo reale per casa**, con un nome unico per ogni schermata aperta. Aggiunte e modifiche sono
+  filtrate per casa dal server e ricontrollate dall'app. Le eliminazioni arrivano senza filtro: si ignorano gli
+  identificativi sconosciuti (vedi la voce sulla migrazione).
+- **Rilettura a ogni (ri)collegamento.** Gli eventi persi mentre il canale era scollegato non vengono rispediti.
+  Quindi la schermata rilegge i dati ogni volta che il canale torna "attivo".
+- **"Togli i presi"** elimina solo le voci che la persona vedeva spuntate, e solo se sono ancora spuntate. Una
+  voce spuntata un attimo prima su un altro telefono resta.
+
+**Motivo.** Dati sempre coerenti tra i dispositivi. La sostituzione del backend (PocketBase) tocca solo
+`src/data/`.
+
+**Alternative scartate.**
+
+- Un canale per tabella: più collegamenti aperti, senza vantaggi.
+- Applicare gli eventi senza confrontare le versioni: una risposta lenta potrebbe riportare indietro una modifica.

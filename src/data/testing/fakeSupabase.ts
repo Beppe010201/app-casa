@@ -19,7 +19,9 @@ export interface QueryResult {
 
 const CHAIN_METHODS = [
   'select',
+  'insert',
   'update',
+  'delete',
   'eq',
   'in',
   'is',

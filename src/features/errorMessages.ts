@@ -9,6 +9,7 @@ export const ERROR_MESSAGES: Record<DataErrorCode, string> = {
   not_signed_in: 'La sessione è scaduta: accedi di nuovo.',
   not_allowed: 'Non hai i permessi per questa operazione.',
   not_found: 'Elemento non trovato: forse è già stato modificato.',
+  already_exists: 'Esiste già un elemento con questo nome.',
   already_in_household: 'Fai già parte di una casa.',
   invalid_invite: 'Codice non valido o scaduto.',
   email_taken: 'Questa email ha già un account: accedi con email e password.',

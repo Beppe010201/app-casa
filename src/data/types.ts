@@ -1,6 +1,8 @@
 // The app's own data types: plain objects, independent of the backend.
 // Repositories in src/data/ convert backend rows into these.
 
+import type { ListTemplatePayload } from '@/lib/shopping/templatePayload.ts'
+
 export interface AuthUser {
   id: string
   email: string
@@ -39,6 +41,75 @@ export interface OpenInvite {
 /** Only right after creation: the plain code is never readable again. */
 export interface NewInvite extends OpenInvite {
   code: string
+}
+
+// ---------------------------------------------------------------------------
+// Shopping list (Fase 2). Timestamps are ISO strings in UTC ("…T…Z"), the
+// same text whether they come from a query or from a realtime event, so they
+// can be compared as text.
+// ---------------------------------------------------------------------------
+
+export interface ShoppingCategory {
+  id: string
+  name: string
+  /** One emoji. */
+  icon: string
+  /** "#rrggbb", from the palette. */
+  color: string
+  position: number
+  updatedAt: string
+}
+
+export type ListKind = 'shopping' | 'checklist' | 'generic'
+
+export interface ShoppingList {
+  id: string
+  name: string
+  kind: ListKind
+  templateId: string | null
+  archived: boolean
+  position: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ListItem {
+  id: string
+  listId: string
+  name: string
+  quantity: number | null
+  unit: string | null
+  categoryId: string | null
+  /** Catalog product, set by the database. */
+  productId: string | null
+  note: string | null
+  checked: boolean
+  checkedBy: string | null
+  checkedAt: string | null
+  position: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** Catalog of products already used: the source of suggestions. */
+export interface Product {
+  id: string
+  name: string
+  categoryId: string | null
+  defaultQuantity: number | null
+  defaultUnit: string | null
+  useCount: number
+  lastUsedAt: string | null
+  updatedAt: string
+}
+
+export interface ListTemplate {
+  id: string
+  name: string
+  description: string | null
+  /** Null when the saved content cannot be read (newer version or damaged). */
+  content: ListTemplatePayload | null
+  updatedAt: string
 }
 
 export interface RedeemInviteInput {

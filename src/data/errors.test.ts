@@ -39,6 +39,8 @@ describe('fromDatabaseError', () => {
       'invalid_request',
     ],
     [{ code: 'PGRST116', message: 'no rows' }, 'not_found'],
+    [{ code: '23505', message: 'duplicate key value' }, 'already_exists'],
+    [{ code: '23503', message: 'violates foreign key' }, 'not_found'],
     [{ code: '', message: 'TypeError: Failed to fetch' }, 'network'],
     [{ code: 'XX000', message: 'boom' }, 'unknown'],
   ])('%o -> %s', (error, expected) => {

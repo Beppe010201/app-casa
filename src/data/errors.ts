@@ -9,6 +9,7 @@ export type DataErrorCode =
   | 'not_signed_in'
   | 'not_allowed'
   | 'not_found'
+  | 'already_exists'
   | 'already_in_household'
   | 'invalid_invite'
   | 'email_taken'
@@ -74,6 +75,8 @@ const DATABASE_CODES: Record<string, DataErrorCode> = {
   '23502': 'invalid_request', // NOT NULL
   '22023': 'invalid_request', // invalid parameter
   '22001': 'invalid_request', // value too long
+  '23505': 'already_exists', // UNIQUE (e.g. two categories with the same name)
+  '23503': 'not_found', // FOREIGN KEY (e.g. the list was just deleted on another device)
   PGRST116: 'not_found', // .single() found no row
   PGRST301: 'not_signed_in', // JWT expired or invalid
 }

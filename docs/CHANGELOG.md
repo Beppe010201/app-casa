@@ -13,6 +13,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   "una sola emoji", lettura delle quantità ("1,5" o "1.5"), raggruppamento per categoria con le voci prese in
   fondo, suggerimenti dal catalogo (senza distinzione tra maiuscole, minuscole e accenti), contenuto dei
   modelli di lista (versione 1, controllato con Zod).
+- Strato dati della lista spesa: `categoriesRepo`, `listsRepo`, `listItemsRepo`, `productsRepo`, `templatesRepo`,
+  con ogni riga ricevuta controllata da Zod (`shoppingRows.ts`). Tempo reale (`shoppingRealtime.ts`): un canale
+  per casa su categorie, liste, voci e catalogo. Nuovo messaggio d'errore "Esiste già un elemento con questo
+  nome".
 
 ### Sicurezza
 
