@@ -137,14 +137,15 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
 - `household_invites` (household_id, code_hash, expires_at, used_at, created_by)
 
 **Modelli e campi**
-- `templates` (target_type, name, description, payload jsonb, schema_version, is_builtin)
+- `templates` (target_type, name, description, payload jsonb, schema_version, is_builtin) — creata in Fase 2 con il solo `target_type = 'list'` (modelli di lista); la Fase 5 la estende alle altre entità
 - `field_definitions` (target_type, template_id?, key, label, field_type, options jsonb, required, position)
 
-**Liste**
-- `lists` (name, kind: shopping|checklist|generic, store_id?, template_id?, archived)
-- `list_items` (list_id, name, quantity, unit, aisle_id?, product_id?, checked, checked_by, checked_at, note, position, custom_fields)
-- `stores` (name, color) · `store_aisles` (store_id, name, position)
-- `products` (catalogo frequenti: name, default_aisle_id, default_quantity, default_unit, use_count, last_used_at, barcode?)
+**Liste** (Fase 2; vedi `docs/DECISIONI.md`)
+- `shopping_categories` (name, icon emoji, color `#RRGGBB`, position) — categorie della casa, valide per tutte le liste; sostituiscono i "reparti per negozio" (`store_aisles`, non previsti)
+- `lists` (name, kind: shopping|checklist|generic, template_id?, archived, position)
+- `list_items` (list_id, name, quantity, unit, category_id?, product_id?, checked, checked_by, checked_at, note, position, custom_fields)
+- `products` (catalogo frequenti: name, name_key, category_id?, default_quantity, default_unit, use_count, last_used_at, barcode?) — quantità, unità e categoria "abituali" = quelle dell'ultima volta
+- `stores` (name, color, position) · `product_prices` (product_id, store_id?, price_cents, quantity, unit, list_item_id?, recorded_at, recorded_by) — create in Fase 2 **senza interfaccia**, per la versione 2 della lista spesa
 
 **Calendari ed eventi**
 - `calendars` (name, color, icon, kind: standard|waste|maintenance|birthdays|custom, visibility: shared|private, owner_id)
@@ -192,7 +193,9 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
   - Keep-alive e backup stanno nel repo **privato**: la disattivazione dei workflow programmati dopo 60 giorni di inattività riguarda solo i repo pubblici (vedi `docs/DECISIONI.md`).
   - Ruoli: chi entra con l'invito diventa anche lui **owner** (stessi diritti per entrambi).
   - Password: minimo **6 caratteri**, nessun obbligo sui tipi (scelta dell'utente, `docs/DECISIONI.md`). Stesso valore in Supabase, `config.jsonc`, Zod dell'app e della Edge Function.
-- **Fase 2 – Lista spesa**: liste, voci, negozi e reparti ordinabili, prodotti frequenti con suggerimenti, sincronizzazione realtime, uso offline con coda modifiche.
+- **Fase 2 – Lista spesa**: più liste; voci (nome, quantità e unità, categoria, note, spunta); categorie della casa personalizzabili (nome, emoji, colore, ordine) con categorie di partenza modificabili ed eliminabili; prodotti frequenti con suggerimenti; modelli di lista ("Salva come modello", nessun modello iniziale); sincronizzazione realtime; uso offline con coda modifiche. Divisa in due parti:
+  - **Fase 2a – online, solo su `casa-dev`**: migrazione, strato dati, realtime, schermate, modelli, test. Una voce spuntata ha tutto il testo barrato e va **in fondo alla propria categoria**; "Togli i presi" **elimina** le voci spuntate (il catalogo resta). Tabelle `stores` e `product_prices` create senza interfaccia (per la versione 2).
+  - **Fase 2b**: copia locale e coda delle modifiche offline (Dexie, da confermare), gestione dei conflitti, passaggio a `casa-prod`, chiusura della fase.
 - **Fase 3 – Calendari**: calendari multipli (colore, icona, condiviso/personale), eventi singoli e ricorrenti, eccezioni, completamento per occorrenza, viste mese / settimana / agenda, filtro calendari.
 - **Fase 4 – Differenziata**: tipi di rifiuto configurabili, regole ricorrenti e date singole, eccezioni, vista dedicata "prossime raccolte".
 - **Fase 5 – Modelli e campi personalizzati**: sistema `templates` + `field_definitions` applicato a liste, eventi, calendari; eventi-progetto con sezioni.
@@ -203,6 +206,8 @@ Tabella unica `attachments` collegata a qualunque entità (`target_type`, `targe
 
 ### Versione 2
 Schede apparecchi + garanzie + storico interventi, manutenzioni, scadenze auto/documenti, rubrica, **bollette e utenze**, bacheca, feed iCal.
+
+**Lista spesa – versione 2** (le tabelle `stores` e `product_prices` esistono già dalla Fase 2a, senza interfaccia): prezzo e negozio **facoltativi** al momento della spunta, salvati nello storico prezzi; suggerimento del **negozio più conveniente** per ogni prodotto; lista **divisa per negozio**; gestione dei negozi. **Nessuna integrazione** con app o siti dei supermercati.
 
 ### Versione 3
 Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a barre, app nativa (Flutter) con widget, migrazione backend su Raspberry Pi + PocketBase.
@@ -232,7 +237,7 @@ Contatori con grafici, menù e ricette, dispensa, faccende, scanner codici a bar
 
 ## 9. Stato attuale
 
-- **Fase corrente**: **Fase 2 – Lista spesa** (non ancora iniziata). All'inizio: proporre gli aggiornamenti minori **uno alla volta** (al 2026-12-08 disponibili `vite` 8.4.2 e `oxlint` 1.97.0; riprovare `@vitejs/plugin-react` 6.3.1), poi `npm audit` e override di `glob`, poi il piano della fase (prima il piano, poi il codice).
+- **Fase corrente**: **Fase 2a – Lista spesa online, su `casa-dev`** (iniziata il 2026-12-08; piano approvato, vedi §7). Fatti: aggiornamenti `vite` 8.4.2 e `oxlint` 1.97.0 (`@vitejs/plugin-react` ancora rifiutato), `npm audit` 0, override di `glob` ancora necessario. Passi della 2a: 1) documenti ✓; 2) migrazione su dev + `rls_check` esteso + Advisor; 3) logica pura in `src/lib/shopping/`; 4) strato dati + realtime; 5) navigazione con `#` e sezione Spesa (liste, lista); 6) categorie (selettore emoji fatto in casa, tavolozza di 12 colori, ordine con ↑ ↓); 7) suggerimenti e pagina prodotti frequenti; 8) modelli; 9) test dei componenti, prova manuale, checklist 2a. Un passo alla volta.
 - **Fasi completate**: Fase 0 il 2026-12-04 (`docs/CHECKLIST-FASE-0.md`); Fase 1a il 2026-12-05 (`docs/CHECKLIST-FASE-1A.md`); Fase 1b il 2026-12-08 (`docs/CHECKLIST-FASE-1B.md`) → **Fase 1 completata**. L'app è in uso su `casa-prod` da due persone (PC, Android, iPhone).
 - **Stato di `casa-dev`**: 4 migrazioni; Edge Function `redeem-invite` (`ALLOWED_ORIGINS` = localhost e anteprime Cloudflare); account di prova `prova1` e `prova2@example.com` (dati svuotati dopo il collaudo del backup del 2026-12-08).
 - **Stato di `casa-prod`**: 4 migrazioni, catalogo identico a dev; `redeem-invite` con `ALLOWED_ORIGINS` = solo `https://app-casa-3bn.pages.dev`; 2 account reali. Advisor: 3 avvisi accettati (quello sulle password trapelate non compare, ma l'opzione non è disponibile: `docs/DECISIONI.md`).

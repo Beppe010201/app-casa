@@ -2,6 +2,19 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 2a – Lista spesa online, su `casa-dev` (in corso)
+
+### Dipendenze
+
+- `vite` 8.4.1 → 8.4.2 e `oxlint` 1.96.0 → 1.97.0 (correzioni e nuove regole facoltative, nessuna di sicurezza).
+- `@vitejs/plugin-react` 6.3.1: ancora rifiutato da `npm` per il conflitto a monte, non forzato.
+- `npm audit`: 0 vulnerabilità; override di `glob` ancora necessario.
+
+### Documenti
+
+- Piano della Fase 2 approvato: divisione in 2a e 2b, categorie della casa, modelli di lista con la tabella
+  `templates`, negozi e storico prezzi predisposti, versione 2 della lista spesa annotata in `CLAUDE.md`.
+
 ## Fase 1b – Backup, keep-alive e produzione (completata il 2026-12-08)
 
 Con la 1b si chiude la **Fase 1**. Prove: [CHECKLIST-FASE-1B.md](CHECKLIST-FASE-1B.md). L'app è in uso su

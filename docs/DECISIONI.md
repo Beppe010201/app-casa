@@ -647,3 +647,79 @@ Servono perché `data.sql` usa `COPY … FROM stdin`, che solo `psql` sa caricar
 - Ripristino via API con la CLI: non accetta `COPY … FROM stdin`.
 - Ripristino in un workflow GitHub: servirebbe la chiave privata su GitHub.
 - Docker sul PC: molto più pesante.
+
+## 2026-12-08 — Fase 2 divisa in 2a (online, dev) e 2b (offline, prod)
+
+**Decisione.** La Fase 2 si divide in due parti, come la Fase 1:
+
+- **2a**: database, strato dati, aggiornamento in tempo reale, schermate, modelli e test, solo su `casa-dev`;
+- **2b**: copia locale e coda delle modifiche offline, gestione dei conflitti, passaggio a `casa-prod`.
+
+**Motivo.** La parte offline è la più delicata: due telefoni modificano la stessa lista anche senza rete.
+Conviene costruirla su una lista online già provata. Si va su prod solo con una lista che funziona anche senza
+rete.
+
+## 2026-12-08 — Lista spesa: categorie della casa invece dei reparti per negozio
+
+**Decisione.** Le voci hanno una **categoria della casa** (`shopping_categories`: nome, emoji, colore, ordine),
+valida per tutte le liste. Ci sono 10 categorie di partenza, create per ogni casa come righe normali, quindi
+modificabili ed eliminabili: Frutta e verdura, Pane, Carne, Pesce, Formaggi, Latticini, Surgelati, Dispensa,
+Bevande, Casa e igiene.
+
+Comportamento della lista:
+
+- è raggruppata per categoria, nell'ordine scelto;
+- una voce spuntata ha tutto il testo barrato e va **in fondo alla propria categoria**;
+- "Togli i presi" **elimina** le voci spuntate, mentre il catalogo dei suggerimenti resta;
+- se si elimina una categoria, le sue voci restano, nel gruppo "Senza categoria".
+
+Lo schema in `CLAUDE.md` §6 è aggiornato: niente `store_aisles` né `aisle_id`.
+
+**Motivo.** È la richiesta dell'utente: un solo ordine "da reparto", valido ovunque. Il legame con i negozi
+arriva con la versione 2 della lista spesa.
+
+**Alternativa scartata.** Reparti diversi per ogni negozio (`store_aisles`): più complessi da tenere aggiornati e
+non richiesti.
+
+## 2026-12-08 — Modelli di lista anticipati, con la tabella generica `templates`
+
+**Decisione.** I modelli di lista ("Salva come modello", "Nuova lista da modello") si fanno in Fase 2 invece che
+in Fase 5, su richiesta dell'utente. Si crea già la tabella **generica** `templates` di §5.3 (`target_type`,
+`payload` jsonb, `schema_version`, `is_builtin`), usata per ora con il solo `target_type = 'list'`. Non ci sono
+modelli iniziali: li creano gli utenti.
+
+`list_items.custom_fields` nasce già, vuoto e senza interfaccia. La Fase 5 aggiungerà gli altri tipi di modello
+e i campi personalizzati (`field_definitions`).
+
+**Motivo.** Così i modelli non vanno rifatti in Fase 5: si estende la stessa tabella.
+
+## 2026-12-08 — Lista spesa: scelte dell'interfaccia senza nuove librerie
+
+**Decisione.**
+
+- **Navigazione** con l'indirizzo dopo il `#` (es. `#/spesa/<id>`), scritta nel progetto in poche righe. Così il
+  tasto Indietro del telefono torna alla schermata precedente invece di chiudere l'app.
+- **Selettore di emoji** scritto nel progetto: una griglia di emoji di cibo e casa, con ricerca per nome in
+  italiano, più un campo per incollare qualunque emoji (controllata come emoji singola).
+- **Colori** da una tavolozza fissa di 12 colori con buon contrasto. Nel database si salva il valore `#RRGGBB`.
+- **Ordine delle categorie** con i pulsanti ↑ ↓, usabili da tastiera e screen reader.
+- **Suggerimenti**: la quantità, l'unità e la categoria "abituali" sono quelle dell'ultima volta.
+
+**Motivo.** Nessuna dipendenza nuova, CSP invariata, accessibilità garantita.
+
+**Alternative scartate (per ora).**
+
+- Libreria di routing: più del necessario per poche schermate.
+- Libreria di emoji: centinaia di KB.
+- Trascinamento per ordinare: richiede una libreria e va reso accessibile; da valutare in Fase 8.
+
+## 2026-12-08 — Negozi e storico prezzi predisposti per la versione 2
+
+**Decisione.** Le tabelle `stores` e `product_prices` si creano in Fase 2a con permessi, RLS e verifiche, ma
+**senza strato dati né interfaccia**. I prezzi si salvano in **centesimi interi** (`price_cents`), mai con numeri
+"a virgola mobile", che arrotondano male.
+
+La versione 2 della lista spesa è annotata in `CLAUDE.md` §7: prezzo e negozio facoltativi alla spunta, negozio
+più conveniente, lista divisa per negozio. **Nessuna integrazione** con app o siti dei supermercati.
+
+**Motivo.** La versione 2 potrà usare i dati senza dover migrare tabelle già piene.
