@@ -84,3 +84,9 @@ export const TagIcon = () => (
     <circle cx="8" cy="8" r="1.5" />
   </Icon>
 )
+
+export const StarIcon = () => (
+  <Icon>
+    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9Z" />
+  </Icon>
+)

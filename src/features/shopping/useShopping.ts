@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import { categoriesRepo } from '@/data/categoriesRepo.ts'
 import { listItemsRepo } from '@/data/listItemsRepo.ts'
 import { listsRepo } from '@/data/listsRepo.ts'
+import { productsRepo } from '@/data/productsRepo.ts'
 import {
   shoppingRealtime,
   type ShoppingChange,
@@ -10,8 +11,8 @@ import { errorMessage } from '@/features/errorMessages.ts'
 import { initialShoppingState, shoppingReducer } from './shoppingState.ts'
 
 /**
- * Data of the Shopping section: categories and lists of the house, items of the
- * open list. Read at start, after every (re)connection of the realtime channel
+ * Data of the Shopping section: categories, lists and product catalog of the
+ * house, items of the open list. Read at start, after every (re)connection of the realtime channel
  * and on request; kept up to date by realtime events in between.
  */
 export function useShopping(householdId: string, openListId: string | null) {
@@ -44,9 +45,12 @@ export function useShopping(householdId: string, openListId: string | null) {
     Promise.all([
       categoriesRepo.listAll(householdId),
       listsRepo.listAll(householdId),
+      productsRepo.listAll(householdId),
     ]).then(
-      ([categories, lists]) => {
-        if (!cancelled) dispatch({ type: 'loaded', categories, lists })
+      ([categories, lists, products]) => {
+        if (!cancelled) {
+          dispatch({ type: 'loaded', categories, lists, products })
+        }
       },
       (error: unknown) => {
         if (!cancelled) {

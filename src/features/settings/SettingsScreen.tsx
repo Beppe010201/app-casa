@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react'
-import { HomeIcon, MailIcon, TagIcon, UserIcon } from '@/components/icons.tsx'
+import {
+  HomeIcon,
+  MailIcon,
+  StarIcon,
+  TagIcon,
+  UserIcon,
+} from '@/components/icons.tsx'
 import { hashOf, type Route } from '@/app/routes.ts'
 
 interface SettingsEntry {
@@ -9,7 +15,7 @@ interface SettingsEntry {
   route: Route
 }
 
-// Later steps add Prodotti frequenti and Modelli here
+// Step 8 adds Modelli here
 function entries(isOwner: boolean): SettingsEntry[] {
   const list: SettingsEntry[] = [
     {
@@ -29,6 +35,12 @@ function entries(isOwner: boolean): SettingsEntry[] {
       description: 'Reparti della spesa: nome, emoji, colore, ordine',
       icon: <TagIcon />,
       route: { name: 'categories' },
+    },
+    {
+      label: 'Prodotti frequenti',
+      description: 'Da qui arrivano i suggerimenti: correggi o dimentica',
+      icon: <StarIcon />,
+      route: { name: 'products' },
     },
   ]
   if (isOwner) {

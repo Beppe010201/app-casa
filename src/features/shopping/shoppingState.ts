@@ -2,13 +2,20 @@
 // same input events, same result; easy to test without a screen).
 
 import type { RealtimeStatus, ShoppingChange } from '@/data/shoppingRealtime.ts'
-import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
+import type {
+  ListItem,
+  Product,
+  ShoppingCategory,
+  ShoppingList,
+} from '@/data/types.ts'
 import { applyRowChange, mergeSnapshot } from '@/lib/shopping/sync.ts'
 
 export interface ShoppingState {
   /** null until the first read. */
   categories: ShoppingCategory[] | null
   lists: ShoppingList[] | null
+  /** Catalog of products already used (suggestions). */
+  products: Product[] | null
   /** Items of the open list only; null until read. */
   items: { listId: string; rows: ListItem[] } | null
   realtime: 'connecting' | RealtimeStatus
@@ -18,6 +25,7 @@ export interface ShoppingState {
 export const initialShoppingState: ShoppingState = {
   categories: null,
   lists: null,
+  products: null,
   items: null,
   realtime: 'connecting',
   loadError: null,
@@ -28,6 +36,7 @@ export type ShoppingAction =
       type: 'loaded'
       categories: ShoppingCategory[]
       lists: ShoppingList[]
+      products: Product[]
     }
   | { type: 'itemsLoaded'; listId: string; items: ListItem[] }
   | { type: 'loadFailed'; message: string }
@@ -45,6 +54,7 @@ export function shoppingReducer(
         ...state,
         categories: mergeSnapshot(state.categories, action.categories),
         lists: mergeSnapshot(state.lists, action.lists),
+        products: mergeSnapshot(state.products, action.products),
         loadError: null,
       }
     case 'itemsLoaded': {
@@ -94,8 +104,9 @@ function applyChange(
       }
     }
     case 'products':
-      // The catalog arrives with the suggestions (step 7)
-      return state
+      return state.products === null
+        ? state
+        : { ...state, products: applyRowChange(state.products, change) }
   }
 }
 

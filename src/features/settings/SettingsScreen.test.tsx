@@ -15,6 +15,7 @@ describe('SettingsScreen', () => {
       '#/impostazioni/profilo',
       '#/impostazioni/casa',
       '#/impostazioni/categorie',
+      '#/impostazioni/prodotti',
       '#/impostazioni/invita',
     ])
   })
@@ -25,6 +26,7 @@ describe('SettingsScreen', () => {
       '#/impostazioni/profilo',
       '#/impostazioni/casa',
       '#/impostazioni/categorie',
+      '#/impostazioni/prodotti',
     ])
   })
 })

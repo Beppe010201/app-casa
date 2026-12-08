@@ -5,6 +5,7 @@ import {
   itemFormSchema,
   itemNameSchema,
   listNameSchema,
+  productFormSchema,
 } from './shoppingForms.ts'
 
 const CAT = '66666666-6666-4666-8666-666666666666'
@@ -111,5 +112,34 @@ describe('categoryFormSchema', () => {
       false,
     )
     expect(schema.safeParse({ ...ok, icon: '🧊🧊' }).success).toBe(false)
+  })
+})
+
+describe('productFormSchema', () => {
+  const schema = productFormSchema(['Latte intero', 'Pane'])
+  const ok = { name: 'Latte', quantity: '2', unit: 'l', categoryId: '' }
+
+  it('reads name, usual quantity, unit and category', () => {
+    expect(schema.parse(ok)).toEqual({
+      name: 'Latte',
+      quantity: 2,
+      unit: 'l',
+      categoryId: null,
+    })
+  })
+
+  it('refuses the name of another product, in any case and spacing', () => {
+    const result = schema.safeParse({ ...ok, name: ' latte   INTERO ' })
+    expect(fieldErrors(result.error!)).toEqual({
+      name: 'Esiste già un prodotto con questo nome',
+    })
+  })
+
+  it('the same rules as an item for the other fields', () => {
+    const result = schema.safeParse({ ...ok, name: '', quantity: '-1' })
+    expect(fieldErrors(result.error!)).toEqual({
+      name: 'Inserisci il nome del prodotto',
+      quantity: 'La quantità deve essere maggiore di zero',
+    })
   })
 })

@@ -1,18 +1,22 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
-import { TextField } from '@/components/TextField.tsx'
 import { hashOf } from '@/app/routes.ts'
 import { listItemsRepo } from '@/data/listItemsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
-import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
+import type {
+  ListItem,
+  Product,
+  ShoppingCategory,
+  ShoppingList,
+} from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import {
   checkedItemIds,
   groupItems,
   sortCategories,
 } from '@/lib/shopping/grouping.ts'
-import { itemNameSchema } from '@/lib/validation/shoppingForms.ts'
+import { AddItemForm } from './AddItemForm.tsx'
 import { categoryBackground } from './categoryColors.ts'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
@@ -22,6 +26,8 @@ interface ListScreenProps {
   householdId: string
   list: ShoppingList
   categories: ShoppingCategory[]
+  /** Catalog, for the suggestions. */
+  products: Product[]
   /** null while being read. */
   items: ListItem[] | null
   apply: (change: ShoppingChange) => void
@@ -32,54 +38,20 @@ export function ListScreen({
   householdId,
   list,
   categories,
+  products,
   items,
   apply,
   reload,
 }: ListScreenProps) {
-  const [name, setName] = useState('')
-  const [nameError, setNameError] = useState<string>()
-  const [adding, setAdding] = useState(false)
   const [failure, setFailure] = useState<string>()
   const [editingId, setEditingId] = useState<string>()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearing, setClearing] = useState(false)
-  const nameInput = useRef<HTMLInputElement>(null)
 
   const ordered = sortCategories(categories)
   const groups = items ? groupItems(items, ordered) : []
   const checkedIds = items ? checkedItemIds(items) : []
-
-  async function add(event: FormEvent) {
-    event.preventDefault()
-    setFailure(undefined)
-    const parsed = itemNameSchema.safeParse(name)
-    if (!parsed.success) {
-      setNameError(parsed.error.issues[0]?.message)
-      return
-    }
-    setNameError(undefined)
-    setAdding(true)
-    try {
-      const item = await listItemsRepo.add({
-        householdId,
-        listId: list.id,
-        name: parsed.data,
-        quantity: null,
-        unit: null,
-        categoryId: null,
-        note: null,
-      })
-      apply({ table: 'items', kind: 'upsert', row: item })
-      setName('')
-    } catch (caught) {
-      setFailure(errorMessage(caught))
-    } finally {
-      setAdding(false)
-      // Ready for the next item
-      nameInput.current?.focus()
-    }
-  }
 
   async function toggle(item: ListItem) {
     setFailure(undefined)
@@ -151,24 +123,14 @@ export function ListScreen({
         />
       )}
 
-      <form onSubmit={add} noValidate className="flex items-start gap-2">
-        <div className="flex-1">
-          <TextField
-            ref={nameInput}
-            label="Aggiungi alla lista"
-            placeholder="Es. latte"
-            value={name}
-            onChange={setName}
-            error={nameError}
-            autoComplete="off"
-            enterKeyHint="done"
-          />
-        </div>
-        {/* mt-6: level with the input, below its label */}
-        <Button type="submit" busy={adding} className="mt-6">
-          Aggiungi
-        </Button>
-      </form>
+      <AddItemForm
+        householdId={householdId}
+        listId={list.id}
+        items={items ?? []}
+        products={products}
+        categories={categories}
+        apply={apply}
+      />
 
       {failure && <Notice kind="error">{failure}</Notice>}
 

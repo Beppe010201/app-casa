@@ -8,6 +8,7 @@ import {
 } from '@/lib/shopping/quantity.ts'
 import { isSingleEmoji } from '@/lib/shopping/emoji.ts'
 import { PALETTE } from '@/lib/shopping/palette.ts'
+import { productKey } from '@/lib/shopping/suggestions.ts'
 import { z } from '@/lib/zod.ts'
 
 export const LIST_NAME_MAX_LENGTH = 60
@@ -104,3 +105,26 @@ export function categoryFormSchema(otherNames: readonly string[]) {
 }
 
 export type CategoryFormValues = z.output<ReturnType<typeof categoryFormSchema>>
+
+/**
+ * Changed catalog product (page "Prodotti frequenti"). `otherNames` are the
+ * other products: the database refuses two with the same name (any case,
+ * any spaces), the form says it first.
+ */
+export function productFormSchema(otherNames: readonly string[]) {
+  const taken = new Set(otherNames.map(productKey))
+  return itemFormSchema.omit({ note: true }).extend({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: 'Inserisci il nome del prodotto' })
+      .max(ITEM_NAME_MAX_LENGTH, {
+        error: `Il nome può avere al massimo ${ITEM_NAME_MAX_LENGTH} caratteri`,
+      })
+      .refine((name) => !taken.has(productKey(name)), {
+        error: 'Esiste già un prodotto con questo nome',
+      }),
+  })
+}
+
+export type ProductFormInput = z.input<ReturnType<typeof productFormSchema>>

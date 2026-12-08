@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
+import type {
+  ListItem,
+  Product,
+  ShoppingCategory,
+  ShoppingList,
+} from '@/data/types.ts'
 import {
   initialShoppingState,
   itemsOf,
@@ -50,11 +55,23 @@ const item = (id: string, over: Partial<ListItem> = {}): ListItem => ({
   ...over,
 })
 
+const product: Product = {
+  id: 'p1',
+  name: 'Latte',
+  categoryId: null,
+  defaultQuantity: 1,
+  defaultUnit: 'l',
+  useCount: 3,
+  lastUsedAt: T0,
+  updatedAt: T0,
+}
+
 function loadedState(): ShoppingState {
   let state = shoppingReducer(initialShoppingState, {
     type: 'loaded',
     categories: [category],
     lists: [list],
+    products: [product],
   })
   state = shoppingReducer(state, {
     type: 'itemsLoaded',
@@ -70,6 +87,7 @@ describe('shoppingReducer', () => {
     const state = loadedState()
     expect(state.categories).toEqual([category])
     expect(state.lists).toEqual([list])
+    expect(state.products).toEqual([product])
     expect(itemsOf(state, LIST)).toEqual([item('latte')])
     expect(itemsOf(state, OTHER_LIST)).toBeNull()
   })
@@ -95,6 +113,24 @@ describe('shoppingReducer', () => {
     expect(itemsOf(state, LIST)!.map((i) => i.id)).toEqual(['latte', 'pane'])
     expect(state.lists![0]!.name).toBe('Spesa grande')
     expect(state.categories).toEqual([])
+  })
+
+  it('keeps the catalog up to date (a product used again, one forgotten)', () => {
+    let state = loadedState()
+    state = shoppingReducer(state, {
+      type: 'change',
+      change: {
+        table: 'products',
+        kind: 'upsert',
+        row: { ...product, useCount: 4, updatedAt: T1 },
+      },
+    })
+    expect(state.products![0]!.useCount).toBe(4)
+    state = shoppingReducer(state, {
+      type: 'change',
+      change: { table: 'products', kind: 'delete', id: 'p1' },
+    })
+    expect(state.products).toEqual([])
   })
 
   it('ignores items of a list that is not open', () => {
@@ -159,6 +195,7 @@ describe('shoppingReducer', () => {
       type: 'loaded',
       categories: [],
       lists: [],
+      products: [],
     })
     expect(state.loadError).toBeNull()
   })

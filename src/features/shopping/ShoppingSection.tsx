@@ -4,6 +4,7 @@ import { itemsOf } from './shoppingState.ts'
 import { ShoppingLoading, ShoppingStatus } from './ShoppingStatus.tsx'
 import { ListScreen } from './ListScreen.tsx'
 import { ListsScreen } from './ListsScreen.tsx'
+import { ProductsScreen } from './ProductsScreen.tsx'
 import { useShopping } from './useShopping.ts'
 
 interface ShoppingSectionProps {
@@ -66,6 +67,7 @@ export function ShoppingSection({ householdId, listId }: ShoppingSectionProps) {
         householdId={householdId}
         list={list}
         categories={state.categories}
+        products={state.products ?? []}
         items={itemsOf(state, list.id)}
         apply={apply}
         reload={reload}
@@ -88,6 +90,25 @@ export function CategoriesSection({ householdId }: { householdId: string }) {
           categories={state.categories}
           apply={apply}
           reload={reload}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Settings → Prodotti frequenti: the catalog, kept up to date. */
+export function ProductsSection({ householdId }: { householdId: string }) {
+  const { state, apply, reload } = useShopping(householdId, null)
+  return (
+    <div className="flex flex-col gap-4">
+      <ShoppingStatus state={state} reload={reload} />
+      {state.products === null || state.categories === null ? (
+        <ShoppingLoading state={state} />
+      ) : (
+        <ProductsScreen
+          products={state.products}
+          categories={state.categories}
+          apply={apply}
         />
       )}
     </div>

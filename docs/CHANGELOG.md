@@ -30,6 +30,12 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - **Selettore di emoji** fatto nel progetto: 113 emoji di cibo e casa con ricerca per nome in italiano, più un
   campo per scrivere o incollare qualunque emoji (controllata come emoji singola). **Tavolozza** di 12 colori.
   Entrambi si usano con le frecce (schema "radio group": Tab entra ed esce in un passo).
+- **Suggerimenti mentre scrivi** in "Aggiungi alla lista". Vengono dai prodotti già usati, in ordine di uso, con
+  la quantità e la categoria dell'ultima volta; non si propone ciò che è già nella lista da comprare. Si
+  scelgono con il tocco o con ↓ ↑ e Invio; Esc chiude (schema "combobox"). Anche un nome scritto per intero
+  prende categoria, quantità e unità abituali, se il prodotto è già nel catalogo.
+- **Impostazioni → Prodotti frequenti**: il catalogo dei suggerimenti, con ricerca. Ogni prodotto si può
+  correggere (nome, quantità e unità abituali, categoria) o "dimenticare"; le liste non cambiano.
 
 ### Corretto
 
