@@ -570,3 +570,37 @@ password del **ruolo di accesso temporaneo** che la CLI crea a ogni comando.
 
 **Decisione (dell'utente).** Nessuna azione: il ruolo è temporaneo e `casa-dev` contiene solo dati di prova.
 **Regola**: non usare `--dry-run` di `db dump` su `casa-prod`, né nei workflow.
+
+## 2026-12-08 — Backup: due correzioni dopo il primo avvio
+
+**1. Il segreto era la stringa della connessione diretta.** Il primo avvio cercava
+`db.<ref>.supabase.co`, che è raggiungibile solo in IPv6, e i runner di GitHub non lo raggiungono ("Network
+is unreachable"). Una prova in locale su `casa-dev` ha mostrato che la CLI 3.5.0 usa l'host scritto nella
+stringa, senza cambiarlo: la prova usava una password finta e un `--dry-run` solo su dev. L'utente ha
+sostituito `PROD_DB_URL` con la stringa **Session pooler**.
+
+Il workflow ora controlla, senza stamparla, che la stringa abbia host `*.pooler.supabase.com` e porta `5432`.
+Così rifiuta subito sia la connessione diretta sia il Transaction pooler (porta 6543).
+
+**2. age di Ubuntu non supporta le chiavi post-quantum.** `age-keygen` 1.4.0, installato sul PC con winget,
+genera chiavi `age1pq1…`. La versione di `apt` su Ubuntu 24.04 le scambiava per un plugin esterno, che non
+trovava. Si tengono le chiavi dell'utente e il workflow scarica la release ufficiale **age v1.4.0**
+(`linux-amd64`), controllando l'impronta SHA-256
+`63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd`.
+
+Verifiche fatte prima di adottarla:
+
+- impronta pubblicata da GitHub uguale a quella calcolata sul file scaricato;
+- impronta del pacchetto Windows uguale nel catalogo winget, che è una fonte indipendente;
+- contenuto del pacchetto controllato senza eseguirlo.
+
+In più, il workflow rifiuta un file cifrato vuoto.
+
+**Manutenzione.** Dependabot non segue questa versione. Per aggiornare age si cambiano insieme `AGE_VERSION` e
+`AGE_SHA256` in `backup.yml`, con la stessa verifica, e si aggiorna age anche sul PC.
+
+**Alternative scartate.**
+
+- Rigenerare chiavi non post-quantum: sarebbero compatibili con age di Ubuntu, ma age 1.4 le sconsiglia per
+  dati da conservare a lungo.
+- Compilare age dai sorgenti sul runner: più lento, e servirebbe comunque fissare una versione.

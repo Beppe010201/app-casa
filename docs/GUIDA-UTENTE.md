@@ -91,7 +91,8 @@ solo chi gestisce l'app.
    con il cloud (OneDrive, Google Drive…).
 2. Una copia su **chiavetta USB**, tenuta in un posto sicuro di casa, lontano dal PC.
 
-Il file contiene tre righe: data di creazione, chiave pubblica (`age1…`) e chiave privata (`AGE-SECRET-KEY-1…`).
+Il file contiene tre righe: data di creazione, chiave pubblica (`age1pq1…`) e chiave privata (`AGE-SECRET-KEY-…`).
+È una chiave **post-quantum** (age 1.4.0): per aprire i backup serve age **1.4.0 o più recente**.
 
 **Regole**
 
@@ -100,7 +101,8 @@ Il file contiene tre righe: data di creazione, chiave pubblica (`age1…`) e chi
 - Mai copiare la chiave privata in un repository, in un servizio cloud, in una chat o in un'email.
 - Il file è leggibile da chiunque usi il tuo account Windows: tieni il PC protetto da password e, se possibile,
   con la **crittografia del disco** attiva (*Impostazioni → Privacy e sicurezza → Crittografia dispositivo*, o
-  BitLocker): così, se il PC venisse rubato, il file non sarebbe leggibile.
+  BitLocker): così, se il PC venisse rubato, il file non sarebbe leggibile. Oggi la crittografia **non è attiva**
+  (rischio accettato, vedi `docs/DECISIONI.md`); vale lo stesso per i file con le password dei database.
 - **Una volta all'anno** controlla che la chiavetta si legga ancora e che il file sia uguale a quello del PC.
   Una chiavetta dimenticata in un cassetto può rovinarsi.
 - Se perdi entrambe le copie: i backup già fatti non si possono più aprire. Va generata subito una nuova coppia
@@ -112,6 +114,23 @@ Il file contiene tre righe: data di creazione, chiave pubblica (`age1…`) e chi
 **File decifrati.** Un backup decifrato contiene i dati della casa in chiaro. Dopo l'uso va eliminato
 **definitivamente**: in Esplora file con **Shift+Canc**, oppure svuotando subito il cestino. Da PowerShell,
 `Remove-Item` elimina senza passare dal cestino.
+
+## Email "workflow fallito" (repository `app-casa-backup`)
+
+GitHub manda un'email quando `keep-alive` o `backup` falliscono. Apri il repository, scheda **Actions**, clicca
+l'esecuzione rossa e poi il passaggio rosso: l'ultima riga dice cosa non va. Se chiedi aiuto, copia il messaggio
+d'errore, ma prima controlla che non contenga password o la stringa `postgresql://…`.
+
+| Messaggio nel log | Causa | Cosa fare |
+|---|---|---|
+| `PROD_DB_URL must be the Session pooler string` | Il segreto non è la stringa Session pooler | Supabase `casa-prod` → **Connect** → Method **Session pooler**; copia la stringa, metti la password del database al posto di `[YOUR-PASSWORD]` e aggiorna il segreto `PROD_DB_URL` |
+| `password authentication failed` | È cambiata la password del database | Aggiorna `PROD_DB_URL` con la password nuova |
+| `Network is unreachable` | La stringa usa la connessione diretta (IPv6) | Come la prima riga |
+| `sha256sum: WARNING` / `FAILED` nel passaggio "Install age" | Il file di age scaricato non è quello verificato | **Non** cambiare l'impronta alla cieca: chiedi aiuto, va verificato |
+| errore di `curl` nel `keep-alive` | Un progetto Supabase non risponde, forse **sospeso** | Dashboard Supabase → il progetto → **Restore/Resume**; poi rilancia il workflow a mano |
+| il workflow programmato non parte più | GitHub l'ha disattivato | Scheda **Actions** → il workflow → **Enable workflow** |
+
+Un workflow si rilancia a mano da **Actions** → il workflow → **Run workflow**.
 
 ## Messaggi sullo stato
 
