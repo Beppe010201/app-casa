@@ -1,7 +1,7 @@
-import { Button } from '@/components/Button.tsx'
-import { Notice } from '@/components/Notice.tsx'
 import { hashOf } from '@/app/routes.ts'
+import { CategoriesScreen } from './CategoriesScreen.tsx'
 import { itemsOf } from './shoppingState.ts'
+import { ShoppingLoading, ShoppingStatus } from './ShoppingStatus.tsx'
 import { ListScreen } from './ListScreen.tsx'
 import { ListsScreen } from './ListsScreen.tsx'
 import { useShopping } from './useShopping.ts'
@@ -15,34 +15,13 @@ interface ShoppingSectionProps {
 /** The Shopping section: all the lists, or one list. */
 export function ShoppingSection({ householdId, listId }: ShoppingSectionProps) {
   const { state, apply, reload } = useShopping(householdId, listId)
-
-  const status = (
-    <>
-      {state.loadError && (
-        <div className="flex flex-col gap-2">
-          <Notice kind="error">{state.loadError}</Notice>
-          <Button variant="secondary" className="self-start" onClick={reload}>
-            Riprova
-          </Button>
-        </div>
-      )}
-      {state.realtime === 'offline' && (
-        <p role="status" className="text-sm text-amber-800">
-          Aggiornamenti in tempo reale sospesi: riprovo da solo.
-        </p>
-      )}
-    </>
-  )
+  const status = <ShoppingStatus state={state} reload={reload} />
 
   if (state.lists === null || state.categories === null) {
     return (
       <div className="flex flex-col gap-4">
         {status}
-        {!state.loadError && (
-          <p role="status" className="text-slate-500">
-            Caricamento…
-          </p>
-        )}
+        <ShoppingLoading state={state} />
       </div>
     )
   }
@@ -91,6 +70,26 @@ export function ShoppingSection({ householdId, listId }: ShoppingSectionProps) {
         apply={apply}
         reload={reload}
       />
+    </div>
+  )
+}
+
+/** Settings → Categorie: the categories of the house, kept up to date. */
+export function CategoriesSection({ householdId }: { householdId: string }) {
+  const { state, apply, reload } = useShopping(householdId, null)
+  return (
+    <div className="flex flex-col gap-4">
+      <ShoppingStatus state={state} reload={reload} />
+      {state.categories === null ? (
+        <ShoppingLoading state={state} />
+      ) : (
+        <CategoriesScreen
+          householdId={householdId}
+          categories={state.categories}
+          apply={apply}
+          reload={reload}
+        />
+      )}
     </div>
   )
 }

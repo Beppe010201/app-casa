@@ -14,12 +14,17 @@ describe('SettingsScreen', () => {
     expect(links()).toEqual([
       '#/impostazioni/profilo',
       '#/impostazioni/casa',
+      '#/impostazioni/categorie',
       '#/impostazioni/invita',
     ])
   })
 
   it('anyone else does not see Invita', () => {
     render(<SettingsScreen isOwner={false} />)
-    expect(links()).toEqual(['#/impostazioni/profilo', '#/impostazioni/casa'])
+    expect(links()).toEqual([
+      '#/impostazioni/profilo',
+      '#/impostazioni/casa',
+      '#/impostazioni/categorie',
+    ])
   })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fieldErrors } from './fieldErrors.ts'
 import {
+  categoryFormSchema,
   itemFormSchema,
   itemNameSchema,
   listNameSchema,
@@ -74,5 +75,41 @@ describe('itemFormSchema', () => {
     expect(itemFormSchema.safeParse(form({ categoryId: 'pane' })).success).toBe(
       false,
     )
+  })
+})
+
+describe('categoryFormSchema', () => {
+  const schema = categoryFormSchema(['Pane', ' Frutta e verdura '])
+  const ok = { name: ' Surgelati ', icon: '🧊', color: '#4f46e5' }
+
+  it('accepts a name, one emoji and a palette color', () => {
+    expect(schema.parse(ok)).toEqual({
+      name: 'Surgelati',
+      icon: '🧊',
+      color: '#4f46e5',
+    })
+  })
+
+  it('refuses a name already used by another category, in any case', () => {
+    const result = schema.safeParse({ ...ok, name: 'PANE' })
+    expect(fieldErrors(result.error!)).toEqual({
+      name: 'Esiste già una categoria con questo nome',
+    })
+    expect(schema.safeParse({ ...ok, name: 'frutta e verdura' }).success).toBe(
+      false,
+    )
+  })
+
+  it('one message per wrong field', () => {
+    const result = schema.safeParse({ name: '', icon: 'ab', color: '#123456' })
+    expect(fieldErrors(result.error!)).toEqual({
+      name: 'Inserisci il nome della categoria',
+      icon: "Scegli un'emoji",
+      color: 'Scegli un colore',
+    })
+    expect(schema.safeParse({ ...ok, name: 'x'.repeat(41) }).success).toBe(
+      false,
+    )
+    expect(schema.safeParse({ ...ok, icon: '🧊🧊' }).success).toBe(false)
   })
 })

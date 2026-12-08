@@ -17,6 +17,7 @@ const ALL_ROUTES: Route[] = [
   { name: 'profile' },
   { name: 'house' },
   { name: 'invite' },
+  { name: 'categories' },
 ]
 
 describe('parseHash', () => {
@@ -32,6 +33,7 @@ describe('parseHash', () => {
     ['#/impostazioni/profilo', { name: 'profile' }],
     ['#/impostazioni/casa', { name: 'house' }],
     ['#/impostazioni/invita', { name: 'invite' }],
+    ['#/impostazioni/categorie', { name: 'categories' }],
   ])('%s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route)
   })
@@ -67,6 +69,7 @@ describe('hashOf, sectionOf, titleOf', () => {
       'settings',
       'settings',
       'settings',
+      'settings',
     ])
     expect(ALL_ROUTES.map(titleOf)).toEqual([
       'Spesa',
@@ -75,6 +78,7 @@ describe('hashOf, sectionOf, titleOf', () => {
       'Profilo',
       'Casa',
       'Invita',
+      'Categorie',
     ])
   })
 })

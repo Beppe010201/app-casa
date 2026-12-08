@@ -13,7 +13,10 @@ import {
   BackToSettings,
   SettingsScreen,
 } from '@/features/settings/SettingsScreen.tsx'
-import { ShoppingSection } from '@/features/shopping/ShoppingSection.tsx'
+import {
+  CategoriesSection,
+  ShoppingSection,
+} from '@/features/shopping/ShoppingSection.tsx'
 import { MobileMenu } from './MobileMenu.tsx'
 import { NavMenu } from './NavMenu.tsx'
 import { hashOf, titleOf, type Route } from './routes.ts'
@@ -123,6 +126,12 @@ export function AppShell({
                     canEdit={isOwner}
                     onChanged={onChanged}
                   />
+                </>
+              )}
+              {route.name === 'categories' && (
+                <>
+                  <BackToSettings />
+                  <CategoriesSection householdId={household.household.id} />
                 </>
               )}
               {route.name === 'invite' && (

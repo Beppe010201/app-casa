@@ -23,6 +23,13 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   ✕, con Esc, scegliendo una voce o con Indietro); su schermi larghi sempre visibile. Sezioni con icona (per ora
   Spesa); in fondo Impostazioni, nome ed "Esci". **Impostazioni** è una pagina con Profilo, Casa e Invita. Link
   "Vai al contenuto" per la tastiera; cambiando pagina il cursore va sul titolo.
+- **Impostazioni → Categorie**: elenco delle categorie della casa, con emoji, colore e nome. Si possono
+  aggiungere, modificare ed eliminare; un avviso ricorda che le voci restano, in "Senza categoria". L'ordine si
+  cambia con ↑ ↓, e da tastiera il cursore segue la riga spostata. Gli screen reader annunciano la nuova
+  posizione. Aggiornamento in tempo reale.
+- **Selettore di emoji** fatto nel progetto: 113 emoji di cibo e casa con ricerca per nome in italiano, più un
+  campo per scrivere o incollare qualunque emoji (controllata come emoji singola). **Tavolozza** di 12 colori.
+  Entrambi si usano con le frecce (schema "radio group": Tab entra ed esce in un passo).
 
 ### Corretto
 
