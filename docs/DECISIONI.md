@@ -723,3 +723,37 @@ La versione 2 della lista spesa è annotata in `CLAUDE.md` §7: prezzo e negozio
 più conveniente, lista divisa per negozio. **Nessuna integrazione** con app o siti dei supermercati.
 
 **Motivo.** La versione 2 potrà usare i dati senza dover migrare tabelle già piene.
+
+## 2026-12-08 — Migrazione della lista spesa: scelte di sicurezza
+
+**Decisione.** La migrazione `20261208194654_shopping_list.sql`, applicata a `casa-dev`, crea 7 tabelle:
+`shopping_categories`, `templates`, `lists`, `products`, `list_items`, `stores`, `product_prices`.
+
+- **`household_id` in ogni tabella**, con RLS `private.is_household_member(household_id)` per tutte le operazioni.
+- **Chiavi esterne composte** (`x_id`, `household_id`): il database rifiuta voci in liste di un'altra casa e
+  categorie, prodotti, negozi o modelli di un'altra casa. Per categoria, prodotto, negozio e modello
+  `ON DELETE SET NULL` agisce solo sulla colonna dell'identificativo (Postgres 15+), così `household_id` resta.
+- **Permessi colonna per colonna.** L'app non può scrivere `created_by`, `checked_by`, `checked_at`, `product_id`,
+  `is_builtin`, `recorded_by` e `household_id` in modifica. Li scrivono le impostazioni predefinite e i trigger.
+  Lo storico dei prezzi non si modifica: si aggiunge o si elimina.
+- **Identificativi.** L'app può generare da sé gli `id` delle righe nuove: servirà alla coda offline (2b).
+- **Catalogo.** Lo aggiorna un trigger con i diritti di chi aggiunge la voce (`security invoker`), quindi la RLS
+  vale anche lì. Le funzioni di supporto stanno nello schema `private`, senza `EXECUTE` per nessuno.
+- **Categorie di partenza.** Le crea un trigger su `households` per le case nuove, e la migrazione per quelle
+  esistenti.
+- **Verifica.** `supabase/tests/rls_check.sql` ha 58 controlli, 22 nuovi:
+  - `anon` sulle 7 tabelle;
+  - categorie di partenza, catalogo automatico, autore della spunta;
+  - colonne non scrivibili, travasi tra case, modelli, storico prezzi;
+  - eliminazione di una categoria, isolamento tra case, lista condivisa;
+  - pubblicazione per il tempo reale.
+
+**Rischio minimo accettato: le eliminazioni in tempo reale.** Supabase applica la RLS agli eventi di inserimento
+e modifica, ma non a quelli di **eliminazione**. A un iscritto di un'altra casa potrebbe arrivare al massimo
+l'**identificativo** (UUID casuale) della riga eliminata, mai nome, quantità o note: la tabella tiene
+l'impostazione predefinita, che invia solo la chiave primaria. L'app ignora gli eventi che non riguardano le sue
+righe.
+
+**Advisor.** Dopo la migrazione segnala su `casa-dev` solo i 3 avvisi accettati delle funzioni. Anche su dev,
+come già su prod, non compare più quello sulle password trapelate. L'opzione resta non disponibile nel piano
+gratuito: va controllata nella dashboard.

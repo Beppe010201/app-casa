@@ -4,6 +4,18 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 2a – Lista spesa online, su `casa-dev` (in corso)
 
+### Aggiunto
+
+- Migrazione della lista spesa (solo `casa-dev`): categorie della casa con 10 categorie di partenza, liste, voci,
+  catalogo dei prodotti aggiornato in automatico, modelli di lista (`templates`), e per la versione 2 negozi e
+  storico prezzi. Aggiornamenti in tempo reale per categorie, liste, voci e catalogo.
+
+### Sicurezza
+
+- RLS e permessi colonna per colonna su tutte le nuove tabelle; chiavi esterne composte contro i "travasi" tra
+  case; autore e ora della spunta scritti dal database.
+- Script dei permessi esteso: 58 controlli.
+
 ### Dipendenze
 
 - `vite` 8.4.1 → 8.4.2 e `oxlint` 1.96.0 → 1.97.0 (correzioni e nuove regole facoltative, nessuna di sicurezza).
