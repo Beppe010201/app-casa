@@ -1,0 +1,127 @@
+import { useState, type FormEvent } from 'react'
+import { Button } from '@/components/Button.tsx'
+import { Notice } from '@/components/Notice.tsx'
+import { TextField } from '@/components/TextField.tsx'
+import { hashOf } from '@/app/routes.ts'
+import { navigate } from '@/app/useRoute.ts'
+import { listsRepo } from '@/data/listsRepo.ts'
+import type { ShoppingList } from '@/data/types.ts'
+import { errorMessage } from '@/features/errorMessages.ts'
+import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
+import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
+
+interface ListsScreenProps {
+  householdId: string
+  lists: ShoppingList[]
+  apply: (change: ShoppingChange) => void
+}
+
+const collator = new Intl.Collator('it', { sensitivity: 'base', numeric: true })
+
+function sortLists(lists: readonly ShoppingList[]): ShoppingList[] {
+  return [...lists].sort(
+    (a, b) =>
+      a.position - b.position ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      collator.compare(a.name, b.name),
+  )
+}
+
+function ListLinks({ lists }: { lists: ShoppingList[] }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {lists.map((list) => (
+        <li key={list.id}>
+          <a
+            href={hashOf({ name: 'list', listId: list.id })}
+            className="flex min-h-11 items-center justify-between rounded-lg bg-slate-50 px-3 py-2 font-medium ring-1 ring-slate-200 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
+          >
+            <span className="break-words">{list.name}</span>
+            <span aria-hidden="true" className="text-slate-400">
+              ›
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** All the lists of the house; creates new ones. */
+export function ListsScreen({ householdId, lists, apply }: ListsScreenProps) {
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string>()
+  const [failure, setFailure] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
+
+  const active = sortLists(lists.filter((list) => !list.archived))
+  const archived = sortLists(lists.filter((list) => list.archived))
+
+  async function create(event: FormEvent) {
+    event.preventDefault()
+    setFailure(undefined)
+    const parsed = listNameSchema.safeParse(name)
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message)
+      return
+    }
+    setError(undefined)
+    setBusy(true)
+    try {
+      const list = await listsRepo.create({
+        householdId,
+        name: parsed.data,
+        position: 0,
+      })
+      apply({ table: 'lists', kind: 'upsert', row: list })
+      setName('')
+      navigate({ name: 'list', listId: list.id })
+    } catch (caught) {
+      setFailure(errorMessage(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {active.length > 0 ? (
+        <ListLinks lists={active} />
+      ) : (
+        <p className="text-slate-600">Nessuna lista: creane una qui sotto.</p>
+      )}
+
+      <form onSubmit={create} noValidate className="flex flex-col gap-3">
+        <TextField
+          label="Nuova lista"
+          placeholder="Es. Spesa settimanale"
+          value={name}
+          onChange={setName}
+          error={error}
+          autoComplete="off"
+        />
+        {failure && <Notice kind="error">{failure}</Notice>}
+        <Button type="submit" busy={busy} className="self-start">
+          Crea lista
+        </Button>
+      </form>
+
+      {archived.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="link"
+            className="self-start"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived((value) => !value)}
+          >
+            {showArchived
+              ? 'Nascondi le liste archiviate'
+              : `Liste archiviate (${archived.length})`}
+          </Button>
+          {showArchived && <ListLinks lists={archived} />}
+        </div>
+      )}
+    </div>
+  )
+}

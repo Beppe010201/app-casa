@@ -1,4 +1,9 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from 'react'
 
 interface TextFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -17,6 +22,8 @@ interface TextFieldProps extends Omit<
    * icons that password managers draw inside the field.
    */
   trailing?: ReactNode
+  /** The input itself (e.g. to move the focus back to it). */
+  ref?: Ref<HTMLInputElement>
 }
 
 /** Labelled input; the error is announced by screen readers. */

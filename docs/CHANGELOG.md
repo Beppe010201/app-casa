@@ -17,6 +17,13 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   con ogni riga ricevuta controllata da Zod (`shoppingRows.ts`). Tempo reale (`shoppingRealtime.ts`): un canale
   per casa su categorie, liste, voci e catalogo. Nuovo messaggio d'errore "Esiste già un elemento con questo
   nome".
+- Navigazione con l'indirizzo dopo il `#` (`#/spesa`, `#/spesa/<id>`, `#/casa`, `#/profilo`, `#/invita`): il tasto
+  Indietro del telefono torna alla schermata precedente. Le sezioni in alto sono link, e **Spesa** è la prima.
+- Sezione **Spesa**: elenco delle liste (crea, liste archiviate a parte); lista con voci raggruppate per
+  categoria (emoji e colore), spunta con un tocco (testo barrato, la voce va in fondo alla sua categoria),
+  modifica di nome, quantità, unità, categoria e nota, eliminazione della voce, "Togli i presi" con conferma
+  nella pagina; "Gestisci" per rinominare, archiviare o eliminare la lista. Le modifiche fatte su un altro
+  dispositivo compaiono da sole.
 
 ### Sicurezza
 

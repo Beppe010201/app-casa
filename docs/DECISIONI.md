@@ -785,3 +785,14 @@ gratuito: va controllata nella dashboard.
 
 - Un canale per tabella: più collegamenti aperti, senza vantaggi.
 - Applicare gli eventi senza confrontare le versioni: una risposta lenta potrebbe riportare indietro una modifica.
+
+## 2026-12-08 — Lista spesa: colori delle categorie senza stili nella pagina
+
+**Decisione.** I colori delle categorie si disegnano con **classi Tailwind fisse**, una per ciascuno dei 12 colori
+della tavolozza (`src/features/shopping/categoryColors.ts`). Un colore fuori dalla tavolozza si mostra grigio.
+
+**Motivo.** La CSP (`style-src 'self'`) non permette stili scritti dentro la pagina. Classi fisse: la CSP resta
+com'è e la build contiene solo i 12 colori previsti.
+
+**Alternativa scartata.** Colore impostato da codice sull'elemento: funzionerebbe, ma è il genere di eccezione
+che conviene non aprire.

@@ -11,6 +11,23 @@ export interface VersionedRow {
 export type RowChange<R> =
   { kind: 'upsert'; row: R } | { kind: 'delete'; id: string }
 
+/**
+ * A fresh read replaces the rows on screen (so rows deleted meanwhile go
+ * away), but a row changed on screen after the read started keeps its newer
+ * version.
+ */
+export function mergeSnapshot<R extends VersionedRow>(
+  current: readonly R[] | null,
+  loaded: readonly R[],
+): R[] {
+  if (current === null) return [...loaded]
+  const byId = new Map(current.map((row) => [row.id, row]))
+  return loaded.map((row) => {
+    const mine = byId.get(row.id)
+    return mine && mine.updatedAt > row.updatedAt ? mine : row
+  })
+}
+
 export function applyRowChange<R extends VersionedRow>(
   rows: readonly R[],
   change: RowChange<R>,
