@@ -24,6 +24,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 - Piano della 2b approvato: copia locale, coda delle modifiche, regole per i conflitti, cosa funziona senza rete
   (`DECISIONI.md`).
+- Nuova regola 12 in `CLAUDE.md`: estetica e ordine si curano nella Fase 8; nelle altre fasi solo i bug che
+  impediscono l'uso. Le idee non urgenti si annotano in `docs/IDEE-RIFINITURA.md` (nuovo).
 
 ## Fase 2a – Lista spesa online, su `casa-dev` (completata il 2026-12-09)
 

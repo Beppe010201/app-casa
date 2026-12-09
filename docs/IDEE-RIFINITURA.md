@@ -1,0 +1,21 @@
+# Idee per la rifinitura (Fase 8)
+
+Qui si annotano idee estetiche e miglioramenti **non urgenti** emersi durante le fasi (di Claude o dell'utente).
+Non si implementano subito: si valutano tutti insieme nella **Fase 8 – Rifinitura** (regola 12 di `CLAUDE.md`).
+Durante le fasi si correggono subito solo i bug che impediscono l'uso (layout rotto, pagina bianca, testo illeggibile,
+errori).
+
+Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scartata) si sposta in fondo, in
+"Fatte o scartate", con l'esito.
+
+## Da valutare
+
+- **2026-12-09 – Impostazioni → Modelli**: con il testo di sistema al 200% una parola lunga nelle voci di un modello
+  (es. "formaggio") può andare a capo dentro la parola, perché la riga è più stretta della parola. Leggibile, ma da
+  rivedere (riga più larga o testo delle voci più piccolo). _(Claude, dalle misure di fine Fase 2a)_
+- **2026-12-09 – Accessibilità**: prova completa con sola tastiera e con screen reader (TalkBack, VoiceOver, NVDA),
+  non ancora fatta. _(dalla checklist della Fase 2a)_
+
+## Fatte o scartate
+
+_(vuoto)_

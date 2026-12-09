@@ -34,6 +34,7 @@ Principi guida:
 9. **Tieni traccia delle modifiche**: aggiorna `docs/CHANGELOG.md` e, per scelte architetturali, `docs/DECISIONI.md` (data, decisione, motivo, alternative scartate).
 10. **Se qualcosa non è chiaro, chiedi.** Non inventare requisiti.
 11. A fine fase: aggiorna la sezione **Stato attuale** di questo file e scrivi una checklist di prova manuale per l'utente.
+12. **Estetica in Fase 8** (regola dell'utente, dal 2026-12-09): dettagli grafici, ordine e aspetto si curano tutti nella Fase 8. Durante le altre fasi si correggono subito **solo i bug che impediscono l'uso** (layout rotto, pagina bianca, testo illeggibile, errori). Ogni idea estetica o miglioramento non urgente che emerge (di Claude o dell'utente) va annotato in `docs/IDEE-RIFINITURA.md`, senza implementarlo.
 
 ---
 
