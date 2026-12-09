@@ -15,6 +15,16 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   Il workflow di backup ora rifiuta un backup senza `list_items`.
 - Nuova regola in `DECISIONI.md`: il codice arriva su `main` solo quando le sue migrazioni sono già su prod.
 
+### Dipendenze
+
+- `dexie` 4.4.7 (copia locale in IndexedDB) e, solo per i test, `fake-indexeddb` 6.2.9: versioni esatte,
+  nessuna dipendenza aggiuntiva. `npm audit`: 0 vulnerabilità; override di `glob` invariato.
+
+### Documenti
+
+- Piano della 2b approvato: copia locale, coda delle modifiche, regole per i conflitti, cosa funziona senza rete
+  (`DECISIONI.md`).
+
 ## Fase 2a – Lista spesa online, su `casa-dev` (completata il 2026-12-09)
 
 Prove: [CHECKLIST-FASE-2A.md](CHECKLIST-FASE-2A.md). Tutto solo su `casa-dev`: le migrazioni 5 e 6 arrivano su

@@ -940,3 +940,50 @@ automatiche fino alla fine della 2b: più passaggi manuali su Cloudflare e lista
 **Nota (Advisor di prod, 2026-12-09).** Dopo le migrazioni 5 e 6 l'Advisor di `casa-prod` mostra 4 avvisi: i 3
 già accettati delle funzioni `SECURITY DEFINER` e quello sulle password trapelate, che prima su prod non
 compariva (su dev sì). Nessuno riguarda le tabelle nuove. L'opzione resta non disponibile nel nostro piano.
+
+## 2026-12-09 — Lista spesa offline: copia locale, coda delle modifiche, conflitti
+
+**Obiettivo.** Al supermercato senza segnale la lista si apre, si spunta e si modifica; le modifiche partono da
+sole al ritorno della rete, con un risultato prevedibile se nel frattempo l'altra persona ha cambiato la stessa
+lista.
+
+**Librerie** (approvate dall'utente, versioni esatte nel lockfile, nessuna dipendenza aggiuntiva):
+
+- `dexie` 4.4.7 (Apache-2.0): IndexedDB con schema a versioni e transazioni. È quella prevista in `CLAUDE.md`.
+- `fake-indexeddb` 6.2.9 (Apache-2.0, solo per i test): IndexedDB in memoria, per provare copia locale e coda.
+- Scartata `idb` 8.0.4: più leggera, ma schema e sue versioni da gestire a mano.
+
+**Come funziona.**
+
+- **Copia locale** (`src/data/local/`): categorie, liste, voci delle liste non archiviate, prodotti, modelli,
+  profilo e casa (per aprire l'app anche senza rete). Un database per utente; **"Esci" lo cancella**, coda
+  compresa (con conferma se la coda non è vuota). Dentro ci sono solo dati che l'app vede già: nessuna chiave.
+- **Coda delle modifiche** (`src/data/sync/`): ogni modifica va prima nella coda sul dispositivo, poi al server,
+  in ordine. Si svuota al ritorno della rete, all'apertura dell'app e alla riconnessione del tempo reale, con
+  attese crescenti tra i tentativi. Resta anche chiudendo l'app.
+- **A schermo**: il dato del server con sopra le modifiche ancora in coda (funzione pura, testata).
+- **Invii ripetuti senza doppioni**: gli identificativi li crea l'app (`newId()`); "esiste già" su un
+  inserimento = già arrivato.
+- Su iPhone si chiede la conservazione persistente (`navigator.storage.persist()`).
+- I permessi del database non cambiano: la coda usa gli stessi repository e le stesse RLS.
+
+**Senza rete** si può: aggiungere, modificare ed eliminare voci; spuntare e togliere la spunta; "Togli i presi";
+creare, rinominare e archiviare una lista; usare i suggerimenti. **Solo con la rete** (pulsante disattivato con
+"Serve la connessione"): categorie, prodotti frequenti e modelli (visibili ma non modificabili), eliminare una
+lista, "Nuova lista da modello", salvare o aggiornare un modello, profilo, casa, inviti, password.
+
+**Regole per i conflitti.**
+
+1. Campi diversi della stessa voce si sommano (si invia solo il campo cambiato).
+2. Stesso campo: vale l'ultima modifica che arriva al server.
+3. Eliminazione contro modifica: vince l'eliminazione; la modifica in coda si scarta in silenzio.
+4. "Togli i presi" elimina solo le voci che chi lo usa vedeva spuntate.
+5. Voce aggiunta a una lista eliminata nel frattempo: scartata, con un avviso unico ("La lista "X" era stata
+   eliminata: N voci non salvate").
+6. **Ora della spunta = ora dell'invio** (scelta dell'utente): autore e ora li scrive il database quando la
+   modifica arriva. Non si vedono a schermo; servono solo per l'ordine delle voci spuntate. Nessuna migrazione.
+7. Errori definitivi (permessi, dati non validi) scartano solo quella modifica, con un avviso; errori di rete non
+   scartano nulla.
+
+**Alternative scartate.** Background Sync del service worker: non c'è su iPhone. Ora della spunta scelta dal
+telefono: richiederebbe di aprire `checked_at` alla scrittura dell'app, con controlli sull'ora (migrazione).
