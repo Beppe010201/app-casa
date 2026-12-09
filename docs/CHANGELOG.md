@@ -62,18 +62,25 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 - RLS e permessi colonna per colonna su tutte le nuove tabelle; chiavi esterne composte contro i "travasi" tra
   case; autore e ora della spunta scritti dal database.
-- Script dei permessi esteso: 58 controlli.
+- Script dei permessi esteso: 58 controlli, poi 61 con la migrazione `lists_template_link`.
 
 ### Dipendenze
 
 - `vite` 8.4.1 → 8.4.2 e `oxlint` 1.96.0 → 1.97.0 (correzioni e nuove regole facoltative, nessuna di sicurezza).
 - `@vitejs/plugin-react` 6.3.1: ancora rifiutato da `npm` per il conflitto a monte, non forzato.
 - `npm audit`: 0 vulnerabilità; override di `glob` ancora necessario.
+- Fine 2a (2026-12-09): stessi controlli ripetuti, stesso esito.
+
+### Test
+
+- Test dei componenti anche per lista, voci, elenco delle liste, impostazioni della lista e selettore di emoji:
+  452 test in tutto.
 
 ### Documenti
 
 - Piano della Fase 2 approvato: divisione in 2a e 2b, categorie della casa, modelli di lista con la tabella
   `templates`, negozi e storico prezzi predisposti, versione 2 della lista spesa annotata in `CLAUDE.md`.
+- Checklist di prova: [CHECKLIST-FASE-2A.md](CHECKLIST-FASE-2A.md).
 
 ## Fase 1b – Backup, keep-alive e produzione (completata il 2026-12-08)
 
