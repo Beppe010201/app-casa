@@ -4,6 +4,14 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
 
+### Copia locale (passo 2, ramo `fase-2b`)
+
+- Nuova copia locale sul dispositivo (`src/data/local/`, Dexie): profilo e casa, categorie, liste, voci,
+  prodotti, modelli. Un database per utente; dati riletti con controllo Zod.
+- L'app si apre anche senza rete con profilo e casa salvati, anche se la sessione è scaduta nel frattempo.
+- "Esci" cancella la copia locale; all'avvio si cancellano le copie di altri account.
+- Dexie utilizzabile solo in `src/data/` (regola di oxlint). 21 test nuovi (473 in tutto).
+
 ### Produzione
 
 - La sezione Spesa era già nel sito di produzione (pubblicato da `main`) ma le sue tabelle esistevano solo su

@@ -15,6 +15,9 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
   rivedere (riga più larga o testo delle voci più piccolo). _(Claude, dalle misure di fine Fase 2a)_
 - **2026-12-09 – Accessibilità**: prova completa con sola tastiera e con screen reader (TalkBack, VoiceOver, NVDA),
   non ancora fatta. _(dalla checklist della Fase 2a)_
+- **2026-12-09 – Peso dell'app**: con Dexie lo script unico è di circa 736 KB (210 KB compressi) e Vite avvisa
+  sopra i 500 KB. Si può dividere in parti caricate solo quando servono (es. Impostazioni, Modelli). _(Claude,
+  passo 2 della Fase 2b)_
 
 ## Fatte o scartate
 

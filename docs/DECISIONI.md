@@ -987,3 +987,40 @@ lista, "Nuova lista da modello", salvare o aggiornare un modello, profilo, casa,
 
 **Alternative scartate.** Background Sync del service worker: non c'è su iPhone. Ora della spunta scelta dal
 telefono: richiederebbe di aprire `checked_at` alla scrittura dell'app, con controlli sull'ora (migrazione).
+
+## 2026-12-09 — Fase 2b sul ramo `fase-2b`; avvio senza rete
+
+**Ramo.** Il lavoro della 2b si fa sul ramo `fase-2b` (scelta dell'utente). Ogni push crea un'anteprima di
+Cloudflare collegata a `casa-dev`, con indirizzo fisso `https://fase-2b.app-casa-3bn.pages.dev` (l'indirizzo del
+ramo segue sempre l'ultimo push). Su `main` si unisce tutto solo alla fine della 2b, dopo la prova completa e con
+la conferma dell'utente. È la regola della produzione applicata anche al codice senza migrazioni: un lavoro a
+metà non arriva mai al sito che si usa.
+
+**Copia locale (passo 2).** `src/data/local/localStore.ts`: un database Dexie per utente (`casa-locale-<id>`)
+con profilo e casa, categorie, liste, voci per lista, prodotti, modelli. Regole:
+
+- tutto ciò che si rilegge passa da Zod (`localSchemas.ts`); un dato che non torna conta come "mai salvato", e
+  l'app legge il server;
+- una lettura fresca dal server sostituisce la copia, ma non sovrascrive una riga più recente (stessa regola dello
+  schermo, `mergeSnapshot`);
+- le voci delle liste archiviate o eliminate si cancellano;
+- "Esci" cancella il database di quell'utente; all'avvio con un account si cancellano quelli di altri account
+  (rimasti da un'uscita non completata) e si chiede la conservazione persistente;
+- Dexie si usa solo in `src/data/` (regola di oxlint, come per Supabase).
+
+**Avvio senza rete.** All'apertura l'app mostra subito profilo e casa salvati, poi li rilegge dal server. Senza
+rete resta la copia salvata, senza messaggi d'errore; altri errori si mostrano come prima.
+
+**Sessione scaduta senza rete.** Il "pass" di accesso dura un'ora. Se l'app si apre senza rete dopo quel tempo,
+Supabase non può rinnovarlo e segnala "nessun utente": l'app mostrerebbe la schermata di accesso. Per evitarlo,
+solo in quel caso (rinnovo fallito **per mancanza di rete**) l'app usa l'utente della sessione già salvata nel
+browser, controllato con Zod. Al ritorno della rete Supabase rinnova da sé il "pass"; se il server lo rifiuta
+(es. password cambiata), si torna alla schermata di accesso. Non dà accesso a nulla in più: il server controlla
+ogni richiesta, e senza rete l'app vede solo la propria copia locale. Per leggere la sessione, la chiave di
+memorizzazione di Supabase è scritta nel nostro codice con lo stesso valore predefinito (nessuno deve rientrare).
+
+**Peso dell'app.** Con Dexie lo script passa da 177 a circa 210 KB compressi. Accettato; dividere lo script in
+parti caricate solo quando servono è annotato in `docs/IDEE-RIFINITURA.md`.
+
+**Alternative scartate.** Salvare noi l'utente in un posto in più: un altro dato personale sul dispositivo, quando
+la sessione salvata c'è già. Mostrare la schermata di accesso senza rete: al supermercato la lista non si aprirebbe.

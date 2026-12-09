@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { authRepo } from '@/data/authRepo.ts'
+import { DataError } from '@/data/errors.ts'
 import { householdRepo } from '@/data/householdRepo.ts'
+import { localStore } from '@/data/local/localStore.ts'
 import { profileRepo } from '@/data/profileRepo.ts'
 import type { AuthUser, HouseholdWithMembers, Profile } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
@@ -9,6 +11,10 @@ import { nextScreen } from './nextScreen.ts'
 interface LoadedData {
   profile: Profile
   household: HouseholdWithMembers | null
+}
+
+function isNetworkError(error: unknown) {
+  return error instanceof DataError && error.code === 'network'
 }
 
 function sameUser(a: AuthUser | null | undefined, b: AuthUser | null) {
@@ -41,20 +47,44 @@ export function useAppState() {
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    Promise.all([profileRepo.getMine(), householdRepo.getMine()]).then(
-      ([profile, household]) => {
+    const local = localStore.forUser(userId)
+
+    async function load(id: string) {
+      // First the local copy (opens the app without a connection), then the server
+      const saved = await local.readSession().catch(() => null)
+      if (cancelled) return
+      // Only at start: after a change (reload) the data on screen is newer
+      if (saved) {
+        setData((shown) => (shown?.profile.userId === id ? shown : saved))
+      }
+      try {
+        const [profile, household] = await Promise.all([
+          profileRepo.getMine(),
+          householdRepo.getMine(),
+        ])
         if (cancelled) return
         setData({ profile, household })
         setLoadError(undefined)
-      },
-      (error: unknown) => {
-        if (!cancelled) setLoadError({ userId, message: errorMessage(error) })
-      },
-    )
+        await local.saveSession({ profile, household }).catch(() => undefined)
+      } catch (error) {
+        // Without a connection the saved copy stays on screen, without errors
+        if (cancelled) return
+        if (!saved || !isNetworkError(error)) {
+          setLoadError({ userId: id, message: errorMessage(error) })
+        }
+      }
+    }
+
+    void load(userId)
     return () => {
       cancelled = true
     }
   }, [userId, version])
+
+  // Once per account: delete other accounts' copies, ask to keep this one
+  useEffect(() => {
+    if (userId) void localStore.prepare(userId).catch(() => undefined)
+  }, [userId])
 
   /** Reads profile and house again, after a change. */
   const reload = useCallback(() => {

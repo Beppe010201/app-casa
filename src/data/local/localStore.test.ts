@@ -1,0 +1,255 @@
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  BREAD,
+  DAIRY,
+  item,
+  list,
+  LIST_ID,
+  T,
+} from '@/features/shopping/testing/fixtures.ts'
+import type { ListTemplate, Product } from '../types.ts'
+import { localDbName, localStore } from './localStore.ts'
+
+const ME = '11111111-1111-4111-8111-111111111111'
+const OTHER = '22222222-2222-4222-8222-222222222222'
+const LATER = '2026-12-09T11:00:00.000Z'
+const EARLIER = '2026-12-09T09:00:00.000Z'
+const OTHER_LIST = '55555555-5555-4555-8555-555555555555'
+
+const SESSION = {
+  profile: { userId: ME, displayName: 'Prova Uno', timezone: 'Europe/Rome' },
+  household: {
+    household: { id: '33333333-3333-4333-8333-333333333333', name: 'Casa' },
+    members: [{ userId: ME, role: 'owner' as const, displayName: 'Prova Uno' }],
+  },
+}
+
+function product(id: string, name: string, useCount: number): Product {
+  return {
+    id,
+    name,
+    categoryId: null,
+    defaultQuantity: null,
+    defaultUnit: null,
+    useCount,
+    lastUsedAt: null,
+    updatedAt: T,
+  }
+}
+
+const MILK = product('88888888-8888-4888-8888-888888888888', 'Latte', 1)
+const EGGS = product('99999999-9999-4999-8999-999999999999', 'Uova', 5)
+
+const TEMPLATE: ListTemplate = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  name: 'Settimana',
+  description: null,
+  content: {
+    items: [
+      {
+        name: 'Latte',
+        quantity: 2,
+        unit: 'l',
+        categoryId: null,
+        categoryName: null,
+        note: null,
+      },
+    ],
+  },
+  updatedAt: T,
+}
+
+const snapshot = {
+  categories: [DAIRY, BREAD],
+  lists: [list()],
+  products: [MILK, EGGS],
+}
+
+/** Writes straight into the database, as an older app version could have. */
+async function writeRaw(userId: string, table: string, row: object) {
+  const db = new Dexie(localDbName(userId))
+  await db.open()
+  await db.table(table).put(row)
+  db.close()
+}
+
+afterEach(async () => {
+  for (const userId of [ME, OTHER]) await localStore.remove(userId)
+  vi.unstubAllGlobals()
+})
+
+describe('local copy: session', () => {
+  it('is empty at first, then gives back what was saved', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readSession()).toBeNull()
+
+    await store.saveSession(SESSION)
+    expect(await store.readSession()).toEqual(SESSION)
+  })
+
+  it('never gives back the session of another user', async () => {
+    await localStore.forUser(ME).saveSession({
+      ...SESSION,
+      profile: { ...SESSION.profile, userId: OTHER },
+    })
+    expect(await localStore.forUser(ME).readSession()).toBeNull()
+  })
+
+  it('ignores a session that does not match the expected shape', async () => {
+    await localStore.forUser(ME).saveSession(SESSION)
+    await writeRaw(ME, 'meta', { key: 'session', value: { profile: {} } })
+    expect(await localStore.forUser(ME).readSession()).toBeNull()
+  })
+})
+
+describe('local copy: categories, lists and products', () => {
+  it('is empty before the first save, then sorted like the server', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readShopping()).toBeNull()
+
+    await store.saveShopping(snapshot)
+    expect(await store.readShopping()).toEqual({
+      categories: [BREAD, DAIRY],
+      lists: [list()],
+      products: [EGGS, MILK],
+    })
+  })
+
+  it('a fresh read removes rows deleted meanwhile but keeps newer ones', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveShopping(snapshot)
+    const renamed = { ...DAIRY, name: 'Latte e formaggi', updatedAt: LATER }
+    await store.applyChange({
+      table: 'categories',
+      kind: 'upsert',
+      row: renamed,
+    })
+
+    // The read started before the rename and no longer has the bread
+    await store.saveShopping({ ...snapshot, categories: [DAIRY] })
+    expect((await store.readShopping())?.categories).toEqual([renamed])
+  })
+
+  it('counts as not saved when a row cannot be read', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveShopping(snapshot)
+    await writeRaw(ME, 'lists', { id: OTHER_LIST, name: 42 })
+    expect(await store.readShopping()).toBeNull()
+  })
+})
+
+describe('local copy: items', () => {
+  const milk = item('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Latte')
+  const bread = item('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Pane', {
+    createdAt: LATER,
+  })
+
+  it('are kept per list, in the order they were added', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readItems(LIST_ID)).toBeNull()
+
+    await store.saveItems(LIST_ID, [bread, milk])
+    await store.saveItems(OTHER_LIST, [])
+    expect(await store.readItems(LIST_ID)).toEqual([milk, bread])
+    expect(await store.readItems(OTHER_LIST)).toEqual([])
+  })
+
+  it('a fresh read replaces them, keeping a newer version', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveItems(LIST_ID, [milk, bread])
+    const checked = { ...milk, checked: true, updatedAt: LATER }
+    await store.applyChange({ table: 'items', kind: 'upsert', row: checked })
+
+    await store.saveItems(LIST_ID, [milk])
+    expect(await store.readItems(LIST_ID)).toEqual([checked])
+  })
+
+  it('go away when their list is archived or deleted', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveShopping({
+      ...snapshot,
+      lists: [list(), list({ id: OTHER_LIST, name: 'Ferramenta' })],
+    })
+    await store.saveItems(LIST_ID, [milk])
+    await store.saveItems(OTHER_LIST, [{ ...bread, listId: OTHER_LIST }])
+
+    await store.applyChange({
+      table: 'lists',
+      kind: 'upsert',
+      row: list({ archived: true, updatedAt: LATER }),
+    })
+    expect(await store.readItems(LIST_ID)).toBeNull()
+
+    await store.saveShopping({ ...snapshot, lists: [list()] })
+    expect(await store.readItems(OTHER_LIST)).toBeNull()
+  })
+})
+
+describe('local copy: changes', () => {
+  it('an older version never replaces a newer one; deletions remove', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveShopping(snapshot)
+    const older = { ...MILK, name: 'Latte vecchio', updatedAt: EARLIER }
+    const newer = { ...MILK, useCount: 2, updatedAt: LATER }
+
+    await store.applyChange({ table: 'products', kind: 'upsert', row: older })
+    await store.applyChange({ table: 'products', kind: 'upsert', row: newer })
+    await store.applyChange({ table: 'products', kind: 'upsert', row: older })
+    await store.applyChange({ table: 'products', kind: 'delete', id: EGGS.id })
+    await store.applyChange({ table: 'products', kind: 'delete', id: OTHER })
+
+    expect((await store.readShopping())?.products).toEqual([newer])
+  })
+})
+
+describe('local copy: templates', () => {
+  it('are empty before the first save, then given back by name', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readTemplates()).toBeNull()
+
+    const unreadable = {
+      ...TEMPLATE,
+      id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      name: 'Arredi',
+      content: null,
+    }
+    await store.saveTemplates([TEMPLATE, unreadable])
+    expect(await store.readTemplates()).toEqual([unreadable, TEMPLATE])
+
+    await store.saveTemplates([])
+    expect(await store.readTemplates()).toEqual([])
+  })
+})
+
+describe('local copy: users', () => {
+  it('each user has a separate copy', async () => {
+    await localStore.forUser(ME).saveShopping(snapshot)
+    expect(await localStore.forUser(OTHER).readShopping()).toBeNull()
+    expect(await localStore.forUser(ME).readShopping()).not.toBeNull()
+  })
+
+  it('remove deletes everything of that user', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveSession(SESSION)
+    await store.saveShopping(snapshot)
+
+    await localStore.remove(ME)
+    expect(await Dexie.getDatabaseNames()).not.toContain(localDbName(ME))
+    expect(await localStore.forUser(ME).readSession()).toBeNull()
+  })
+
+  it('prepare deletes the copies of other users and asks to keep this one', async () => {
+    const persist = vi.fn().mockResolvedValue(true)
+    vi.stubGlobal('navigator', { storage: { persist } })
+    await localStore.forUser(OTHER).saveShopping(snapshot)
+    await localStore.forUser(ME).saveShopping(snapshot)
+
+    await localStore.prepare(ME)
+    const names = await Dexie.getDatabaseNames()
+    expect(names).toContain(localDbName(ME))
+    expect(names).not.toContain(localDbName(OTHER))
+    expect(persist).toHaveBeenCalledOnce()
+  })
+})

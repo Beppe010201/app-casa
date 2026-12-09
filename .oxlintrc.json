@@ -28,10 +28,12 @@
               "@supabase/**",
               "**/supabaseClient",
               "**/supabaseClient.*",
+              "dexie",
+              "dexie/**",
               "http://**",
               "https://**"
             ],
-            "message": "Only src/data/ may talk to the backend: use a repository from src/data/ instead."
+            "message": "Only src/data/ may talk to the backend or the local copy (Dexie): use a repository from src/data/ instead."
           }
         ],
         "paths": [

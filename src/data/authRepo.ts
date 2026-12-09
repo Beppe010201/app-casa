@@ -1,7 +1,12 @@
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
 import { DataError, fromAuthError, fromRedeemErrorCode } from './errors.ts'
+import { localStore } from './local/localStore.ts'
 import { authUserSchema, parseRow, redeemErrorBodySchema } from './rows.ts'
-import { readCurrentUser, requireCurrentUser } from './session.ts'
+import {
+  readCurrentUser,
+  readStoredUser,
+  requireCurrentUser,
+} from './session.ts'
 import { getSupabase } from './supabaseClient.ts'
 import type { AuthUser, RedeemInviteInput } from './types.ts'
 
@@ -14,10 +19,13 @@ async function signIn(email: string, password: string): Promise<AuthUser> {
   return parseRow(authUserSchema, data.user)
 }
 
-/** Signs out on this device only. */
+/** Signs out on this device only, and deletes the local copy of the data. */
 async function signOut(): Promise<void> {
+  const user = await readCurrentUser().catch(() => null)
   const { error } = await getSupabase().auth.signOut({ scope: 'local' })
   if (error) throw fromAuthError(error)
+  // If it cannot be deleted now, the next start with an account deletes it
+  if (user) await localStore.remove(user.id).catch(() => undefined)
 }
 
 /**
@@ -26,11 +34,35 @@ async function signOut(): Promise<void> {
  * The callback must not call other repositories synchronously (Supabase rule).
  */
 function onAuthChange(callback: (user: AuthUser | null) => void): () => void {
-  const { data } = getSupabase().auth.onAuthStateChange((_event, session) => {
+  let active = true
+  const supabase = getSupabase()
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
     const parsed = authUserSchema.safeParse(session?.user)
-    callback(parsed.success ? parsed.data : null)
+    if (parsed.success || event !== 'INITIAL_SESSION') {
+      callback(parsed.success ? parsed.data : null)
+      return
+    }
+    // At start without a connection, an expired session cannot be renewed and
+    // Supabase reports "nobody". If that is the reason, keep the saved user:
+    // the app shows the local copy, and Supabase renews the session by itself
+    // when the connection is back. Checked outside the callback (Supabase rule).
+    setTimeout(() => {
+      void offlineUser().then((user) => {
+        if (active) callback(user)
+      })
+    }, 0)
   })
-  return () => data.subscription.unsubscribe()
+  return () => {
+    active = false
+    data.subscription.unsubscribe()
+  }
+}
+
+/** The saved user if the session failed only for lack of connection, else null. */
+async function offlineUser(): Promise<AuthUser | null> {
+  const { error } = await getSupabase().auth.getSession()
+  if (!error || fromAuthError(error).code !== 'network') return null
+  return readStoredUser()
 }
 
 /**
