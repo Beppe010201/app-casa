@@ -100,7 +100,7 @@ export function ListScreen({
       </a>
 
       <div className="flex items-start justify-between gap-2">
-        <h2 className="text-xl font-semibold break-words">
+        <h2 className="min-w-0 text-xl font-semibold wrap-anywhere">
           {list.name}
           {list.archived && (
             <span className="ml-2 text-sm font-normal text-slate-500">
@@ -109,7 +109,11 @@ export function ListScreen({
           )}
         </h2>
         {!settingsOpen && (
-          <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => setSettingsOpen(true)}
+          >
             Gestisci
           </Button>
         )}
@@ -161,7 +165,7 @@ export function ListScreen({
                   {group.category && (
                     <span aria-hidden="true">{group.category.icon}</span>
                   )}
-                  <span className="flex-1">{title}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
                   <span className="text-sm font-normal text-slate-500">
                     {group.checkedCount}/{group.items.length}
                   </span>

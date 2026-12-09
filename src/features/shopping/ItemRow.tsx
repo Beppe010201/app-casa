@@ -32,7 +32,7 @@ export function ItemRow({ item, onToggle, onEdit }: ItemRowProps) {
           className="mt-1 size-5 shrink-0 accent-teal-700"
         />
         <span className={`flex min-w-0 flex-col ${struck}`}>
-          <span className="break-words">
+          <span className="wrap-anywhere">
             {item.name}
             {amount && (
               <span className={item.checked ? '' : 'text-slate-600'}>
@@ -42,7 +42,7 @@ export function ItemRow({ item, onToggle, onEdit }: ItemRowProps) {
           </span>
           {item.note && (
             <span
-              className={`text-sm break-words ${item.checked ? '' : 'text-slate-500'}`}
+              className={`text-sm wrap-anywhere ${item.checked ? '' : 'text-slate-500'}`}
             >
               {item.note}
             </span>

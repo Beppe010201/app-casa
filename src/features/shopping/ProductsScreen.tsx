@@ -121,7 +121,7 @@ export function ProductsScreen({
                         {category?.icon ?? ''}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="break-words">
+                        <span className="wrap-anywhere">
                           {product.name}
                           {amount && (
                             <span className="text-slate-600">{` · ${amount}`}</span>

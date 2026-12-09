@@ -123,7 +123,7 @@ export function CategoriesScreen({
                 <span aria-hidden="true" className="ml-1 text-xl">
                   {category.icon}
                 </span>
-                <span className="ml-2 min-w-0 flex-1 break-words">
+                <span className="ml-2 min-w-0 flex-1 wrap-anywhere">
                   {category.name}
                 </span>
                 <button

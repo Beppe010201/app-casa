@@ -81,7 +81,7 @@ export function NavMenu({
   return (
     <nav aria-label="Menu principale" className="flex h-full flex-col">
       <div className="flex min-h-14 items-center justify-between gap-2 border-b border-slate-200 px-4">
-        <span className="font-semibold break-words">{householdName}</span>
+        <span className="font-semibold wrap-anywhere">{householdName}</span>
         {onClose && (
           <button
             type="button"

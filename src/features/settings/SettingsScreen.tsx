@@ -71,7 +71,7 @@ export function SettingsScreen({ isOwner }: { isOwner: boolean }) {
             className="flex min-h-11 items-center gap-3 rounded-lg bg-white px-3 py-3 ring-1 ring-slate-200 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
           >
             <span className="text-teal-800">{entry.icon}</span>
-            <span className="flex flex-1 flex-col">
+            <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-medium">{entry.label}</span>
               <span className="text-sm text-slate-600">
                 {entry.description}

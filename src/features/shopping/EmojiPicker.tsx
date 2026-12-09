@@ -123,7 +123,7 @@ export function EmojiPicker({ value, onChange, error }: EmojiPickerProps) {
       )}
 
       <div className="flex items-start gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <TextField
             label="Oppure scrivi o incolla un'emoji"
             hint="Su Windows: tasto Windows + punto"
@@ -134,7 +134,11 @@ export function EmojiPicker({ value, onChange, error }: EmojiPickerProps) {
             autoComplete="off"
           />
         </div>
-        <Button variant="secondary" className="mt-6" onClick={applyTyped}>
+        <Button
+          variant="secondary"
+          className="mt-6 shrink-0"
+          onClick={applyTyped}
+        >
           Usa
         </Button>
       </div>

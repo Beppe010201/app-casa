@@ -52,6 +52,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   regola di oxlint vieta l'uso diretto di `randomUUID`.
 - Rete di sicurezza per gli errori imprevisti: messaggio in italiano con "Ricarica" al posto della pagina bianca,
   senza dettagli tecnici a schermo; se si blocca una pagina il menu resta usabile.
+- Telefono (schermi stretti, ~400 px): il pulsante "Aggiungi" usciva dal riquadro e la pagina scorreva in
+  orizzontale. In una riga campo + pulsante il campo ora si restringe (`min-w-0`) e il pulsante non si
+  schiaccia; stessa correzione per l'emoji incollata, le impostazioni e i titoli. Le parole lunghissime vanno a
+  capo (`wrap-anywhere`) invece di allargare la pagina. Verificato a 360 e 320 px su tutte le pagine.
 - Sezione **Spesa**: elenco delle liste (crea, liste archiviate a parte); lista con voci raggruppate per
   categoria (emoji e colore), spunta con un tocco (testo barrato, la voce va in fondo alla sua categoria),
   modifica di nome, quantità, unità, categoria e nota, eliminazione della voce, "Togli i presi" con conferma

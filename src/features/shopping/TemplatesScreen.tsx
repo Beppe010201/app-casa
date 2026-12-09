@@ -136,9 +136,9 @@ function TemplateCard({
       className="flex flex-col gap-3 rounded-lg bg-white p-3 ring-1 ring-slate-200"
     >
       <div className="flex flex-col">
-        <h4 className="font-medium break-words">{template.name}</h4>
+        <h4 className="font-medium wrap-anywhere">{template.name}</h4>
         {template.description && (
-          <p className="text-sm break-words text-slate-600">
+          <p className="text-sm wrap-anywhere text-slate-600">
             {template.description}
           </p>
         )}
@@ -176,7 +176,7 @@ function TemplateCard({
                   {category?.icon ?? ''}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="break-words">
+                  <span className="wrap-anywhere">
                     {item.name}
                     {amount && (
                       <span className="text-slate-600">{` · ${amount}`}</span>
@@ -186,7 +186,7 @@ function TemplateCard({
                     )}
                   </span>
                   {item.note && (
-                    <span className="break-words text-slate-500">
+                    <span className="wrap-anywhere text-slate-500">
                       {item.note}
                     </span>
                   )}

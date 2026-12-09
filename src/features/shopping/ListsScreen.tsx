@@ -39,7 +39,7 @@ function ListLinks({ lists }: { lists: ShoppingList[] }) {
             href={hashOf({ name: 'list', listId: list.id })}
             className="flex min-h-11 items-center justify-between rounded-lg bg-slate-50 px-3 py-2 font-medium ring-1 ring-slate-200 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
           >
-            <span className="break-words">{list.name}</span>
+            <span className="min-w-0 wrap-anywhere">{list.name}</span>
             <span aria-hidden="true" className="text-slate-400">
               ›
             </span>

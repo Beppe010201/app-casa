@@ -55,7 +55,7 @@ export function TextField({
       className={
         trailing
           ? 'min-w-0 flex-1 rounded-l-lg bg-transparent px-3 py-2 text-base outline-none'
-          : `rounded-lg border px-3 py-2 text-base outline-none focus:ring-2 focus:ring-teal-600 ${border}`
+          : `w-full min-w-0 rounded-lg border px-3 py-2 text-base outline-none focus:ring-2 focus:ring-teal-600 ${border}`
       }
       {...inputProps}
     />
