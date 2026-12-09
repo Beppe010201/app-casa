@@ -117,7 +117,10 @@ export function ListScreen({
 
       {settingsOpen && (
         <ListSettings
+          householdId={householdId}
           list={list}
+          items={items ?? []}
+          categories={categories}
           apply={apply}
           onClose={() => setSettingsOpen(false)}
         />

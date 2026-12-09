@@ -854,3 +854,29 @@ disegno della pagina smonta tutta l'app.
 - Libreria per gli UUID: non serve per 20 righe.
 - Aprire `casa-dev` agli indirizzi della rete di casa (Edge Function): allargherebbe i permessi per una comodità
   di prova.
+
+## 2026-12-09 — Modelli di lista: come si usano
+
+**Decisione.**
+
+- **"Salva come modello"** e **"Aggiorna il modello"** stanno in "Gestisci" della lista. Copiano tutte le voci,
+  senza spunta; un prodotto scritto due volte (anche con maiuscole o spazi diversi) si salva una volta sola.
+- **"Aggiorna il modello"** (richiesta dell'utente) compare solo per una lista creata da un modello che esiste
+  ancora. Sovrascrive le voci del modello dopo una conferma dentro la pagina, che nomina il modello. Le altre
+  liste create da quel modello non cambiano.
+- **Impostazioni → Modelli**: una pagina unica, divisa per tipo (per ora solo "Liste"). Le voci di un modello lì
+  si **leggono soltanto**: si cambiano da una lista, con "Aggiorna il modello". Nome e descrizione si modificano.
+  Un modello illeggibile (versione più recente o contenuto rovinato) si può solo eliminare.
+- **Nomi doppi rifiutati dall'app** (senza distinguere maiuscole, minuscole e spazi), come per categorie e
+  prodotti. Il database non ha un vincolo: due modelli uguali non creano danni, solo confusione.
+- **Niente tempo reale per i modelli**: cambiano raramente, e l'app li rilegge ogni volta che si apre una
+  schermata che li usa. Così non serve una migrazione.
+- **"Nuova lista da modello"**: prima la lista, poi tutte le voci in una sola richiesta. Se le voci non si
+  salvano (es. rete), l'app elimina la lista appena creata, per non lasciarne una vuota "a metà".
+
+**Alternative scartate.**
+
+- Funzione nel database che crea lista e voci insieme (tutto o niente): più sicura, ma richiede una migrazione e
+  una funzione in più da proteggere; l'eliminazione "di ritorno" basta per due persone. Da rivedere in Fase 2b
+  con la coda offline.
+- Voci del modello modificabili una per una nella pagina Modelli: un secondo editor di liste da mantenere.

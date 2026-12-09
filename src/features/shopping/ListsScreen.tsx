@@ -5,14 +5,17 @@ import { TextField } from '@/components/TextField.tsx'
 import { hashOf } from '@/app/routes.ts'
 import { navigate } from '@/app/useRoute.ts'
 import { listsRepo } from '@/data/listsRepo.ts'
-import type { ShoppingList } from '@/data/types.ts'
+import type { ShoppingCategory, ShoppingList } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
+import { NewListFromTemplate } from './NewListFromTemplate.tsx'
 
 interface ListsScreenProps {
   householdId: string
   lists: ShoppingList[]
+  /** For the items of a list made from a template. */
+  categories: ShoppingCategory[]
   apply: (change: ShoppingChange) => void
 }
 
@@ -48,7 +51,12 @@ function ListLinks({ lists }: { lists: ShoppingList[] }) {
 }
 
 /** All the lists of the house; creates new ones. */
-export function ListsScreen({ householdId, lists, apply }: ListsScreenProps) {
+export function ListsScreen({
+  householdId,
+  lists,
+  categories,
+  apply,
+}: ListsScreenProps) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
   const [failure, setFailure] = useState<string>()
@@ -106,6 +114,12 @@ export function ListsScreen({ householdId, lists, apply }: ListsScreenProps) {
           Crea lista
         </Button>
       </form>
+
+      <NewListFromTemplate
+        householdId={householdId}
+        categories={categories}
+        apply={apply}
+      />
 
       {archived.length > 0 && (
         <div className="flex flex-col gap-2">

@@ -11,6 +11,7 @@ export type Route =
   | { name: 'invite' }
   | { name: 'categories' }
   | { name: 'products' }
+  | { name: 'templates' }
 
 /** The screen shown when the address is empty or unknown. */
 export const HOME_ROUTE: Route = { name: 'lists' }
@@ -23,6 +24,7 @@ const SETTINGS_PAGES: Record<string, Route> = {
   invita: { name: 'invite' },
   categorie: { name: 'categories' },
   prodotti: { name: 'products' },
+  modelli: { name: 'templates' },
 }
 
 /** "#/spesa/<id>" → the route; anything unknown → HOME_ROUTE. */
@@ -68,6 +70,8 @@ export function hashOf(route: Route): string {
       return '#/impostazioni/categorie'
     case 'products':
       return '#/impostazioni/prodotti'
+    case 'templates':
+      return '#/impostazioni/modelli'
   }
 }
 
@@ -85,6 +89,7 @@ export function sectionOf(route: Route): Section {
     case 'invite':
     case 'categories':
     case 'products':
+    case 'templates':
       return 'settings'
   }
 }
@@ -107,5 +112,7 @@ export function titleOf(route: Route): string {
       return 'Categorie'
     case 'products':
       return 'Prodotti frequenti'
+    case 'templates':
+      return 'Modelli'
   }
 }

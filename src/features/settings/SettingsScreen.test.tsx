@@ -9,13 +9,14 @@ const links = () =>
   screen.getAllByRole('link').map((link) => link.getAttribute('href'))
 
 describe('SettingsScreen', () => {
-  it('an owner sees Profilo, Casa and Invita', () => {
+  it('an owner sees every page, Invita last', () => {
     render(<SettingsScreen isOwner />)
     expect(links()).toEqual([
       '#/impostazioni/profilo',
       '#/impostazioni/casa',
       '#/impostazioni/categorie',
       '#/impostazioni/prodotti',
+      '#/impostazioni/modelli',
       '#/impostazioni/invita',
     ])
   })
@@ -27,6 +28,7 @@ describe('SettingsScreen', () => {
       '#/impostazioni/casa',
       '#/impostazioni/categorie',
       '#/impostazioni/prodotti',
+      '#/impostazioni/modelli',
     ])
   })
 })

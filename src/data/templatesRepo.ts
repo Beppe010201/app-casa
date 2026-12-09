@@ -77,10 +77,33 @@ async function update(
   return parseRow(templateRowSchema, data)
 }
 
+/** "Aggiorna modello da questa lista": the old content is replaced. */
+async function replaceContent(
+  id: string,
+  content: ListTemplatePayload,
+): Promise<ListTemplate> {
+  const payload = checkedContent(content)
+  const { data, error } = await getSupabase()
+    .from('templates')
+    .update({ payload, schema_version: LIST_TEMPLATE_SCHEMA_VERSION })
+    .eq('id', id)
+    .select(TEMPLATE_COLUMNS)
+    .maybeSingle()
+  if (error) throw fromDatabaseError(error)
+  if (data === null) throw new DataError('not_found')
+  return parseRow(templateRowSchema, data)
+}
+
 /** Lists made from it stay (they only lose the link). */
 async function remove(id: string): Promise<void> {
   const { error } = await getSupabase().from('templates').delete().eq('id', id)
   if (error) throw fromDatabaseError(error)
 }
 
-export const templatesRepo = { listAll, create, update, remove }
+export const templatesRepo = {
+  listAll,
+  create,
+  update,
+  replaceContent,
+  remove,
+}

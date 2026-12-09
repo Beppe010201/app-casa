@@ -128,3 +128,34 @@ export function productFormSchema(otherNames: readonly string[]) {
 }
 
 export type ProductFormInput = z.input<ReturnType<typeof productFormSchema>>
+
+export const TEMPLATE_NAME_MAX_LENGTH = 60
+export const TEMPLATE_DESCRIPTION_MAX_LENGTH = 200
+
+/**
+ * New or renamed template. `otherNames` are the other templates: two with the
+ * same name (any case, any spaces) would be confused in the lists, so the app
+ * refuses them (the database does not need to).
+ */
+export function templateFormSchema(otherNames: readonly string[]) {
+  const taken = new Set(otherNames.map(productKey))
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: 'Inserisci il nome del modello' })
+      .max(TEMPLATE_NAME_MAX_LENGTH, {
+        error: `Il nome può avere al massimo ${TEMPLATE_NAME_MAX_LENGTH} caratteri`,
+      })
+      .refine((name) => !taken.has(productKey(name)), {
+        error: 'Esiste già un modello con questo nome',
+      }),
+    description: z
+      .string()
+      .trim()
+      .max(TEMPLATE_DESCRIPTION_MAX_LENGTH, {
+        error: `La descrizione può avere al massimo ${TEMPLATE_DESCRIPTION_MAX_LENGTH} caratteri`,
+      })
+      .transform(emptyToNull),
+  })
+}

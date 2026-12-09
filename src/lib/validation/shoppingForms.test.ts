@@ -6,7 +6,38 @@ import {
   itemNameSchema,
   listNameSchema,
   productFormSchema,
+  templateFormSchema,
 } from './shoppingForms.ts'
+
+describe('templateFormSchema', () => {
+  const schema = templateFormSchema(['Spesa settimanale'])
+
+  it('reads name and description; empty description → null', () => {
+    expect(schema.parse({ name: '  Grigliata ', description: '  ' })).toEqual({
+      name: 'Grigliata',
+      description: null,
+    })
+    expect(schema.parse({ name: 'Grigliata', description: ' Per 6 ' })).toEqual(
+      { name: 'Grigliata', description: 'Per 6' },
+    )
+  })
+
+  it('refuses an empty, too long or already used name', () => {
+    const message = (name: string) =>
+      schema.safeParse({ name, description: '' }).error?.issues[0]?.message
+    expect(message(' ')).toBe('Inserisci il nome del modello')
+    expect(message('x'.repeat(61))).toMatch(/al massimo 60/)
+    expect(message('spesa  SETTIMANALE')).toBe(
+      'Esiste già un modello con questo nome',
+    )
+  })
+
+  it('refuses a description over 200 characters', () => {
+    expect(
+      schema.safeParse({ name: 'X', description: 'x'.repeat(201) }).success,
+    ).toBe(false)
+  })
+})
 
 const CAT = '66666666-6666-4666-8666-666666666666'
 

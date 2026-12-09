@@ -36,6 +36,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   prende categoria, quantità e unità abituali, se il prodotto è già nel catalogo.
 - **Impostazioni → Prodotti frequenti**: il catalogo dei suggerimenti, con ricerca. Ogni prodotto si può
   correggere (nome, quantità e unità abituali, categoria) o "dimenticare"; le liste non cambiano.
+- **Modelli di lista.** In "Gestisci" di una lista: **Salva come modello** (tutte le voci, senza spunte) e, per
+  una lista nata da un modello che esiste ancora, **Aggiorna il modello** (con conferma). Nella pagina Spesa:
+  **Nuova lista da modello**. In **Impostazioni → Modelli**: elenco per tipo (per ora "Liste"), voci in sola
+  lettura, rinomina e descrizione, nuova lista, eliminazione con conferma (le liste create restano).
 
 ### Corretto
 

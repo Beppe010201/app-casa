@@ -4,6 +4,7 @@ import {
   MailIcon,
   StarIcon,
   TagIcon,
+  TemplateIcon,
   UserIcon,
 } from '@/components/icons.tsx'
 import { hashOf, type Route } from '@/app/routes.ts'
@@ -15,7 +16,6 @@ interface SettingsEntry {
   route: Route
 }
 
-// Step 8 adds Modelli here
 function entries(isOwner: boolean): SettingsEntry[] {
   const list: SettingsEntry[] = [
     {
@@ -41,6 +41,12 @@ function entries(isOwner: boolean): SettingsEntry[] {
       description: 'Da qui arrivano i suggerimenti: correggi o dimentica',
       icon: <StarIcon />,
       route: { name: 'products' },
+    },
+    {
+      label: 'Modelli',
+      description: 'Liste pronte da riusare',
+      icon: <TemplateIcon />,
+      route: { name: 'templates' },
     },
   ]
   if (isOwner) {

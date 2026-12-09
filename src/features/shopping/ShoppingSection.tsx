@@ -5,6 +5,7 @@ import { ShoppingLoading, ShoppingStatus } from './ShoppingStatus.tsx'
 import { ListScreen } from './ListScreen.tsx'
 import { ListsScreen } from './ListsScreen.tsx'
 import { ProductsScreen } from './ProductsScreen.tsx'
+import { TemplatesScreen } from './TemplatesScreen.tsx'
 import { useShopping } from './useShopping.ts'
 
 interface ShoppingSectionProps {
@@ -34,6 +35,7 @@ export function ShoppingSection({ householdId, listId }: ShoppingSectionProps) {
         <ListsScreen
           householdId={householdId}
           lists={state.lists}
+          categories={state.categories}
           apply={apply}
         />
       </div>
@@ -107,6 +109,25 @@ export function ProductsSection({ householdId }: { householdId: string }) {
       ) : (
         <ProductsScreen
           products={state.products}
+          categories={state.categories}
+          apply={apply}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Settings → Modelli: the categories are needed to make a list from one. */
+export function TemplatesSection({ householdId }: { householdId: string }) {
+  const { state, apply, reload } = useShopping(householdId, null)
+  return (
+    <div className="flex flex-col gap-4">
+      <ShoppingStatus state={state} reload={reload} />
+      {state.categories === null ? (
+        <ShoppingLoading state={state} />
+      ) : (
+        <TemplatesScreen
+          householdId={householdId}
           categories={state.categories}
           apply={apply}
         />

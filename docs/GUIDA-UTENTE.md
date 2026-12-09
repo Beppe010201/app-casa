@@ -28,6 +28,18 @@ Accanto a ogni campo password c'è un **occhio**: premilo per vedere quello che 
 per nasconderlo. Quando premi "Entra" (o il pulsante del modulo) la password torna nascosta da sola.
 Se c'è qualcuno vicino, controlla che sia nascosta prima di scriverla.
 
+## Modelli di lista
+
+Un modello è una lista "da ricopiare" (es. la spesa del sabato, la grigliata).
+
+- **Creare un modello**: apri una lista → **Gestisci** → **Salva come modello**. Il modello ricorda tutte le
+  voci, senza le spunte.
+- **Usarlo**: nella pagina Spesa → **Nuova lista da modello**, scegli il modello e il nome della lista.
+- **Cambiare le voci di un modello**: crea una lista dal modello, sistemala, poi **Gestisci** → **Aggiorna il
+  modello**. Le liste già create non cambiano.
+- **Impostazioni → Modelli**: vedi le voci, cambi nome e descrizione, elimini un modello (le liste create da
+  quel modello restano).
+
 ## Password dimenticata (procedura per chi gestisce l'app)
 
 L'app non può mandare email di recupero: il servizio email gratuito di Supabase consegna solo agli indirizzi

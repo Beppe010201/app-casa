@@ -5,18 +5,32 @@ import { TextField } from '@/components/TextField.tsx'
 import { navigate } from '@/app/useRoute.ts'
 import { listsRepo } from '@/data/listsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
-import type { ShoppingList } from '@/data/types.ts'
+import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
+import { ListTemplateActions } from './ListTemplateActions.tsx'
 
 interface ListSettingsProps {
+  householdId: string
   list: ShoppingList
+  items: readonly ListItem[]
+  categories: readonly ShoppingCategory[]
   apply: (change: ShoppingChange) => void
   onClose: () => void
 }
 
-/** Rename, archive or delete a list. Deleting asks first, inside the page. */
-export function ListSettings({ list, apply, onClose }: ListSettingsProps) {
+/**
+ * Rename, archive or delete a list; save it as a template. Deleting asks
+ * first, inside the page.
+ */
+export function ListSettings({
+  householdId,
+  list,
+  items,
+  categories,
+  apply,
+  onClose,
+}: ListSettingsProps) {
   const [name, setName] = useState(list.name)
   const [error, setError] = useState<string>()
   const [failure, setFailure] = useState<string>()
@@ -138,6 +152,13 @@ export function ListSettings({ list, apply, onClose }: ListSettingsProps) {
       )}
 
       {failure && <Notice kind="error">{failure}</Notice>}
+
+      <ListTemplateActions
+        householdId={householdId}
+        list={list}
+        items={items}
+        categories={categories}
+      />
     </div>
   )
 }

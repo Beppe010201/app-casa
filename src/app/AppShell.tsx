@@ -17,6 +17,7 @@ import {
   CategoriesSection,
   ProductsSection,
   ShoppingSection,
+  TemplatesSection,
 } from '@/features/shopping/ShoppingSection.tsx'
 import { MobileMenu } from './MobileMenu.tsx'
 import { NavMenu } from './NavMenu.tsx'
@@ -139,6 +140,12 @@ export function AppShell({
                 <>
                   <BackToSettings />
                   <ProductsSection householdId={household.household.id} />
+                </>
+              )}
+              {route.name === 'templates' && (
+                <>
+                  <BackToSettings />
+                  <TemplatesSection householdId={household.household.id} />
                 </>
               )}
               {route.name === 'invite' && (

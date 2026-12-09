@@ -355,6 +355,43 @@ describe('templatesRepo', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('replaces the content with version 1', async () => {
+    const content = {
+      items: [
+        {
+          name: 'Latte',
+          quantity: 2,
+          unit: 'l',
+          categoryId: null,
+          categoryName: null,
+          note: null,
+        },
+      ],
+    }
+    answer = () =>
+      ok({
+        id: NEW_ID,
+        name: 'Settimana',
+        description: null,
+        payload: content,
+        schema_version: 1,
+        updated_at: T,
+      })
+    const template = await templatesRepo.replaceContent(NEW_ID, content)
+    expect(template.content).toEqual(content)
+    expect(stepArgs(calls[0]!, 'update')).toEqual([
+      { payload: content, schema_version: 1 },
+    ])
+    expect(hasFilter(calls[0]!, 'eq', 'id')).toBe(true)
+  })
+
+  it('replacing a template deleted meanwhile → not_found', async () => {
+    answer = () => ok(null)
+    expect(
+      await codeOf(templatesRepo.replaceContent(NEW_ID, { items: [] })),
+    ).toBe('not_found')
+  })
+
   it('reads only list templates', async () => {
     answer = () => ok([])
     await templatesRepo.listAll(HOUSE)
