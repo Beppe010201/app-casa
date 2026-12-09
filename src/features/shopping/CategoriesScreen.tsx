@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
+import { IconButton } from '@/components/IconButton.tsx'
+import { PencilIcon } from '@/components/icons.tsx'
 import { categoriesRepo } from '@/data/categoriesRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ShoppingCategory } from '@/data/types.ts'
@@ -20,7 +22,7 @@ interface CategoriesScreenProps {
 type Direction = 'up' | 'down'
 
 const moveButton =
-  'flex size-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent'
+  'flex h-11 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent'
 
 /** Categories of the house: valid for every list, in the order of the shop. */
 export function CategoriesScreen({
@@ -115,47 +117,51 @@ export function CategoriesScreen({
                 onDone={setAnnouncement}
               />
             ) : (
-              <div className="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-slate-50">
-                <span
-                  aria-hidden="true"
-                  className={`size-3 shrink-0 rounded-full ${categoryBackground(category.color)}`}
-                />
-                <span aria-hidden="true" className="ml-1 text-xl">
-                  {category.icon}
+              <div className="flex flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 hover:bg-slate-50">
+                {/* The name comes first (sizes in rem grow with the text
+                    size): the controls go below when there is no room, and
+                    with very large text the name goes below its emoji */}
+                <span className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center gap-x-2 py-1">
+                  <span
+                    aria-hidden="true"
+                    className={`size-3 shrink-0 rounded-full ${categoryBackground(category.color)}`}
+                  />
+                  <span aria-hidden="true" className="text-xl">
+                    {category.icon}
+                  </span>
+                  <span className="min-w-0 flex-[1_1_6rem] wrap-break-word">
+                    {category.name}
+                  </span>
                 </span>
-                <span className="ml-2 min-w-0 flex-1 wrap-anywhere">
-                  {category.name}
+                <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end">
+                  <button
+                    type="button"
+                    data-move="up"
+                    data-id={category.id}
+                    disabled={index === 0}
+                    onClick={() => void move(index, 'up')}
+                    aria-label={`Sposta su: ${category.name}`}
+                    className={moveButton}
+                  >
+                    <span aria-hidden="true">↑</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-move="down"
+                    data-id={category.id}
+                    disabled={index === ordered.length - 1}
+                    onClick={() => void move(index, 'down')}
+                    aria-label={`Sposta giù: ${category.name}`}
+                    className={moveButton}
+                  >
+                    <span aria-hidden="true">↓</span>
+                  </button>
+                  <IconButton
+                    label={`Modifica ${category.name}`}
+                    icon={<PencilIcon />}
+                    onClick={() => setEditing(category.id)}
+                  />
                 </span>
-                <button
-                  type="button"
-                  data-move="up"
-                  data-id={category.id}
-                  disabled={index === 0}
-                  onClick={() => void move(index, 'up')}
-                  aria-label={`Sposta su: ${category.name}`}
-                  className={moveButton}
-                >
-                  <span aria-hidden="true">↑</span>
-                </button>
-                <button
-                  type="button"
-                  data-move="down"
-                  data-id={category.id}
-                  disabled={index === ordered.length - 1}
-                  onClick={() => void move(index, 'down')}
-                  aria-label={`Sposta giù: ${category.name}`}
-                  className={moveButton}
-                >
-                  <span aria-hidden="true">↓</span>
-                </button>
-                <Button
-                  variant="secondary"
-                  className="ml-1 px-3"
-                  aria-label={`Modifica ${category.name}`}
-                  onClick={() => setEditing(category.id)}
-                >
-                  Modifica
-                </Button>
               </div>
             )}
           </li>

@@ -99,8 +99,8 @@ export function ListScreen({
         ‹ Tutte le liste
       </a>
 
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="min-w-0 text-xl font-semibold wrap-anywhere">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="min-w-0 flex-[1_1_10rem] text-xl font-semibold wrap-break-word">
           {list.name}
           {list.archived && (
             <span className="ml-2 text-sm font-normal text-slate-500">
@@ -157,7 +157,7 @@ export function ListScreen({
                 aria-label={title}
                 className="flex flex-col gap-1"
               >
-                <h3 className="flex items-center gap-2 border-b border-slate-200 pb-1 font-medium">
+                <h3 className="flex flex-wrap items-center gap-x-2 border-b border-slate-200 pb-1 font-medium">
                   <span
                     aria-hidden="true"
                     className={`size-3 shrink-0 rounded-full ${categoryBackground(group.category?.color ?? null)}`}
@@ -165,8 +165,10 @@ export function ListScreen({
                   {group.category && (
                     <span aria-hidden="true">{group.category.icon}</span>
                   )}
-                  <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
-                  <span className="text-sm font-normal text-slate-500">
+                  <span className="min-w-0 flex-[1_1_6rem] wrap-break-word">
+                    {title}
+                  </span>
+                  <span className="ml-auto text-sm font-normal text-slate-500">
                     {group.checkedCount}/{group.items.length}
                   </span>
                 </h3>

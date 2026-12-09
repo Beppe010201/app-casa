@@ -56,6 +56,13 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   orizzontale. In una riga campo + pulsante il campo ora si restringe (`min-w-0`) e il pulsante non si
   schiaccia; stessa correzione per l'emoji incollata, le impostazioni e i titoli. Le parole lunghissime vanno a
   capo (`wrap-anywhere`) invece di allargare la pagina. Verificato a 360 e 320 px su tutte le pagine.
+- Effetto collaterale della correzione precedente: in Impostazioni → Categorie, con il testo di sistema
+  ingrandito, i nomi si spezzavano lettera per lettera ("Fru/tta"). Ora il nome ha la precedenza: ha sempre uno
+  spazio minimo, e se nella riga non ci sta tutto, i comandi scendono sotto il nome; con testo molto grande il
+  nome scende sotto la sua emoji. "Modifica" diventa una matita con etichetta accessibile (categorie, prodotti),
+  le frecce ↑ ↓ sono più strette. Una parola si spezza solo se è più lunga della riga (`wrap-break-word`).
+  Stessa regola per voci della lista, titoli delle categorie, riga "Aggiungi", titolo della lista. Verificato
+  a 360 px con testo al 100%, 150% e 200% e a 320 px: nessuno scorrimento orizzontale.
 - Sezione **Spesa**: elenco delle liste (crea, liste archiviate a parte); lista con voci raggruppate per
   categoria (emoji e colore), spunta con un tocco (testo barrato, la voce va in fondo alla sua categoria),
   modifica di nome, quantità, unità, categoria e nota, eliminazione della voce, "Togli i presi" con conferma

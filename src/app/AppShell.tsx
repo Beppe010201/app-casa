@@ -86,7 +86,7 @@ export function AppShell({
           </span>
         </header>
 
-        <main className="mx-auto w-full max-w-2xl p-4 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-2xl px-3 py-4 sm:p-4 lg:px-8 lg:py-8">
           <h1
             ref={heading}
             tabIndex={-1}
@@ -95,7 +95,7 @@ export function AppShell({
             {title}
           </h1>
 
-          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 lg:p-6">
+          <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4 lg:p-6">
             {/* An error in a page leaves the menu usable; another page tries again */}
             <ErrorBoundary resetKey={address}>
               {(route.name === 'lists' || route.name === 'list') && (

@@ -900,3 +900,21 @@ Il modello e il collegamento sono due richieste: se la seconda fallisce, il mode
 
 **Alternativa scartata.** Una funzione nel database che salva il modello e collega la lista insieme: più codice
 da proteggere per un caso raro e senza danni (si ricollega con un tocco).
+
+## 2026-12-09 — Righe "nome + comandi" su schermi stretti e testo grande
+
+**Problema.** Sul telefono, con il testo di sistema ingrandito, i comandi di una riga (frecce, "Modifica")
+lasciavano al nome una colonna strettissima e il nome si spezzava lettera per lettera.
+
+**Decisione** (regola per tutte le righe con un nome e dei comandi):
+
+- nome e comandi stanno in due gruppi che vanno a capo (`flex-wrap`); il gruppo del nome ha una larghezza minima
+  in `rem` (es. `flex-[1_1_9.5rem]`), che cresce con il testo di sistema: se non c'è posto, i comandi scendono
+  sotto il nome invece di schiacciarlo;
+- il testo del nome ha almeno 6rem: con testo molto grande scende sotto la sua emoji;
+- le parole si spezzano solo se più lunghe della riga (`wrap-break-word`, mai `break-all`);
+- comandi compatti dove una parola non serve: matita con etichetta accessibile e suggerimento al passaggio del
+  mouse (`IconButton`, area di tocco 44 × 44 px). "Dimentica" resta una parola: un'icona sarebbe ambigua.
+
+**Verifica.** Nel browser, con l'app in un riquadro di 360 px (testo al 100%, 150%, 200%) e di 320 px: nessuno
+scorrimento orizzontale e nessuna parola spezzata se non più lunga della riga.

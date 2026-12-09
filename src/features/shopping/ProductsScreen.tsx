@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
+import { IconButton } from '@/components/IconButton.tsx'
+import { PencilIcon } from '@/components/icons.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { productsRepo } from '@/data/productsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
@@ -116,39 +118,44 @@ export function ProductsScreen({
                       onDone={setAnnouncement}
                     />
                   ) : (
-                    <div className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-slate-50">
-                      <span aria-hidden="true" className="w-6 text-center">
-                        {category?.icon ?? ''}
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="wrap-anywhere">
-                          {product.name}
-                          {amount && (
-                            <span className="text-slate-600">{` · ${amount}`}</span>
-                          )}
+                    <div className="flex flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 hover:bg-slate-50">
+                      {/* Name first; controls below when there is no room */}
+                      <span className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center gap-x-2 py-1">
+                        <span
+                          aria-hidden="true"
+                          className="w-6 shrink-0 text-center"
+                        >
+                          {category?.icon ?? ''}
                         </span>
-                        <span className="text-xs text-slate-500">
-                          {category ? `${category.name} · ` : ''}
-                          {uses(product.useCount)}
+                        <span className="flex min-w-0 flex-[1_1_6rem] flex-col">
+                          <span className="wrap-break-word">
+                            {product.name}
+                            {amount && (
+                              <span className="text-slate-600">{` · ${amount}`}</span>
+                            )}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {category ? `${category.name} · ` : ''}
+                            {uses(product.useCount)}
+                          </span>
                         </span>
                       </span>
-                      <Button
-                        variant="secondary"
-                        className="px-3"
-                        aria-label={`Modifica ${product.name}`}
-                        onClick={() => setEditingId(product.id)}
-                      >
-                        Modifica
-                      </Button>
-                      <Button
-                        variant="danger"
-                        className="px-3"
-                        aria-label={`Dimentica ${product.name}`}
-                        busy={forgetting === product.id}
-                        onClick={() => void forget(product)}
-                      >
-                        Dimentica
-                      </Button>
+                      <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                        <IconButton
+                          label={`Modifica ${product.name}`}
+                          icon={<PencilIcon />}
+                          onClick={() => setEditingId(product.id)}
+                        />
+                        <Button
+                          variant="danger"
+                          className="px-3"
+                          aria-label={`Dimentica ${product.name}`}
+                          busy={forgetting === product.id}
+                          onClick={() => void forget(product)}
+                        >
+                          Dimentica
+                        </Button>
+                      </span>
                     </div>
                   )}
                 </li>

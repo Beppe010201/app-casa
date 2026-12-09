@@ -136,9 +136,9 @@ function TemplateCard({
       className="flex flex-col gap-3 rounded-lg bg-white p-3 ring-1 ring-slate-200"
     >
       <div className="flex flex-col">
-        <h4 className="font-medium wrap-anywhere">{template.name}</h4>
+        <h4 className="font-medium wrap-break-word">{template.name}</h4>
         {template.description && (
-          <p className="text-sm wrap-anywhere text-slate-600">
+          <p className="text-sm wrap-break-word text-slate-600">
             {template.description}
           </p>
         )}
@@ -159,7 +159,7 @@ function TemplateCard({
       {isReadable(template) && showItems && (
         <ul
           aria-label={`Voci di ${template.name}`}
-          className="flex flex-col gap-1 rounded-lg bg-slate-50 p-2 text-sm"
+          className="flex flex-col gap-1 rounded-lg bg-slate-50 p-1 text-sm sm:p-2"
         >
           {template.content.items.length === 0 && (
             <li className="text-slate-600">Nessuna voce.</li>
@@ -176,7 +176,7 @@ function TemplateCard({
                   {category?.icon ?? ''}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="wrap-anywhere">
+                  <span className="wrap-break-word">
                     {item.name}
                     {amount && (
                       <span className="text-slate-600">{` · ${amount}`}</span>
@@ -186,7 +186,7 @@ function TemplateCard({
                     )}
                   </span>
                   {item.note && (
-                    <span className="wrap-anywhere text-slate-500">
+                    <span className="wrap-break-word text-slate-500">
                       {item.note}
                     </span>
                   )}

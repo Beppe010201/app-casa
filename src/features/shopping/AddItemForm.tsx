@@ -135,8 +135,12 @@ export function AddItemForm({
 
   return (
     <div className="flex flex-col gap-2">
-      <form onSubmit={submit} noValidate className="flex items-start gap-2">
-        <div className="relative min-w-0 flex-1">
+      <form
+        onSubmit={submit}
+        noValidate
+        className="flex flex-wrap items-start gap-x-2"
+      >
+        <div className="relative min-w-0 flex-[1_1_10rem]">
           <TextField
             ref={input}
             label="Aggiungi alla lista"
@@ -192,7 +196,7 @@ export function AddItemForm({
                       {category?.icon ?? ''}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="wrap-anywhere">
+                      <span className="wrap-break-word">
                         {product.name}
                         {amount && (
                           <span className="text-slate-600">{` · ${amount}`}</span>
