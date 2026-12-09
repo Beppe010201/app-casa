@@ -918,3 +918,25 @@ lasciavano al nome una colonna strettissima e il nome si spezzava lettera per le
 
 **Verifica.** Nel browser, con l'app in un riquadro di 360 px (testo al 100%, 150%, 200%) e di 320 px: nessuno
 scorrimento orizzontale e nessuna parola spezzata se non più lunga della riga.
+
+## 2026-12-09 — La produzione si aggiorna solo con le sue migrazioni già su `casa-prod`
+
+**Problema.** Cloudflare ricostruisce il sito di produzione a ogni push su `main`. Dal passo 5 della Fase 2a il
+sito pubblico conteneva la sezione Spesa, ma le tabelle della spesa esistevano solo su `casa-dev`: in produzione
+la pagina Spesa dava errore (nessun dato a rischio). Ce ne siamo accorti alla chiusura della 2a.
+
+**Regola.** Il codice che usa una migrazione arriva su `main` (e quindi in produzione) **solo dopo** che quella
+migrazione è applicata a `casa-prod`. Finché una migrazione è solo su dev, il codice che la usa resta su un ramo
+(le anteprime di Cloudflare usano `casa-dev`), oppure è nascosto in produzione. Prima di ogni push su `main`:
+confrontare `supabase migration list` di dev e di prod con le migrazioni usate dal codice.
+
+**Scelta dell'utente per questa volta.** Migrazioni 5 e 6 applicate subito a `casa-prod` (2026-12-09), con
+conferma a ogni comando: la lista funziona online anche in produzione; l'uso offline arriva con il resto della
+Fase 2b.
+
+**Alternativa scartata.** Riportare la produzione alla pubblicazione precedente e sospendere le pubblicazioni
+automatiche fino alla fine della 2b: più passaggi manuali su Cloudflare e lista non disponibile per settimane.
+
+**Nota (Advisor di prod, 2026-12-09).** Dopo le migrazioni 5 e 6 l'Advisor di `casa-prod` mostra 4 avvisi: i 3
+già accettati delle funzioni `SECURITY DEFINER` e quello sulle password trapelate, che prima su prod non
+compariva (su dev sì). Nessuno riguarda le tabelle nuove. L'opzione resta non disponibile nel nostro piano.

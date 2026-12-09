@@ -2,6 +2,19 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
+
+### Produzione
+
+- La sezione Spesa era già nel sito di produzione (pubblicato da `main`) ma le sue tabelle esistevano solo su
+  `casa-dev`: la pagina Spesa dava errore. Migrazioni 5 e 6 applicate a `casa-prod` il 2026-12-09, comando per
+  comando con conferma dell'utente (`migration list`, applicazione, confronto del catalogo, Advisor).
+- Nuova query di sola lettura `supabase/tests/catalog_fingerprint.sql`: impronta di tabelle, RLS, permessi,
+  policy, trigger, funzioni, vincoli e tempo reale. Dev e prod: 148 righe, stessa impronta.
+- Backup manuale di prod verificato (decifrato al volo, senza file in chiaro): 11 tabelle nello schema e nei dati.
+  Il workflow di backup ora rifiuta un backup senza `list_items`.
+- Nuova regola in `DECISIONI.md`: il codice arriva su `main` solo quando le sue migrazioni sono già su prod.
+
 ## Fase 2a – Lista spesa online, su `casa-dev` (completata il 2026-12-09)
 
 Prove: [CHECKLIST-FASE-2A.md](CHECKLIST-FASE-2A.md). Tutto solo su `casa-dev`: le migrazioni 5 e 6 arrivano su
