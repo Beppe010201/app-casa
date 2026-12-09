@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
+import { listsRepo } from '@/data/listsRepo.ts'
+import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import { templatesRepo } from '@/data/templatesRepo.ts'
 import type {
   ListItem,
@@ -20,6 +22,7 @@ interface ListTemplateActionsProps {
   list: ShoppingList
   items: readonly ListItem[]
   categories: readonly ShoppingCategory[]
+  apply: (change: ShoppingChange) => void
 }
 
 /**
@@ -32,10 +35,16 @@ export function ListTemplateActions({
   list,
   items,
   categories,
+  apply,
 }: ListTemplateActionsProps) {
   const { templates, loadError, reload, put } = useListTemplates(householdId)
   const [mode, setMode] = useState<'save' | 'update'>()
   const [done, setDone] = useState<string>()
+  const [unlinked, setUnlinked] = useState<{
+    template: ListTemplate
+    message: string
+  }>()
+  const [linking, setLinking] = useState(false)
 
   if (loadError) {
     return (
@@ -59,6 +68,31 @@ export function ListTemplateActions({
     put(template)
     setMode(undefined)
     setDone(message)
+  }
+
+  /** The list becomes "made from" the new template: "Aggiorna" works at once. */
+  async function link(template: ListTemplate) {
+    setLinking(true)
+    try {
+      apply({
+        table: 'lists',
+        kind: 'upsert',
+        row: await listsRepo.linkTemplate(list.id, template.id),
+      })
+      setUnlinked(undefined)
+      setDone(`Modello “${template.name}” salvato e collegato a questa lista.`)
+    } catch (caught) {
+      setDone(undefined)
+      setUnlinked({ template, message: errorMessage(caught) })
+    } finally {
+      setLinking(false)
+    }
+  }
+
+  function saved(template: ListTemplate) {
+    put(template)
+    setMode(undefined)
+    void link(template)
   }
 
   return (
@@ -101,9 +135,7 @@ export function ListTemplateActions({
           defaultName={list.name}
           takenNames={templates.map((template) => template.name)}
           content={content}
-          onSaved={(template) =>
-            finished(template, `Modello “${template.name}” salvato.`)
-          }
+          onSaved={saved}
           onCancel={() => setMode(undefined)}
         />
       )}
@@ -121,6 +153,21 @@ export function ListTemplateActions({
       )}
 
       {done && <Notice kind="success">{done}</Notice>}
+      {unlinked && (
+        <div className="flex flex-col gap-2">
+          <Notice kind="error">
+            {`Modello “${unlinked.template.name}” salvato, ma questa lista non è stata collegata: “Aggiorna il modello” non comparirà qui. ${unlinked.message}`}
+          </Notice>
+          <Button
+            variant="secondary"
+            className="self-start"
+            busy={linking}
+            onClick={() => void link(unlinked.template)}
+          >
+            Collega di nuovo
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

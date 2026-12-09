@@ -179,6 +179,29 @@ describe('listsRepo', () => {
       },
     ])
   })
+
+  it('links a list to a template with the database column name', async () => {
+    answer = () =>
+      ok({
+        id: LIST,
+        name: 'Spesa',
+        kind: 'shopping',
+        template_id: NEW_ID,
+        archived: false,
+        position: 0,
+        created_at: T,
+        updated_at: T,
+      })
+    const list = await listsRepo.linkTemplate(LIST, NEW_ID)
+    expect(list.templateId).toBe(NEW_ID)
+    expect(stepArgs(calls[0]!, 'update')).toEqual([{ template_id: NEW_ID }])
+    expect(hasFilter(calls[0]!, 'eq', 'id')).toBe(true)
+  })
+
+  it('a template of another house is refused by the database', async () => {
+    answer = () => fail('23503', 'violates foreign key constraint')
+    expect(await codeOf(listsRepo.linkTemplate(LIST, NEW_ID))).toBe('not_found')
+  })
 })
 
 describe('listItemsRepo', () => {

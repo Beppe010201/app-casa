@@ -880,3 +880,23 @@ disegno della pagina smonta tutta l'app.
   una funzione in più da proteggere; l'eliminazione "di ritorno" basta per due persone. Da rivedere in Fase 2b
   con la coda offline.
 - Voci del modello modificabili una per una nella pagina Modelli: un secondo editor di liste da mantenere.
+
+## 2026-12-09 — La lista d'origine si collega al modello salvato
+
+**Decisione** (richiesta dell'utente). Dopo "Salva come modello" la lista d'origine viene collegata al nuovo
+modello (`lists.template_id`), così "Aggiorna il modello" si usa subito da quella lista.
+
+Serve un permesso in più, con la migrazione `20261209180952_lists_template_link.sql`:
+`grant update (template_id) on public.lists to authenticated`. Non allarga l'accesso ad altri dati:
+
+- RLS sulle liste (invariata): solo le liste della propria casa;
+- la chiave esterna `(template_id, household_id)`: solo un modello della stessa casa, o nessuno.
+
+`rls_check.sql` lo verifica (S16–S18 e un controllo in S13): collegare al proprio modello sì, a quello di
+un'altra casa no; le altre colonne restano chiuse; chi non è della casa non tocca il collegamento.
+
+Il modello e il collegamento sono due richieste: se la seconda fallisce, il modello resta e l'app lo dice, con
+"Collega di nuovo". Ripetere "Salva come modello" non servirebbe (il nome sarebbe già usato).
+
+**Alternativa scartata.** Una funzione nel database che salva il modello e collega la lista insieme: più codice
+da proteggere per un caso raro e senza danni (si ricollega con un tocco).

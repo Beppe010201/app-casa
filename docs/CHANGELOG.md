@@ -40,6 +40,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   una lista nata da un modello che esiste ancora, **Aggiorna il modello** (con conferma). Nella pagina Spesa:
   **Nuova lista da modello**. In **Impostazioni → Modelli**: elenco per tipo (per ora "Liste"), voci in sola
   lettura, rinomina e descrizione, nuova lista, eliminazione con conferma (le liste create restano).
+- **"Salva come modello" collega la lista d'origine** al nuovo modello: da quella lista "Aggiorna il modello"
+  si usa subito. Se il collegamento non riesce, il modello resta salvato e un pulsante "Collega di nuovo"
+  riprova. Migrazione `lists_template_link` (solo `casa-dev`): l'app può cambiare anche `template_id` di una
+  lista; `rls_check` passa da 58 a 61 controlli.
 
 ### Corretto
 

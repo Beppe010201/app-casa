@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DataError } from '@/data/errors.ts'
+import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type {
   ListItem,
   ListTemplate,
@@ -16,6 +19,8 @@ const repo = vi.hoisted(() => ({
   replaceContent: vi.fn(),
 }))
 vi.mock('@/data/templatesRepo.ts', () => ({ templatesRepo: repo }))
+const lists = vi.hoisted(() => ({ linkTemplate: vi.fn() }))
+vi.mock('@/data/listsRepo.ts', () => ({ listsRepo: lists }))
 
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 const TEMPLATE = '88888888-8888-4888-8888-888888888888'
@@ -94,18 +99,52 @@ const template = (name: string, id = TEMPLATE): ListTemplate => ({
   updatedAt: T,
 })
 
-function show(currentList: ShoppingList, items: ListItem[] = ITEMS) {
-  render(
+/** Keeps the list like the real screen: a saved list replaces the old one. */
+function Harness({ start, items }: { start: ShoppingList; items: ListItem[] }) {
+  const [current, setCurrent] = useState(start)
+  const apply = (change: ShoppingChange) => {
+    if (change.table === 'lists' && change.kind === 'upsert') {
+      setCurrent(change.row)
+    }
+  }
+  return (
     <ListTemplateActions
       householdId={HOUSE}
-      list={currentList}
+      list={current}
       items={items}
       categories={[DAIRY]}
-    />,
+      apply={apply}
+    />
   )
 }
 
-beforeEach(() => vi.resetAllMocks())
+function show(currentList: ShoppingList, items: ListItem[] = ITEMS) {
+  render(<Harness start={currentList} items={items} />)
+}
+
+const saveAs = async (description = '') => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Salva come modello' }),
+  )
+  const form = screen.getByRole('form', { name: 'Salva come modello' })
+  if (description) {
+    await userEvent.type(
+      within(form).getByLabelText('Descrizione (facoltativa)'),
+      description,
+    )
+  }
+  await userEvent.click(
+    within(form).getByRole('button', { name: 'Salva modello' }),
+  )
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  lists.linkTemplate.mockImplementation(async (id, templateId) => ({
+    ...list(templateId),
+    id,
+  }))
+})
 afterEach(cleanup)
 
 describe('ListTemplateActions', () => {
@@ -138,8 +177,60 @@ describe('ListTemplateActions', () => {
       content: SAVED_CONTENT,
     })
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Modello “Spesa settimanale” salvato.',
+      'Modello “Spesa settimanale” salvato e collegato a questa lista.',
     )
+  })
+
+  it('links the list to the new template: "Aggiorna" is there at once', async () => {
+    repo.listAll.mockResolvedValue([])
+    repo.create.mockImplementation(async (input) => ({
+      ...template(input.name, TEMPLATE),
+      content: input.content,
+    }))
+    lists.linkTemplate.mockImplementation(async (id, templateId) => ({
+      ...list(templateId),
+      id,
+    }))
+    show(list())
+    expect(screen.queryByRole('button', { name: /^Aggiorna/ })).toBeNull()
+    await saveAs()
+    expect(lists.linkTemplate).toHaveBeenCalledWith(list().id, TEMPLATE)
+    expect(
+      await screen.findByRole('button', {
+        name: 'Aggiorna il modello “Spesa settimanale”',
+      }),
+    ).toBeTruthy()
+  })
+
+  it('template saved but list not linked: says so, and links on retry', async () => {
+    repo.listAll.mockResolvedValue([])
+    repo.create.mockImplementation(async (input) => ({
+      ...template(input.name, TEMPLATE),
+      content: input.content,
+    }))
+    lists.linkTemplate
+      .mockRejectedValueOnce(new DataError('network'))
+      .mockImplementationOnce(async (id, templateId) => ({
+        ...list(templateId),
+        id,
+      }))
+    show(list())
+    await saveAs()
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(
+      'Modello “Spesa settimanale” salvato, ma questa lista non è stata collegata',
+    )
+    expect(alert.textContent).toMatch(/Connessione assente/)
+    expect(screen.queryByRole('button', { name: /^Aggiorna/ })).toBeNull()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Collega di nuovo' }),
+    )
+    expect(lists.linkTemplate).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(
+      await screen.findByRole('button', { name: /^Aggiorna il modello/ }),
+    ).toBeTruthy()
   })
 
   it('refuses the name of another template without saving', async () => {

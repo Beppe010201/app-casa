@@ -31,6 +31,7 @@ declare
   prod_a uuid;
   prod_a2 uuid;
   tpl_a uuid;
+  tpl_b uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -292,6 +293,36 @@ begin
     checks := checks + 1;
   end;
 
+  -- S16. A links its list to its own template, and can unlink it (migration lists_template_link)
+  update public.lists set template_id = tpl_a where id = list_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL S16: A non collega la lista al proprio modello'; end if;
+  update public.lists set template_id = null where id = list_a;
+  update public.lists set template_id = tpl_a where id = list_a;
+  checks := checks + 1;
+
+  -- S17. ...but never to a template of another house (B's, made as admin)
+  perform set_config('role', 'postgres', true);
+  insert into public.templates (household_id, target_type, name) values (hb, 'list', 'Modello di B')
+  returning id into tpl_b;
+  perform set_config('role', 'authenticated', true);
+  begin
+    update public.lists set template_id = tpl_b where id = list_a;
+    raise exception 'FAIL S17: lista di A collegata a un modello di B';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- S18. The other columns of a list stay closed (e.g. the house)
+  begin
+    update public.lists set household_id = hb where id = list_a;
+    raise exception 'FAIL S18: household_id di una lista scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
   -- S11. Price history (version 2): rows are added, never changed
   insert into public.product_prices (household_id, product_id, price_cents) values (ha, prod_a, 129);
   begin
@@ -326,6 +357,9 @@ begin
   delete from public.lists where id = list_a;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL S13: B elimina una lista di A'; end if;
+  update public.lists set template_id = null where id = list_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL S13: B scollega una lista di A dal modello'; end if;
   checks := checks + 1;
 
   -- S14. Shopping tables are published for realtime

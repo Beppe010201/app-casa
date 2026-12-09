@@ -158,6 +158,7 @@ export function ListSettings({
         list={list}
         items={items}
         categories={categories}
+        apply={apply}
       />
     </div>
   )

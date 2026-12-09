@@ -57,6 +57,25 @@ async function update(id: string, changes: ListChanges): Promise<ShoppingList> {
   return parseRow(listRowSchema, data)
 }
 
+/**
+ * Links the list to a template ("Salva come modello"), or unlinks it (null).
+ * The database accepts only a template of the same house.
+ */
+async function linkTemplate(
+  id: string,
+  templateId: string | null,
+): Promise<ShoppingList> {
+  const { data, error } = await getSupabase()
+    .from('lists')
+    .update({ template_id: templateId })
+    .eq('id', id)
+    .select(LIST_COLUMNS)
+    .maybeSingle()
+  if (error) throw fromDatabaseError(error)
+  if (data === null) throw new DataError('not_found')
+  return parseRow(listRowSchema, data)
+}
+
 async function setPositions(
   entries: readonly { id: string; position: number }[],
 ): Promise<void> {
@@ -79,4 +98,11 @@ async function remove(id: string): Promise<void> {
   if (error) throw fromDatabaseError(error)
 }
 
-export const listsRepo = { listAll, create, update, setPositions, remove }
+export const listsRepo = {
+  listAll,
+  create,
+  update,
+  linkTemplate,
+  setPositions,
+  remove,
+}
