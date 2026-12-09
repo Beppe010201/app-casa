@@ -2,7 +2,10 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 2a – Lista spesa online, su `casa-dev` (in corso)
+## Fase 2a – Lista spesa online, su `casa-dev` (completata il 2026-12-09)
+
+Prove: [CHECKLIST-FASE-2A.md](CHECKLIST-FASE-2A.md). Tutto solo su `casa-dev`: le migrazioni 5 e 6 arrivano su
+`casa-prod` con la Fase 2b.
 
 ### Aggiunto
 

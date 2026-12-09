@@ -1,8 +1,8 @@
 # Checklist di prova – Fase 2a (lista spesa online, `casa-dev`)
 
-Segna `[x]` ciò che hai provato con esito positivo. Si prova con `npm run dev` (`http://localhost:5173`, collegato
+Segna `[x]` ciò che hai provato con esito positivo. **Fase chiusa il 2026-12-09.** Si prova con `npm run dev` (`http://localhost:5173`, collegato
 a `casa-dev`) e, dal telefono, con `npm run dev -- --host`. Account di prova: `prova1` e `prova2@example.com`
-(stessa casa). Le voci già segnate sono state provate ai passi indicati; quelle vuote sono il giro finale.
+(stessa casa); nel giro finale anche `prova3`, entrato con un invito da localhost.
 
 ## Database e permessi (`casa-dev`)
 
@@ -49,15 +49,19 @@ a `casa-dev`) e, dal telefono, con `npm run dev -- --host`. Account di prova: `p
 
 ## Giro finale
 
-- [ ] **Due persone, due dispositivi**: `prova1` sul PC e `prova2` sul telefono, stessa lista aperta. Aggiunte,
+- [x] **Due persone, due dispositivi**: `prova1` sul PC e `prova3` sul telefono, stessa lista aperta. Aggiunte,
       spunte, modifiche e "Togli i presi" compaiono sull'altro dispositivo in pochi secondi, senza ricaricare
-- [ ] **Telefono**: aggiungere voci, spuntare e usare i suggerimenti con il dito è comodo (pulsanti non troppo
+- [x] **Telefono**: aggiungere voci, spuntare e usare i suggerimenti con il dito è comodo (pulsanti non troppo
       piccoli, la tastiera non copre il campo)
-- [ ] **Senza rete** (modalità aereo sul telefono, o rete spenta sul PC): l'app mostra un messaggio chiaro, mai una
+- [x] **Senza rete** (modalità aereo sul telefono, o rete spenta sul PC): l'app mostra un messaggio chiaro, mai una
       pagina bianca; un salvataggio fallito dice "Connessione assente…"; riaccesa la rete, i dati tornano allineati
       (eventualmente con "Riprova" o ricaricando). L'uso offline vero arriva nella Fase 2b
-- [ ] **Liste lunghe**: una lista con 30–40 voci in 5–6 categorie resta leggibile e veloce
+- [x] **Liste lunghe**: una lista con 30–40 voci in 5–6 categorie resta leggibile e veloce
 - [ ] **Screen reader o solo tastiera** (facoltativo): Tab raggiunge tutto, i pulsanti si leggono con il loro nome
+      — **non provato**. Coperto in parte dai test automatici (ruoli, etichette, tasti); da rifare in Fase 8
+- [x] **Schermi stretti e testo di sistema grande** (Chrome Android): "Aggiungi" dentro il riquadro, nessuno
+      scorrimento orizzontale, nomi a capo solo tra le parole (due correzioni dopo il primo giro; verificato anche
+      nel browser a 360 px con testo al 100/150/200% e a 320 px)
 
 ## Qualità
 
@@ -67,5 +71,5 @@ a `casa-dev`) e, dal telefono, con `npm run dev -- --host`. Account di prova: `p
 
 ## Dopo questa checklist
 
-- Fase 2a chiusa in `CLAUDE.md`; si passa alla **Fase 2b**: copia locale e coda delle modifiche offline (Dexie,
-  da confermare), conflitti, migrazioni 5 e 6 su `casa-prod`.
+- Fase 2a chiusa in `CLAUDE.md` il 2026-12-09; si passa alla **Fase 2b**: copia locale e coda delle modifiche
+  offline, conflitti, migrazioni 5 e 6 su `casa-prod`.
