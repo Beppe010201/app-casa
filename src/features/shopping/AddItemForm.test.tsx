@@ -1,16 +1,14 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ListItem, Product, ShoppingCategory } from '@/data/types.ts'
 import { AddItemForm } from './AddItemForm.tsx'
-
-const repo = vi.hoisted(() => ({ add: vi.fn() }))
-vi.mock('@/data/listItemsRepo.ts', () => ({ listItemsRepo: repo }))
+import { fakeActions, list } from './testing/fixtures.ts'
 
 const T = '2026-12-08T10:00:00.000Z'
-const HOUSE = '33333333-3333-4333-8333-333333333333'
 const LIST = '44444444-4444-4444-8444-444444444444'
+const SHOPPING = list({ id: LIST })
 
 const DAIRY: ShoppingCategory = {
   id: 'dairy',
@@ -64,20 +62,19 @@ const item = (name: string, checked = false): ListItem => ({
   updatedAt: T,
 })
 
+let actions = fakeActions()
+
 function renderForm(items: ListItem[] = []) {
-  const apply = vi.fn()
   render(
     <AddItemForm
-      householdId={HOUSE}
-      listId={LIST}
+      list={SHOPPING}
       items={items}
       products={PRODUCTS}
       categories={[DAIRY]}
-      apply={apply}
+      actions={actions}
     />,
   )
   return {
-    apply,
     input: screen.getByRole('combobox', { name: 'Aggiungi alla lista' }),
   }
 }
@@ -86,11 +83,7 @@ const options = () =>
   screen.queryAllByRole('option').map((option) => option.textContent)
 
 beforeEach(() => {
-  vi.resetAllMocks()
-  repo.add.mockImplementation(async (draft) => ({
-    ...item(draft.name),
-    ...draft,
-  }))
+  actions = fakeActions()
 })
 afterEach(cleanup)
 
@@ -110,23 +103,21 @@ describe('AddItemForm: suggestions', () => {
   })
 
   it('↓ and Enter add the chosen product with its usual values', async () => {
-    const { input, apply } = renderForm()
+    const { input } = renderForm()
     await userEvent.type(input, 'lat')
     await userEvent.keyboard('{ArrowDown}')
     const first = screen.getAllByRole('option')[0]!
     expect(first.getAttribute('aria-selected')).toBe('true')
     expect(input.getAttribute('aria-activedescendant')).toBe(first.id)
     await userEvent.keyboard('{Enter}')
-    expect(repo.add).toHaveBeenCalledWith({
-      householdId: HOUSE,
-      listId: LIST,
+    expect(actions.addItem).toHaveBeenCalledOnce()
+    expect(actions.addItem).toHaveBeenCalledWith(SHOPPING, {
       name: 'Latte intero',
       quantity: 2,
       unit: 'l',
       categoryId: 'dairy',
       note: null,
     })
-    expect(apply).toHaveBeenCalledOnce()
     expect((input as HTMLInputElement).value).toBe('')
     expect(document.activeElement).toBe(input)
   })
@@ -135,7 +126,8 @@ describe('AddItemForm: suggestions', () => {
     const { input } = renderForm()
     await userEvent.type(input, 'pa')
     await userEvent.click(screen.getByRole('option', { name: /Pane/ }))
-    expect(repo.add).toHaveBeenCalledWith(
+    expect(actions.addItem).toHaveBeenCalledWith(
+      SHOPPING,
       expect.objectContaining({ name: 'Pane' }),
     )
   })
@@ -143,7 +135,8 @@ describe('AddItemForm: suggestions', () => {
   it('Enter without choosing adds the typed text; a known name gets its usual values', async () => {
     const { input } = renderForm()
     await userEvent.type(input, 'latte INTERO{Enter}')
-    expect(repo.add).toHaveBeenLastCalledWith(
+    expect(actions.addItem).toHaveBeenLastCalledWith(
+      SHOPPING,
       expect.objectContaining({
         name: 'Latte intero',
         quantity: 2,
@@ -151,7 +144,8 @@ describe('AddItemForm: suggestions', () => {
       }),
     )
     await userEvent.type(input, 'Sale grosso{Enter}')
-    expect(repo.add).toHaveBeenLastCalledWith(
+    expect(actions.addItem).toHaveBeenLastCalledWith(
+      SHOPPING,
       expect.objectContaining({
         name: 'Sale grosso',
         quantity: null,
@@ -168,6 +162,6 @@ describe('AddItemForm: suggestions', () => {
     await userEvent.clear(input)
     await userEvent.keyboard('{Enter}')
     expect(screen.getByText('Scrivi cosa aggiungere')).toBeTruthy()
-    expect(repo.add).not.toHaveBeenCalled()
+    expect(actions.addItem).not.toHaveBeenCalled()
   })
 })

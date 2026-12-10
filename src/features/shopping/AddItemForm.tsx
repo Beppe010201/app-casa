@@ -14,9 +14,12 @@ import {
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import { listItemsRepo } from '@/data/listItemsRepo.ts'
-import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
-import type { ListItem, Product, ShoppingCategory } from '@/data/types.ts'
+import type {
+  ListItem,
+  Product,
+  ShoppingCategory,
+  ShoppingList,
+} from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { formatAmount } from '@/lib/shopping/quantity.ts'
 import { productKey, suggestProducts } from '@/lib/shopping/suggestions.ts'
@@ -26,25 +29,24 @@ import {
   draftFromProduct,
   type ItemDraft,
 } from './catalogDraft.ts'
+import type { ShoppingActions } from './shoppingActions.ts'
 
 const MAX_SUGGESTIONS = 6
 
 interface AddItemFormProps {
-  householdId: string
-  listId: string
+  list: ShoppingList
   items: readonly ListItem[]
   products: readonly Product[]
   categories: readonly ShoppingCategory[]
-  apply: (change: ShoppingChange) => void
+  actions: ShoppingActions
 }
 
 export function AddItemForm({
-  householdId,
-  listId,
+  list,
   items,
   products,
   categories,
-  apply,
+  actions,
 }: AddItemFormProps) {
   const listboxId = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -76,8 +78,7 @@ export function AddItemForm({
     setFailure(undefined)
     setAdding(true)
     try {
-      const item = await listItemsRepo.add({ householdId, listId, ...draft })
-      apply({ table: 'items', kind: 'upsert', row: item })
+      await actions.addItem(list, draft)
       setName('')
       close()
     } catch (caught) {

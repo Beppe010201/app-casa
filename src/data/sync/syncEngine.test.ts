@@ -247,3 +247,23 @@ describe('sync engine', () => {
     expect(memory.queue()).toEqual([])
   })
 })
+
+describe('sync engine: stop and start again', () => {
+  it('works again after a stop (React may do this with the same engine)', async () => {
+    const memory = memoryStore()
+    const send = vi.fn(async () => done(ID_A))
+    const engine = createSyncEngine(
+      USER,
+      memory.store,
+      {},
+      { send, exclusive: (task) => task() },
+    )
+    await engine.start()
+    engine.stop()
+    await engine.start()
+    await engine.enqueue(check(ID_A))
+    await vi.runAllTimersAsync()
+    expect(send).toHaveBeenCalledOnce()
+    engine.stop()
+  })
+})

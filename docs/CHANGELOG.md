@@ -4,6 +4,16 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
 
+### Spesa senza rete (passo 4, ramo `fase-2b`)
+
+- La Spesa si apre dalla copia sul dispositivo e poi si aggiorna dal server; senza rete, nessun errore se la
+  copia c'è. Sul dispositivo anche le voci di tutte le liste non archiviate e i modelli.
+- Voci (aggiungere, modificare, spuntare, eliminare, "Togli i presi") e liste (creare, rinominare, archiviare)
+  passano dalla coda: si vedono subito e partono quando c'è la rete. La modifica di una voce manda solo i campi
+  cambiati.
+- Categorie, prodotti, modelli ed eliminazione di una lista restano solo online (passo 5: pulsanti disattivati).
+- 12 test nuovi (522 in tutto), compresa una prova completa "apri senza rete, spunta, torna la rete".
+
 ### Coda delle modifiche (passo 3, ramo `fase-2b`)
 
 - Nuova coda delle modifiche sul dispositivo (`src/data/sync/`): voci (aggiungere, modificare, spuntare,

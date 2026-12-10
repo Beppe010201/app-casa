@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DataError } from '@/data/errors.ts'
 import type { ShoppingList } from '@/data/types.ts'
 import { ListSettings } from './ListSettings.tsx'
-import { HOUSE, list, LIST_ID } from './testing/fixtures.ts'
+import { fakeActions, HOUSE, list, LIST_ID } from './testing/fixtures.ts'
 
-const repo = vi.hoisted(() => ({ update: vi.fn(), remove: vi.fn() }))
+const repo = vi.hoisted(() => ({ remove: vi.fn() }))
 vi.mock('@/data/listsRepo.ts', () => ({ listsRepo: repo }))
 const templates = vi.hoisted(() => ({ listAll: vi.fn() }))
 vi.mock('@/data/templatesRepo.ts', () => ({ templatesRepo: templates }))
@@ -16,6 +16,7 @@ vi.mock('@/app/useRoute.ts', () => route)
 
 const apply = vi.fn()
 const onClose = vi.fn()
+let actions = fakeActions()
 
 function show(current: ShoppingList = list()) {
   render(
@@ -25,6 +26,7 @@ function show(current: ShoppingList = list()) {
       items={[]}
       categories={[]}
       apply={apply}
+      actions={actions}
       onClose={onClose}
     />,
   )
@@ -33,11 +35,7 @@ function show(current: ShoppingList = list()) {
 beforeEach(() => {
   vi.resetAllMocks()
   templates.listAll.mockResolvedValue([])
-  repo.update.mockImplementation(async (id, changes) => ({
-    ...list(),
-    id,
-    ...changes,
-  }))
+  actions = fakeActions()
 })
 afterEach(cleanup)
 
@@ -48,12 +46,9 @@ describe('ListSettings', () => {
     await userEvent.clear(name)
     await userEvent.type(name, 'Spesa del sabato')
     await userEvent.click(screen.getByRole('button', { name: 'Rinomina' }))
-    expect(repo.update).toHaveBeenCalledWith(LIST_ID, {
+    expect(actions.updateList).toHaveBeenCalledWith(list(), {
       name: 'Spesa del sabato',
     })
-    expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ table: 'lists', kind: 'upsert' }),
-    )
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -62,19 +57,24 @@ describe('ListSettings', () => {
     await userEvent.clear(screen.getByLabelText('Nome della lista'))
     await userEvent.click(screen.getByRole('button', { name: 'Rinomina' }))
     expect(screen.getByText('Inserisci il nome della lista')).toBeTruthy()
-    expect(repo.update).not.toHaveBeenCalled()
+    expect(actions.updateList).not.toHaveBeenCalled()
   })
 
   it('archives, and restores an archived list', async () => {
     show()
     await userEvent.click(screen.getByRole('button', { name: 'Archivia' }))
-    expect(repo.update).toHaveBeenCalledWith(LIST_ID, { archived: true })
+    expect(actions.updateList).toHaveBeenCalledWith(list(), {
+      archived: true,
+    })
     cleanup()
     show(list({ archived: true }))
     await userEvent.click(
       screen.getByRole('button', { name: 'Ripristina dall’archivio' }),
     )
-    expect(repo.update).toHaveBeenLastCalledWith(LIST_ID, { archived: false })
+    expect(actions.updateList).toHaveBeenLastCalledWith(
+      list({ archived: true }),
+      { archived: false },
+    )
   })
 
   it('deletes only after asking, then leaves the page without history', async () => {
@@ -117,6 +117,6 @@ describe('ListSettings', () => {
     show()
     await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }))
     expect(onClose).toHaveBeenCalled()
-    expect(repo.update).not.toHaveBeenCalled()
+    expect(actions.updateList).not.toHaveBeenCalled()
   })
 })

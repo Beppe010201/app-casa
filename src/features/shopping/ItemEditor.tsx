@@ -2,8 +2,6 @@ import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import { listItemsRepo } from '@/data/listItemsRepo.ts'
-import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ListItem, ShoppingCategory } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { formatQuantity, UNIT_SUGGESTIONS } from '@/lib/shopping/quantity.ts'
@@ -12,12 +10,13 @@ import {
   itemFormSchema,
   type ItemFormInput,
 } from '@/lib/validation/shoppingForms.ts'
+import type { ShoppingActions } from './shoppingActions.ts'
 
 interface ItemEditorProps {
   item: ListItem
   /** Already in the household's order. */
   categories: ShoppingCategory[]
-  apply: (change: ShoppingChange) => void
+  actions: ShoppingActions
   onClose: () => void
 }
 
@@ -25,7 +24,7 @@ interface ItemEditorProps {
 export function ItemEditor({
   item,
   categories,
-  apply,
+  actions,
   onClose,
 }: ItemEditorProps) {
   const unitListId = useId()
@@ -56,8 +55,7 @@ export function ItemEditor({
     setErrors({})
     setBusy('save')
     try {
-      const saved = await listItemsRepo.update(item.id, parsed.data)
-      apply({ table: 'items', kind: 'upsert', row: saved })
+      await actions.updateItem(item, parsed.data)
       onClose()
     } catch (caught) {
       setFailure(errorMessage(caught))
@@ -69,8 +67,7 @@ export function ItemEditor({
     setFailure(undefined)
     setBusy('delete')
     try {
-      await listItemsRepo.remove(item.id)
-      apply({ table: 'items', kind: 'delete', id: item.id })
+      await actions.removeItem(item)
       onClose()
     } catch (caught) {
       setFailure(errorMessage(caught))

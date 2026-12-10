@@ -100,6 +100,7 @@ export function AppShell({
             <ErrorBoundary resetKey={address}>
               {(route.name === 'lists' || route.name === 'list') && (
                 <ShoppingSection
+                  userId={user.id}
                   householdId={household.household.id}
                   listId={route.name === 'list' ? route.listId : null}
                 />
@@ -133,19 +134,28 @@ export function AppShell({
               {route.name === 'categories' && (
                 <>
                   <BackToSettings />
-                  <CategoriesSection householdId={household.household.id} />
+                  <CategoriesSection
+                    userId={user.id}
+                    householdId={household.household.id}
+                  />
                 </>
               )}
               {route.name === 'products' && (
                 <>
                   <BackToSettings />
-                  <ProductsSection householdId={household.household.id} />
+                  <ProductsSection
+                    userId={user.id}
+                    householdId={household.household.id}
+                  />
                 </>
               )}
               {route.name === 'templates' && (
                 <>
                   <BackToSettings />
-                  <TemplatesSection householdId={household.household.id} />
+                  <TemplatesSection
+                    userId={user.id}
+                    householdId={household.household.id}
+                  />
                 </>
               )}
               {route.name === 'invite' && (

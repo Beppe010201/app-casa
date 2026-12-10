@@ -1058,3 +1058,25 @@ dall'app).
 
 **Alternativa scartata.** Unire più modifiche della stessa voce prima dell'invio: meno richieste, ma regole più
 difficili da provare. Le code reali sono di poche decine di modifiche.
+
+## 2026-12-10 — La Spesa sulla copia locale e sulla coda (passo 4 della 2b)
+
+**Lettura.** `useShopping` mostra prima la copia sul dispositivo, poi i dati del server, e salva sul dispositivo
+ciò che arriva (letture, tempo reale, risposte ai salvataggi). A ogni lettura dal server scarica anche le voci di
+**tutte le liste non archiviate** (una sola richiesta, `listItemsRepo.listByLists`): al supermercato si apre anche
+una lista mai aperta su quel telefono. Senza rete, se la copia c'è, nessun messaggio d'errore (resta la riga
+"Aggiornamenti in tempo reale sospesi"); se la copia non c'è, l'errore come prima.
+
+**Scrittura.** Le modifiche ammesse senza rete passano da `shoppingActions` (aggiungere, modificare, spuntare,
+eliminare voci, "Togli i presi", creare, rinominare, archiviare liste) e vanno nella coda; la modifica di una voce
+manda solo i campi cambiati. Restano dirette al server, come prima: categorie, prodotti, modelli, eliminare una
+lista, "Nuova lista da modello", collegare una lista a un modello (il passo 5 le disattiva senza rete).
+
+**A schermo** i dati del server con sopra le modifiche in coda (`pending.ts`). Una lista creata senza rete si
+apre subito, vuota, pronta per le voci.
+
+**Modelli.** Copia sul dispositivo anche dei modelli (sola lettura senza rete). L'utente arriva a
+`useListTemplates` tramite un contesto React (`shoppingUser.ts`), per non passarlo attraverso cinque componenti.
+
+**Ancora da fare (passo 5).** Gli avvisi per le modifiche scartate (sono già raccolti da `useShopping`), il numero
+di modifiche in attesa, i pulsanti "Serve la connessione", la conferma su "Esci" con la coda non vuota.

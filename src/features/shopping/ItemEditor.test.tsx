@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DataError } from '@/data/errors.ts'
 import type { ListItem } from '@/data/types.ts'
 import { ItemEditor } from './ItemEditor.tsx'
-import { BREAD, DAIRY, DAIRY_ID, item } from './testing/fixtures.ts'
-
-const repo = vi.hoisted(() => ({ update: vi.fn(), remove: vi.fn() }))
-vi.mock('@/data/listItemsRepo.ts', () => ({ listItemsRepo: repo }))
+import {
+  BREAD,
+  DAIRY,
+  DAIRY_ID,
+  fakeActions,
+  item,
+} from './testing/fixtures.ts'
 
 const MILK = item('i1', 'Latte', {
   quantity: 1.5,
@@ -17,7 +20,7 @@ const MILK = item('i1', 'Latte', {
   note: 'Intero',
 })
 
-const apply = vi.fn()
+let actions = fakeActions()
 const onClose = vi.fn()
 
 function show(start: ListItem = MILK) {
@@ -25,7 +28,7 @@ function show(start: ListItem = MILK) {
     <ItemEditor
       item={start}
       categories={[BREAD, DAIRY]}
-      apply={apply}
+      actions={actions}
       onClose={onClose}
     />,
   )
@@ -34,7 +37,10 @@ function show(start: ListItem = MILK) {
 const field = (label: string) =>
   screen.getByLabelText(label) as HTMLInputElement
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  actions = fakeActions()
+})
 afterEach(cleanup)
 
 describe('ItemEditor', () => {
@@ -48,8 +54,6 @@ describe('ItemEditor', () => {
   })
 
   it('saves the changes and closes', async () => {
-    const saved = { ...MILK, name: 'Latte di soia', quantity: 2 }
-    repo.update.mockResolvedValue(saved)
     show()
     await userEvent.clear(field('Nome'))
     await userEvent.type(field('Nome'), '  Latte di soia ')
@@ -58,17 +62,13 @@ describe('ItemEditor', () => {
     await userEvent.selectOptions(field('Categoria'), '')
     await userEvent.clear(field('Nota'))
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
-    expect(repo.update).toHaveBeenCalledWith('i1', {
+    // The queue sends only what changed (shoppingActions)
+    expect(actions.updateItem).toHaveBeenCalledWith(MILK, {
       name: 'Latte di soia',
       quantity: 2,
       unit: 'l',
       categoryId: null,
       note: null,
-    })
-    expect(apply).toHaveBeenCalledWith({
-      table: 'items',
-      kind: 'upsert',
-      row: saved,
     })
     expect(onClose).toHaveBeenCalled()
   })
@@ -84,7 +84,7 @@ describe('ItemEditor', () => {
       screen.getByText('Scrivi un numero, per esempio 2 o 1,5'),
     ).toBeTruthy()
     expect(field('Quantità').getAttribute('aria-invalid')).toBe('true')
-    expect(repo.update).not.toHaveBeenCalled()
+    expect(actions.updateItem).not.toHaveBeenCalled()
   })
 
   it('a category deleted meanwhile shows as "Senza categoria"', () => {
@@ -93,24 +93,18 @@ describe('ItemEditor', () => {
   })
 
   it('deletes the item', async () => {
-    repo.remove.mockResolvedValue(undefined)
     show()
     await userEvent.click(screen.getByRole('button', { name: 'Elimina voce' }))
-    expect(repo.remove).toHaveBeenCalledWith('i1')
-    expect(apply).toHaveBeenCalledWith({
-      table: 'items',
-      kind: 'delete',
-      id: 'i1',
-    })
+    expect(actions.removeItem).toHaveBeenCalledWith(MILK)
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('an error keeps the editor open with the message', async () => {
-    repo.update.mockRejectedValue(new DataError('not_found'))
+  it('an error of the device storage keeps the editor open with the message', async () => {
+    actions.updateItem.mockRejectedValue(new DataError('unknown'))
     show()
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Elemento non trovato: forse è già stato modificato.',
+      'Qualcosa è andato storto: riprova.',
     )
     expect(onClose).not.toHaveBeenCalled()
     expect(

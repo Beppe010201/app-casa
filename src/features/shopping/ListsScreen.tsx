@@ -4,12 +4,12 @@ import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { hashOf } from '@/app/routes.ts'
 import { navigate } from '@/app/useRoute.ts'
-import { listsRepo } from '@/data/listsRepo.ts'
 import type { ShoppingCategory, ShoppingList } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import { NewListFromTemplate } from './NewListFromTemplate.tsx'
+import type { ShoppingActions } from './shoppingActions.ts'
 
 interface ListsScreenProps {
   householdId: string
@@ -17,6 +17,8 @@ interface ListsScreenProps {
   /** For the items of a list made from a template. */
   categories: ShoppingCategory[]
   apply: (change: ShoppingChange) => void
+  /** Creating a list also works without a connection (queue). */
+  actions: ShoppingActions
 }
 
 const collator = new Intl.Collator('it', { sensitivity: 'base', numeric: true })
@@ -56,6 +58,7 @@ export function ListsScreen({
   lists,
   categories,
   apply,
+  actions,
 }: ListsScreenProps) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
@@ -77,14 +80,9 @@ export function ListsScreen({
     setError(undefined)
     setBusy(true)
     try {
-      const list = await listsRepo.create({
-        householdId,
-        name: parsed.data,
-        position: 0,
-      })
-      apply({ table: 'lists', kind: 'upsert', row: list })
+      const listId = await actions.createList(parsed.data)
       setName('')
-      navigate({ name: 'list', listId: list.id })
+      navigate({ name: 'list', listId })
     } catch (caught) {
       setFailure(errorMessage(caught))
     } finally {

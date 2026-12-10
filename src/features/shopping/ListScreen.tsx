@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { hashOf } from '@/app/routes.ts'
-import { listItemsRepo } from '@/data/listItemsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type {
   ListItem,
@@ -21,6 +20,7 @@ import { categoryBackground } from './categoryColors.ts'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
 import { ListSettings } from './ListSettings.tsx'
+import type { ShoppingActions } from './shoppingActions.ts'
 
 interface ListScreenProps {
   householdId: string
@@ -31,7 +31,8 @@ interface ListScreenProps {
   /** null while being read. */
   items: ListItem[] | null
   apply: (change: ShoppingChange) => void
-  reload: () => void
+  /** Changes that also work without a connection (queue). */
+  actions: ShoppingActions
 }
 
 export function ListScreen({
@@ -41,7 +42,7 @@ export function ListScreen({
   products,
   items,
   apply,
-  reload,
+  actions,
 }: ListScreenProps) {
   const [failure, setFailure] = useState<string>()
   const [editingId, setEditingId] = useState<string>()
@@ -55,23 +56,11 @@ export function ListScreen({
 
   async function toggle(item: ListItem) {
     setFailure(undefined)
-    const checked = !item.checked
-    // Shown at once; the answer of the database (who, when) replaces it
-    apply({
-      table: 'items',
-      kind: 'upsert',
-      row: {
-        ...item,
-        checked,
-        checkedAt: checked ? new Date().toISOString() : null,
-      },
-    })
+    // Shown at once from the queue; the answer of the database replaces it
     try {
-      const saved = await listItemsRepo.setChecked(item.id, checked)
-      apply({ table: 'items', kind: 'upsert', row: saved })
+      await actions.setChecked(item, !item.checked)
     } catch (caught) {
       setFailure(errorMessage(caught))
-      reload()
     }
   }
 
@@ -79,14 +68,13 @@ export function ListScreen({
     setFailure(undefined)
     setClearing(true)
     try {
-      await listItemsRepo.removeChecked(list.id, checkedIds)
+      // Only the ones seen checked: items checked meanwhile elsewhere stay
+      await actions.removeChecked(list.id, checkedIds)
       setConfirmClear(false)
     } catch (caught) {
       setFailure(errorMessage(caught))
     } finally {
       setClearing(false)
-      // Exactly what is left: items checked meanwhile elsewhere stay
-      reload()
     }
   }
 
@@ -126,17 +114,17 @@ export function ListScreen({
           items={items ?? []}
           categories={categories}
           apply={apply}
+          actions={actions}
           onClose={() => setSettingsOpen(false)}
         />
       )}
 
       <AddItemForm
-        householdId={householdId}
-        listId={list.id}
+        list={list}
         items={items ?? []}
         products={products}
         categories={categories}
-        apply={apply}
+        actions={actions}
       />
 
       {failure && <Notice kind="error">{failure}</Notice>}
@@ -179,7 +167,7 @@ export function ListScreen({
                         <ItemEditor
                           item={item}
                           categories={ordered}
-                          apply={apply}
+                          actions={actions}
                           onClose={() => setEditingId(undefined)}
                         />
                       ) : (

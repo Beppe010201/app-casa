@@ -1,6 +1,8 @@
 // Sample data for the component tests of the Shopping section (no real data).
 
+import { vi } from 'vitest'
 import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
+import type { ShoppingActions } from '../shoppingActions.ts'
 
 export const HOUSE = '33333333-3333-4333-8333-333333333333'
 export const LIST_ID = '44444444-4444-4444-8444-444444444444'
@@ -58,3 +60,19 @@ export function item(
     ...changes,
   }
 }
+
+/** Queue actions that only record the calls (and succeed). */
+export function fakeActions() {
+  const done = async () => undefined
+  return {
+    addItem: vi.fn<ShoppingActions['addItem']>(done),
+    updateItem: vi.fn<ShoppingActions['updateItem']>(done),
+    setChecked: vi.fn<ShoppingActions['setChecked']>(done),
+    removeItem: vi.fn<ShoppingActions['removeItem']>(done),
+    removeChecked: vi.fn<ShoppingActions['removeChecked']>(done),
+    createList: vi.fn<ShoppingActions['createList']>(async () => NEW_LIST_ID),
+    updateList: vi.fn<ShoppingActions['updateList']>(done),
+  } satisfies ShoppingActions
+}
+
+export const NEW_LIST_ID = '55555555-5555-4555-8555-555555555555'

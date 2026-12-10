@@ -54,6 +54,18 @@ async function listByList(listId: string): Promise<ListItem[]> {
   return parseRow(z.array(itemRowSchema), data)
 }
 
+/** Items of several lists at once (copy on the device for offline use). */
+async function listByLists(listIds: readonly string[]): Promise<ListItem[]> {
+  if (listIds.length === 0) return []
+  const { data, error } = await getSupabase()
+    .from('list_items')
+    .select(ITEM_COLUMNS)
+    .in('list_id', [...listIds])
+    .order('created_at')
+  if (error) throw fromDatabaseError(error)
+  return parseRow(z.array(itemRowSchema), data)
+}
+
 /** The database also links the item to the catalog (productId). */
 async function add(item: NewItem): Promise<ListItem> {
   const { data, error } = await getSupabase()
@@ -127,6 +139,7 @@ async function removeChecked(
 
 export const listItemsRepo = {
   listByList,
+  listByLists,
   add,
   addMany,
   update,

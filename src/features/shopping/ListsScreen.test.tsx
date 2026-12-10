@@ -5,10 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DataError } from '@/data/errors.ts'
 import type { ShoppingList } from '@/data/types.ts'
 import { ListsScreen } from './ListsScreen.tsx'
-import { HOUSE, list } from './testing/fixtures.ts'
+import { fakeActions, HOUSE, list, NEW_LIST_ID } from './testing/fixtures.ts'
 
-const repo = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock('@/data/listsRepo.ts', () => ({ listsRepo: repo }))
 const templates = vi.hoisted(() => ({ listAll: vi.fn() }))
 vi.mock('@/data/templatesRepo.ts', () => ({ templatesRepo: templates }))
 const route = vi.hoisted(() => ({ navigate: vi.fn() }))
@@ -17,7 +15,6 @@ vi.mock('@/app/useRoute.ts', () => route)
 const L1 = '11111111-1111-4111-8111-111111111111'
 const L2 = '22222222-2222-4222-8222-222222222222'
 const L3 = '55555555-5555-4555-8555-555555555555'
-const NEW = '99999999-9999-4999-8999-999999999999'
 
 const LISTS: ShoppingList[] = [
   list({ id: L1, name: 'Spesa', position: 1 }),
@@ -26,6 +23,7 @@ const LISTS: ShoppingList[] = [
 ]
 
 const apply = vi.fn()
+let actions = fakeActions()
 
 function show(lists: ShoppingList[] = LISTS) {
   render(
@@ -34,6 +32,7 @@ function show(lists: ShoppingList[] = LISTS) {
       lists={lists}
       categories={[]}
       apply={apply}
+      actions={actions}
     />,
   )
 }
@@ -43,6 +42,7 @@ const linkNames = () =>
 
 beforeEach(() => {
   vi.resetAllMocks()
+  actions = fakeActions()
   templates.listAll.mockResolvedValue([])
 })
 afterEach(cleanup)
@@ -76,38 +76,30 @@ describe('ListsScreen', () => {
   })
 
   it('creates a list and opens it', async () => {
-    const made = list({ id: NEW, name: 'Grigliata' })
-    repo.create.mockResolvedValue(made)
     show()
     await userEvent.type(screen.getByLabelText('Nuova lista'), ' Grigliata ')
     await userEvent.click(screen.getByRole('button', { name: 'Crea lista' }))
-    expect(repo.create).toHaveBeenCalledWith({
-      householdId: HOUSE,
-      name: 'Grigliata',
-      position: 0,
+    expect(actions.createList).toHaveBeenCalledWith('Grigliata')
+    expect(route.navigate).toHaveBeenCalledWith({
+      name: 'list',
+      listId: NEW_LIST_ID,
     })
-    expect(apply).toHaveBeenCalledWith({
-      table: 'lists',
-      kind: 'upsert',
-      row: made,
-    })
-    expect(route.navigate).toHaveBeenCalledWith({ name: 'list', listId: NEW })
   })
 
   it('an empty name is refused without saving', async () => {
     show()
     await userEvent.click(screen.getByRole('button', { name: 'Crea lista' }))
     expect(screen.getByText('Inserisci il nome della lista')).toBeTruthy()
-    expect(repo.create).not.toHaveBeenCalled()
+    expect(actions.createList).not.toHaveBeenCalled()
   })
 
   it('a failed save keeps the name typed and shows why', async () => {
-    repo.create.mockRejectedValue(new DataError('network'))
+    actions.createList.mockRejectedValue(new DataError('unknown'))
     show()
     await userEvent.type(screen.getByLabelText('Nuova lista'), 'Grigliata')
     await userEvent.click(screen.getByRole('button', { name: 'Crea lista' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /Connessione assente/,
+      /Qualcosa è andato storto/,
     )
     expect(
       (screen.getByLabelText('Nuova lista') as HTMLInputElement).value,

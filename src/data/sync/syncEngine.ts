@@ -182,6 +182,8 @@ export function createSyncEngine(
 
   /** Starts listening and sends what was left in the queue. */
   function start(): Promise<void> {
+    // Also after a stop: React may stop and start the same engine again
+    stopped = false
     globalThis.addEventListener?.('online', retryNow)
     globalThis.document?.addEventListener('visibilitychange', onVisibility)
     return flush()

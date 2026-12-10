@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
+import { DataError } from '@/data/errors.ts'
+import { localStore } from '@/data/local/localStore.ts'
 import { templatesRepo } from '@/data/templatesRepo.ts'
 import type { ListTemplate } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import type { ListTemplatePayload } from '@/lib/shopping/templatePayload.ts'
+import { ShoppingUserContext } from './shoppingUser.ts'
 
 export interface ListTemplatesState {
   /** null while being read, or if reading failed. */
@@ -16,29 +19,40 @@ export interface ListTemplatesState {
 
 /**
  * The list templates of the house. Not in realtime (they change rarely): read
- * again each time the screen that uses them opens.
+ * again each time the screen that uses them opens. A copy stays on the
+ * device: without a connection they can still be seen (not changed).
  */
 export function useListTemplates(householdId: string): ListTemplatesState {
   const [templates, setTemplates] = useState<ListTemplate[] | null>(null)
   const [loadError, setLoadError] = useState<string>()
   const [attempt, setAttempt] = useState(0)
+  const userId = useContext(ShoppingUserContext)
 
   useEffect(() => {
     let current = true
-    templatesRepo.listAll(householdId).then(
-      (rows) => {
+    const local = userId ? localStore.forUser(userId) : null
+    async function load() {
+      const saved = (await local?.readTemplates().catch(() => null)) ?? null
+      if (!current) return
+      if (saved) setTemplates((rows) => rows ?? saved)
+      try {
+        const rows = await templatesRepo.listAll(householdId)
         if (!current) return
         setTemplates(rows)
         setLoadError(undefined)
-      },
-      (caught: unknown) => {
-        if (current) setLoadError(errorMessage(caught))
-      },
-    )
+        await local?.saveTemplates(rows).catch(() => undefined)
+      } catch (caught) {
+        if (!current) return
+        // Without a connection the copy on the device stays, without errors
+        const offline = caught instanceof DataError && caught.code === 'network'
+        if (!(saved && offline)) setLoadError(errorMessage(caught))
+      }
+    }
+    void load()
     return () => {
       current = false
     }
-  }, [householdId, attempt])
+  }, [householdId, userId, attempt])
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
   const put = useCallback((template: ListTemplate) => {

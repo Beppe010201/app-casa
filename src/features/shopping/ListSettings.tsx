@@ -3,12 +3,13 @@ import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { navigate } from '@/app/useRoute.ts'
-import { listsRepo } from '@/data/listsRepo.ts'
+import { listsRepo, type ListChanges } from '@/data/listsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
 import { ListTemplateActions } from './ListTemplateActions.tsx'
+import type { ShoppingActions } from './shoppingActions.ts'
 
 interface ListSettingsProps {
   householdId: string
@@ -16,6 +17,8 @@ interface ListSettingsProps {
   items: readonly ListItem[]
   categories: readonly ShoppingCategory[]
   apply: (change: ShoppingChange) => void
+  /** Rename and archive also work without a connection (queue). */
+  actions: ShoppingActions
   onClose: () => void
 }
 
@@ -29,6 +32,7 @@ export function ListSettings({
   items,
   categories,
   apply,
+  actions,
   onClose,
 }: ListSettingsProps) {
   const [name, setName] = useState(list.name)
@@ -37,14 +41,11 @@ export function ListSettings({
   const [busy, setBusy] = useState<'rename' | 'archive' | 'delete'>()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  async function run(
-    kind: 'rename' | 'archive',
-    work: () => Promise<ShoppingList>,
-  ) {
+  async function run(kind: 'rename' | 'archive', changes: ListChanges) {
     setFailure(undefined)
     setBusy(kind)
     try {
-      apply({ table: 'lists', kind: 'upsert', row: await work() })
+      await actions.updateList(list, changes)
       onClose()
     } catch (caught) {
       setFailure(errorMessage(caught))
@@ -60,7 +61,7 @@ export function ListSettings({
       return
     }
     setError(undefined)
-    void run('rename', () => listsRepo.update(list.id, { name: parsed.data }))
+    void run('rename', { name: parsed.data })
   }
 
   async function remove() {
@@ -102,11 +103,7 @@ export function ListSettings({
           variant="secondary"
           busy={busy === 'archive'}
           disabled={!!busy}
-          onClick={() =>
-            void run('archive', () =>
-              listsRepo.update(list.id, { archived: !list.archived }),
-            )
-          }
+          onClick={() => void run('archive', { archived: !list.archived })}
         >
           {list.archived ? 'Ripristina dall’archivio' : 'Archivia'}
         </Button>

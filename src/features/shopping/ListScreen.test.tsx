@@ -13,24 +13,15 @@ import {
   BREAD_ID,
   DAIRY,
   DAIRY_ID,
+  fakeActions,
   HOUSE,
   item,
   list,
   T,
 } from './testing/fixtures.ts'
 
-const items = vi.hoisted(() => ({
-  setChecked: vi.fn(),
-  removeChecked: vi.fn(),
-  add: vi.fn(),
-  update: vi.fn(),
-  remove: vi.fn(),
-}))
-vi.mock('@/data/listItemsRepo.ts', () => ({ listItemsRepo: items }))
 const templates = vi.hoisted(() => ({ listAll: vi.fn() }))
 vi.mock('@/data/templatesRepo.ts', () => ({ templatesRepo: templates }))
-
-const LATER = '2026-12-09T10:05:00.000Z'
 
 const START = [
   item('i1', 'Latte', { categoryId: DAIRY_ID, quantity: 2, unit: 'l' }),
@@ -39,9 +30,12 @@ const START = [
   item('i4', 'Spugne'),
 ]
 
-const reload = vi.fn()
+let actions = fakeActions()
 
-/** The screen with its items kept in state, as the real section does. */
+/**
+ * The screen with its items kept in state, as the real section does: a check
+ * put in the queue is shown at once.
+ */
 function Harness({ start }: { start: ListItem[] | null }) {
   const [rows, setRows] = useState(start)
   const apply = (change: ShoppingChange) => {
@@ -49,6 +43,16 @@ function Harness({ start }: { start: ListItem[] | null }) {
       setRows((current) => current && applyRowChange(current, change))
     }
   }
+  actions.setChecked.mockImplementation(async (row, checked) => {
+    setRows(
+      (current) =>
+        current?.map((other) =>
+          other.id === row.id
+            ? { ...other, checked, checkedAt: checked ? T : null }
+            : other,
+        ) ?? null,
+    )
+  })
   return (
     <ListScreen
       householdId={HOUSE}
@@ -57,7 +61,7 @@ function Harness({ start }: { start: ListItem[] | null }) {
       products={[]}
       items={rows}
       apply={apply}
-      reload={reload}
+      actions={actions}
     />
   )
 }
@@ -73,6 +77,7 @@ const namesIn = (title: string) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
+  actions = fakeActions()
   templates.listAll.mockResolvedValue([])
 })
 afterEach(cleanup)
@@ -87,20 +92,11 @@ describe('ListScreen', () => {
     expect(namesIn('Pane')).toEqual(['PaneIntegrale'])
   })
 
-  it('a check is shown at once, saved, and goes to the bottom of its category', async () => {
-    items.setChecked.mockImplementation(
-      async (id: string, checked: boolean) => ({
-        ...START.find((row) => row.id === id)!,
-        checked,
-        checkedAt: LATER,
-        checkedBy: 'someone',
-        updatedAt: LATER,
-      }),
-    )
+  it('a check goes into the queue, is shown at once and goes to the bottom of its category', async () => {
     show()
     const milk = screen.getByRole('checkbox', { name: /^Latte/ })
     await userEvent.click(milk)
-    expect(items.setChecked).toHaveBeenCalledWith('i1', true)
+    expect(actions.setChecked).toHaveBeenCalledWith(START[0], true)
     expect((milk as HTMLInputElement).checked).toBe(true)
     expect(namesIn('Latticini')).toEqual(['Yogurt', 'Latte · 2 l'])
     expect(
@@ -110,18 +106,16 @@ describe('ListScreen', () => {
     ).toBeTruthy()
   })
 
-  it('a check that cannot be saved shows the error and reads the list again', async () => {
-    items.setChecked.mockRejectedValue(new DataError('network'))
+  it('a check that cannot be put in the queue shows the error', async () => {
     show()
+    actions.setChecked.mockRejectedValue(new DataError('unknown'))
     await userEvent.click(screen.getByRole('checkbox', { name: /^Yogurt/ }))
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /Connessione assente/,
+      /Qualcosa è andato storto/,
     )
-    expect(reload).toHaveBeenCalled()
   })
 
   it('"Togli i presi" asks first, then deletes only the checked items', async () => {
-    items.removeChecked.mockResolvedValue(undefined)
     show([
       ...START.slice(0, 3),
       item('i4', 'Spugne', { checked: true, checkedAt: T }),
@@ -137,14 +131,16 @@ describe('ListScreen', () => {
     expect(confirm.textContent).toContain('I suggerimenti dei prodotti restano')
 
     await userEvent.click(within(confirm).getByRole('button', { name: 'No' }))
-    expect(items.removeChecked).not.toHaveBeenCalled()
+    expect(actions.removeChecked).not.toHaveBeenCalled()
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Togli i presi (2)' }),
     )
     await userEvent.click(screen.getByRole('button', { name: 'Sì, togli' }))
-    expect(items.removeChecked).toHaveBeenCalledWith(list().id, ['i4', 'i5'])
-    expect(reload).toHaveBeenCalled()
+    expect(actions.removeChecked).toHaveBeenCalledWith(list().id, ['i4', 'i5'])
+    expect(
+      screen.queryByRole('group', { name: 'Conferma: togli i presi' }),
+    ).toBeNull()
   })
 
   it('no "Togli i presi" when nothing is checked', () => {
