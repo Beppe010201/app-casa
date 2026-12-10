@@ -40,6 +40,10 @@
           {
             "name": "zod",
             "message": "Import z from src/lib/zod.ts (CSP-safe configuration)."
+          },
+          {
+            "name": "rrule",
+            "message": "Only src/lib/recurrence/ may use rrule: call its functions instead."
           }
         ]
       }
@@ -48,7 +52,9 @@
   "overrides": [
     {
       "files": ["src/lib/ids.ts", "src/lib/ids.test.ts"],
-      "rules": { "no-restricted-properties": "off" }
+      "rules": {
+        "no-restricted-properties": "off"
+      }
     },
     {
       "files": ["src/data/**"],
@@ -60,6 +66,10 @@
               {
                 "name": "zod",
                 "message": "Import z from src/lib/zod.ts (CSP-safe configuration)."
+              },
+              {
+                "name": "rrule",
+                "message": "Only src/lib/recurrence/ may use rrule: call its functions instead."
               }
             ]
           }
@@ -99,6 +109,37 @@
                   "https://**"
                 ],
                 "message": "Only src/data/ may talk to the backend: use a repository from src/data/ instead."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/recurrence/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@supabase/*",
+                  "@supabase/**",
+                  "**/supabaseClient",
+                  "**/supabaseClient.*",
+                  "dexie",
+                  "dexie/**",
+                  "http://**",
+                  "https://**"
+                ],
+                "message": "Only src/data/ may talk to the backend or the local copy (Dexie): use a repository from src/data/ instead."
+              }
+            ],
+            "paths": [
+              {
+                "name": "zod",
+                "message": "Import z from src/lib/zod.ts (CSP-safe configuration)."
               }
             ]
           }

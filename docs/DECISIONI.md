@@ -1130,3 +1130,40 @@ Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (m
 **Non si fa ora:**
 - le colonne della differenziata (Fase 4) e dei modelli di evento (Fase 5);
 - Playwright: sarebbe una dipendenza nuova, da proporre a parte.
+
+## 2026-12-10 — Calendari: database e motore delle ripetizioni
+
+**Database (migrazione 7, `calendars`).**
+- **Tabelle:** `calendars`, `events`, `event_exceptions`, `occurrence_status`, con lo stesso modello di sicurezza della Fase 2.
+- **Calendario personale.** È visibile e modificabile **solo dal proprietario**, insieme ai suoi eventi, eccezioni e "fatto": lo garantiscono le funzioni `private.can_access_calendar` / `can_access_event`, usate dalle policy.
+- **Proprietario (`owner_id`).** Lo scrive solo il database:
+  - chi crea un calendario personale, o rende personale un calendario condiviso, ne diventa il proprietario;
+  - per i calendari condivisi resta vuoto;
+  - eliminando un account spariscono solo i suoi calendari personali.
+- **Rendere personale un calendario condiviso.** Lo può fare chiunque dei due: l'app chiederà conferma, perché l'altra persona non lo vedrà più.
+- **Calendario di partenza.** Il calendario condiviso "Casa" (🏠) viene creato per ogni casa nuova e per quelle esistenti. È una riga normale: si può modificare ed eliminare.
+- **Controlli del database.** Rifiuta orari incoerenti (insieme data e orario, fine prima dell'inizio, durata oltre un anno), regole con forme diverse da quelle previste e fusi orari inesistenti.
+- **Limite del tempo reale (accettato).** Quando un calendario diventa personale, o un evento passa in un calendario personale, sull'altro dispositivo la modifica non arriva in tempo reale: sparisce alla lettura successiva (riapertura, ritorno della rete). Per le eliminazioni arriva solo l'identificativo, come nella Spesa.
+- **Verifiche.** `rls_check`: 84 controlli (erano 61). L'Advisor non segnala avvisi nuovi.
+
+**Chiave dell'occorrenza = giorno originale (`AAAA-MM-GG`).**
+- **Perché basta il giorno.** Le ripetizioni offerte (giorno, settimana, mese, anno) danno al massimo un'occorrenza al giorno.
+- **Vantaggio.** Se si cambia l'orario di tutta la serie, i "fatto" e le eccezioni restano agganciati.
+- **Alternativa scartata:** la chiave con data e ora, che si staccherebbe a ogni cambio d'orario.
+
+**Motore (`src/lib/recurrence/`).**
+- **Isolamento.** È l'unico punto che usa `rrule`: oxlint lo vieta altrove.
+- **Calcolo.** Le ripetizioni si calcolano sull'"ora dell'orologio" e poi si convertono nel fuso Europe/Rome.
+- **Notti del cambio d'ora:**
+  - a fine marzo un evento alle 02:30 quel giorno è alle 03:30;
+  - a fine ottobre si usa la prima delle due 02:30;
+  - un evento alle 09:00 resta sempre alle 09:00.
+- **Fine "il giorno X"** (`UNTIL=AAAAMMGG`). È un **giorno**, compreso, qualunque sia l'orario. Per un futuro feed iCal andrà convertita nella forma standard con l'orario.
+- **Ripetizioni mensili:**
+  - "giorno 31": salta i mesi senza 31, come da standard;
+  - per la fine del mese c'è l'opzione separata "l'ultimo giorno";
+  - un "quinto venerdì" diventa "l'ultimo venerdì", perché non tutti i mesi lo hanno.
+- **"Questo e i successivi".**
+  - La serie vecchia finisce il giorno prima; la nuova riparte da quell'occorrenza.
+  - Se la serie finiva "dopo N volte", la nuova riceve le volte rimaste.
+  - Se l'occorrenza scelta è la prima, cambia tutta la serie.
