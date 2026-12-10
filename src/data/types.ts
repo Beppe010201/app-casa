@@ -1,6 +1,7 @@
 // The app's own data types: plain objects, independent of the backend.
 // Repositories in src/data/ convert backend rows into these.
 
+import type { Timing } from '@/lib/recurrence/expand.ts'
 import type { ListTemplatePayload } from '@/lib/shopping/templatePayload.ts'
 
 export interface AuthUser {
@@ -109,6 +110,72 @@ export interface ListTemplate {
   description: string | null
   /** Null when the saved content cannot be read (newer version or damaged). */
   content: ListTemplatePayload | null
+  updatedAt: string
+}
+
+// ---------------------------------------------------------------------------
+// Calendars (Fase 3). Same conventions as the shopping list.
+// ---------------------------------------------------------------------------
+
+export type CalendarVisibility = 'shared' | 'private'
+
+export interface Calendar {
+  id: string
+  name: string
+  /** One emoji. */
+  icon: string
+  /** "#rrggbb", from the palette. */
+  color: string
+  position: number
+  visibility: CalendarVisibility
+  /** Private calendars only: the only person who sees it. */
+  ownerId: string | null
+  /** "Eventi da spuntare": occurrences show a "done" box. */
+  trackDone: boolean
+  updatedAt: string
+}
+
+export type { Timing }
+
+export interface CalendarEvent {
+  id: string
+  calendarId: string
+  title: string
+  description: string | null
+  /** Start and end: days (all-day) or instants (timed). */
+  timing: Timing
+  /** Repetition rule (src/lib/recurrence/rule.ts); null = once. */
+  rrule: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type EventException =
+  | {
+      id: string
+      eventId: string
+      /** Original day of the occurrence ('YYYY-MM-DD'). */
+      occurrenceKey: string
+      action: 'cancelled'
+      updatedAt: string
+    }
+  | {
+      id: string
+      eventId: string
+      occurrenceKey: string
+      action: 'moved'
+      /** New start and end of the occurrence. */
+      timing: Timing
+      updatedAt: string
+    }
+
+export interface OccurrenceStatus {
+  id: string
+  eventId: string
+  occurrenceKey: string
+  done: boolean
+  doneBy: string | null
+  doneAt: string | null
   updatedAt: string
 }
 

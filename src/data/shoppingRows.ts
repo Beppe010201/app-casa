@@ -26,7 +26,7 @@ export function normalizeTimestamp(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-const isoTimestamp = z.string().transform((value, ctx) => {
+export const isoTimestamp = z.string().transform((value, ctx) => {
   const normalized = normalizeTimestamp(value)
   if (normalized === null) {
     ctx.addIssue({ code: 'custom', message: 'invalid timestamp' })

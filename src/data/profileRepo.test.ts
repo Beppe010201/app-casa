@@ -65,3 +65,31 @@ describe('profileRepo', () => {
     ).rejects.toEqual(new DataError('invalid_request'))
   })
 })
+
+describe('profileRepo: calendar filter in the preferences', () => {
+  const CAL = '22222222-2222-4222-8222-222222222222'
+
+  it('reads the hidden calendars, none when never set', async () => {
+    answer = () => ok({ preferences: { hiddenCalendars: [CAL] } })
+    expect(await profileRepo.getHiddenCalendars()).toEqual([CAL])
+    answer = () => ok({ preferences: {} })
+    expect(await profileRepo.getHiddenCalendars()).toEqual([])
+  })
+
+  it('damaged preferences do not block the app', async () => {
+    answer = () => ok({ preferences: { hiddenCalendars: 'tutti' } })
+    expect(await profileRepo.getHiddenCalendars()).toEqual([])
+  })
+
+  it('saves the filter keeping the other preferences', async () => {
+    answer = (call) =>
+      stepArgs(call, 'update')
+        ? ok(null)
+        : ok({ preferences: { theme: 'dark', hiddenCalendars: [] } })
+    await profileRepo.setHiddenCalendars([CAL, CAL])
+    expect(stepArgs(calls[1]!, 'update')).toEqual([
+      { preferences: { theme: 'dark', hiddenCalendars: [CAL] } },
+    ])
+    expect(stepArgs(calls[1]!, 'eq')).toEqual(['user_id', ME])
+  })
+})
