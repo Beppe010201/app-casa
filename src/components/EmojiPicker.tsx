@@ -1,18 +1,26 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { RadioGrid } from '@/components/RadioGrid.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import { isSingleEmoji } from '@/lib/shopping/emoji.ts'
+import { isSingleEmoji } from '@/lib/emoji/emoji.ts'
 import {
-  EMOJI_CATALOG,
+  emojiCatalog,
   type CatalogEmoji,
-} from '@/lib/shopping/emojiCatalog.ts'
+  type EmojiGroupId,
+} from '@/lib/emoji/catalog.ts'
 import { searchKey } from '@/lib/shopping/suggestions.ts'
 
 interface EmojiPickerProps {
   value: string
   onChange: (emoji: string) => void
   error?: string
+  /** Group shown first (the others follow). */
+  firstGroup?: EmojiGroupId
+}
+
+const SEARCH_EXAMPLES: Record<EmojiGroupId, string> = {
+  'food-home': 'Es. pane, frutta, igiene',
+  calendar: 'Es. medico, auto, compleanno',
 }
 
 function matches(entry: CatalogEmoji, query: string): boolean {
@@ -20,21 +28,27 @@ function matches(entry: CatalogEmoji, query: string): boolean {
 }
 
 /**
- * Emoji for a category: a grid of food and household emoji with search by
- * Italian name, or any other emoji typed or pasted.
+ * Emoji for a category or a calendar: a grid of emoji (the page's own group
+ * first) with search by Italian name, or any other emoji typed or pasted.
  */
-export function EmojiPicker({ value, onChange, error }: EmojiPickerProps) {
+export function EmojiPicker({
+  value,
+  onChange,
+  error,
+  firstGroup = 'food-home',
+}: EmojiPickerProps) {
   const titleId = useId()
   const errorId = useId()
   const [search, setSearch] = useState('')
   const [typed, setTyped] = useState('')
   const [typedError, setTypedError] = useState<string>()
 
+  const catalog = useMemo(() => emojiCatalog(firstGroup), [firstGroup])
   const query = searchKey(search)
   const shown = query
-    ? EMOJI_CATALOG.filter((entry) => matches(entry, query))
-    : EMOJI_CATALOG
-  const known = EMOJI_CATALOG.find((entry) => entry.emoji === value)
+    ? catalog.filter((entry) => matches(entry, query))
+    : catalog
+  const known = catalog.find((entry) => entry.emoji === value)
 
   function applyTyped() {
     const emoji = typed.trim()
@@ -86,7 +100,7 @@ export function EmojiPicker({ value, onChange, error }: EmojiPickerProps) {
       <TextField
         label="Cerca"
         type="search"
-        placeholder="Es. pane, frutta, igiene"
+        placeholder={SEARCH_EXAMPLES[firstGroup]}
         value={search}
         onChange={setSearch}
         // Enter while searching does not save the whole form

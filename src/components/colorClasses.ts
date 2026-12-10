@@ -17,7 +17,7 @@ const BACKGROUNDS: Record<string, string> = {
   '#57534e': 'bg-[#57534e]',
 }
 
-/** A color outside the palette (written by hand in the database) is shown grey. */
-export function categoryBackground(color: string | null): string {
+/** Background class of a palette color; one outside the palette (written by hand in the database) is shown grey. */
+export function colorBackground(color: string | null): string {
   return (color && BACKGROUNDS[color]) || 'bg-slate-400'
 }

@@ -16,7 +16,7 @@ import {
   sortCategories,
 } from '@/lib/shopping/grouping.ts'
 import { AddItemForm } from './AddItemForm.tsx'
-import { categoryBackground } from './categoryColors.ts'
+import { colorBackground } from '@/components/colorClasses.ts'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
 import { ListSettings } from './ListSettings.tsx'
@@ -148,7 +148,7 @@ export function ListScreen({
                 <h3 className="flex flex-wrap items-center gap-x-2 border-b border-slate-200 pb-1 font-medium">
                   <span
                     aria-hidden="true"
-                    className={`size-3 shrink-0 rounded-full ${categoryBackground(group.category?.color ?? null)}`}
+                    className={`size-3 shrink-0 rounded-full ${colorBackground(group.category?.color ?? null)}`}
                   />
                   {group.category && (
                     <span aria-hidden="true">{group.category.icon}</span>

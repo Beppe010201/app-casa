@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { RadioGrid } from '@/components/RadioGrid.tsx'
-import { PALETTE } from '@/lib/shopping/palette.ts'
-import { categoryBackground } from './categoryColors.ts'
+import { PALETTE } from '@/lib/palette.ts'
+import { colorBackground } from './colorClasses.ts'
 
 interface ColorPickerProps {
   value: string
@@ -49,7 +49,7 @@ export function ColorPicker({ value, onChange, error }: ColorPickerProps) {
           ) : null
         }
         optionClassName={(color, checked) =>
-          `flex aspect-square min-h-11 items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:outline-none ${categoryBackground(color.value)} ${
+          `flex aspect-square min-h-11 items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:outline-none ${colorBackground(color.value)} ${
             checked ? 'ring-2 ring-slate-900 ring-offset-2' : ''
           }`
         }

@@ -18,6 +18,9 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
 - **2026-12-09 – Peso dell'app**: con Dexie lo script unico è di circa 736 KB (210 KB compressi) e Vite avvisa
   sopra i 500 KB. Si può dividere in parti caricate solo quando servono (es. Impostazioni, Modelli). _(Claude,
   passo 2 della Fase 2b)_
+- **2026-12-10 – Selettore di emoji**: la griglia è una sola, con il gruppo della pagina in testa. Si potrebbero
+  mostrare i titoli dei gruppi ("Calendari", "Cibo e casa") dentro la griglia, senza rompere lo spostamento con le
+  frecce. _(Claude, Fase 3)_
 
 ## Fatte o scartate
 

@@ -7,11 +7,11 @@ import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ShoppingCategory } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { nextPosition } from '@/lib/shopping/ordering.ts'
-import { PALETTE } from '@/lib/shopping/palette.ts'
+import { PALETTE } from '@/lib/palette.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
 import { categoryFormSchema } from '@/lib/validation/shoppingForms.ts'
-import { ColorPicker } from './ColorPicker.tsx'
-import { EmojiPicker } from './EmojiPicker.tsx'
+import { ColorPicker } from '@/components/ColorPicker.tsx'
+import { EmojiPicker } from '@/components/EmojiPicker.tsx'
 
 interface CategoryEditorProps {
   householdId: string

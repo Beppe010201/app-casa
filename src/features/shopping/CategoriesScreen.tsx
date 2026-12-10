@@ -9,7 +9,7 @@ import type { ShoppingCategory } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { sortCategories } from '@/lib/shopping/grouping.ts'
 import { moveRow } from '@/lib/shopping/ordering.ts'
-import { categoryBackground } from './categoryColors.ts'
+import { colorBackground } from '@/components/colorClasses.ts'
 import { CategoryEditor } from './CategoryEditor.tsx'
 
 interface CategoriesScreenProps {
@@ -124,7 +124,7 @@ export function CategoriesScreen({
                 <span className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center gap-x-2 py-1">
                   <span
                     aria-hidden="true"
-                    className={`size-3 shrink-0 rounded-full ${categoryBackground(category.color)}`}
+                    className={`size-3 shrink-0 rounded-full ${colorBackground(category.color)}`}
                   />
                   <span aria-hidden="true" className="text-xl">
                     {category.icon}

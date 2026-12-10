@@ -1,5 +1,8 @@
-// Emoji offered by the category picker: food and household, with Italian names
-// for the search. Any other emoji can be typed or pasted (checked as one emoji).
+// Emoji offered by the picker, in groups, with Italian names for the search.
+// Each page shows its own group first: the shopping categories "Cibo e casa",
+// the calendars "Calendari". An emoji in more than one group appears once and
+// is found with the words of all its groups. Any other emoji can be typed or
+// pasted (checked as one emoji).
 
 export interface CatalogEmoji {
   emoji: string
@@ -9,7 +12,7 @@ export interface CatalogEmoji {
   keywords?: string
 }
 
-export const EMOJI_CATALOG: readonly CatalogEmoji[] = [
+const FOOD_HOME: readonly CatalogEmoji[] = [
   // Frutta e verdura
   { emoji: '🍎', name: 'mela', keywords: 'frutta' },
   { emoji: '🍐', name: 'pera', keywords: 'frutta' },
@@ -131,3 +134,121 @@ export const EMOJI_CATALOG: readonly CatalogEmoji[] = [
   { emoji: '🛒', name: 'carrello', keywords: 'spesa varie' },
   { emoji: '📦', name: 'pacco', keywords: 'varie altro' },
 ]
+
+const CALENDAR: readonly CatalogEmoji[] = [
+  { emoji: '📅', name: 'calendario', keywords: 'appuntamento agenda data' },
+  { emoji: '🗓️', name: 'agenda', keywords: 'calendario programma settimana' },
+  { emoji: '🏠', name: 'casa', keywords: 'famiglia condiviso' },
+  {
+    emoji: '🔧',
+    name: 'manutenzione',
+    keywords: 'attrezzi riparazione chiave',
+  },
+  {
+    emoji: '🛠️',
+    name: 'lavori',
+    keywords: 'attrezzi manutenzione riparazioni',
+  },
+  { emoji: '🧹', name: 'faccende', keywords: 'pulizie casa' },
+  {
+    emoji: '🚗',
+    name: 'auto',
+    keywords: 'macchina tagliando revisione bollo assicurazione',
+  },
+  { emoji: '🎂', name: 'compleanno', keywords: 'torta festa auguri' },
+  { emoji: '🎉', name: 'festa', keywords: 'evento anniversario celebrazione' },
+  { emoji: '❤️', name: 'coppia', keywords: 'anniversario amore cuore' },
+  { emoji: '🦷', name: 'dentista', keywords: 'denti medico visita' },
+  { emoji: '🏥', name: 'medico', keywords: 'ospedale visita salute esami' },
+  { emoji: '🩺', name: 'visita medica', keywords: 'medico salute controllo' },
+  {
+    emoji: '💊',
+    name: 'farmaci',
+    keywords: 'medicine pastiglie terapia medico',
+  },
+  { emoji: '👶', name: 'bambini', keywords: 'figli neonato pediatra' },
+  { emoji: '🐶', name: 'cane', keywords: 'animali veterinario' },
+  { emoji: '🐱', name: 'gatto', keywords: 'animali veterinario' },
+  { emoji: '✈️', name: 'viaggio', keywords: 'aereo volo vacanza' },
+  { emoji: '🏖️', name: 'vacanze', keywords: 'mare ferie viaggio' },
+  {
+    emoji: '💡',
+    name: 'luce',
+    keywords: 'bollette energia elettricità utenze',
+  },
+  {
+    emoji: '🔥',
+    name: 'gas',
+    keywords: 'bollette riscaldamento caldaia utenze',
+  },
+  {
+    emoji: '🚿',
+    name: 'doccia',
+    keywords: 'acqua bagno idraulico bollette utenze',
+  },
+  {
+    emoji: '🧾',
+    name: 'scadenze',
+    keywords: 'bollette ricevute tasse pagamenti',
+  },
+  {
+    emoji: '💶',
+    name: 'soldi',
+    keywords: 'pagamenti spese tasse banca bollette',
+  },
+  { emoji: '💼', name: 'lavoro', keywords: 'ufficio riunione' },
+  { emoji: '🎓', name: 'scuola', keywords: 'università studio esami corso' },
+  {
+    emoji: '⚽',
+    name: 'sport',
+    keywords: 'calcio palestra partita allenamento',
+  },
+  { emoji: '🎵', name: 'musica', keywords: 'concerto lezione' },
+  { emoji: '📞', name: 'telefonata', keywords: 'chiamare telefono' },
+  { emoji: '🌱', name: 'giardino', keywords: 'piante orto' },
+  { emoji: '♻️', name: 'raccolta differenziata', keywords: 'rifiuti riciclo' },
+  {
+    emoji: '🗑️',
+    name: 'rifiuti',
+    keywords: 'spazzatura immondizia secchio raccolta',
+  },
+]
+
+export type EmojiGroupId = 'food-home' | 'calendar'
+
+export interface EmojiGroup {
+  id: EmojiGroupId
+  label: string
+  entries: readonly CatalogEmoji[]
+}
+
+export const EMOJI_GROUPS: readonly EmojiGroup[] = [
+  { id: 'food-home', label: 'Cibo e casa', entries: FOOD_HOME },
+  { id: 'calendar', label: 'Calendari', entries: CALENDAR },
+]
+
+/**
+ * All the emoji, the chosen group first. An emoji in more than one group
+ * appears once, with the name of the first group and the words of all.
+ */
+export function emojiCatalog(first: EmojiGroupId): CatalogEmoji[] {
+  const groups = [
+    ...EMOJI_GROUPS.filter((group) => group.id === first),
+    ...EMOJI_GROUPS.filter((group) => group.id !== first),
+  ]
+  const byEmoji = new Map<string, CatalogEmoji>()
+  for (const group of groups) {
+    for (const entry of group.entries) {
+      const known = byEmoji.get(entry.emoji)
+      if (!known) {
+        byEmoji.set(entry.emoji, { ...entry })
+        continue
+      }
+      const words = [known.keywords, entry.name, entry.keywords]
+        .filter(Boolean)
+        .join(' ')
+      byEmoji.set(entry.emoji, { ...known, keywords: words })
+    }
+  }
+  return [...byEmoji.values()]
+}

@@ -1,4 +1,4 @@
-// Fixed palette for categories (and, later, stores): 12 colors dark enough to
+// Fixed palette for categories and calendars (and, later, stores): 12 colors dark enough to
 // carry white text and to be told apart. The database stores the #rrggbb value.
 
 export interface PaletteColor {

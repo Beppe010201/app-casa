@@ -8,14 +8,20 @@ import { EmojiPicker } from './EmojiPicker.tsx'
 const onSubmit = vi.fn((event: Event) => event.preventDefault())
 
 /** Inside a form, to check that Enter never saves the whole form. */
-function Harness({ start = '' }: { start?: string }) {
+function Harness({
+  start = '',
+  firstGroup,
+}: {
+  start?: string
+  firstGroup?: 'food-home' | 'calendar'
+}) {
   const [value, setValue] = useState(start)
   return (
     <form
       onSubmit={(event) => onSubmit(event.nativeEvent)}
       aria-label="Categoria"
     >
-      <EmojiPicker value={value} onChange={setValue} />
+      <EmojiPicker value={value} onChange={setValue} firstGroup={firstGroup} />
     </form>
   )
 }
@@ -71,6 +77,27 @@ describe('EmojiPicker', () => {
     expect(screen.getByText('Scrivi una sola emoji')).toBeTruthy()
     // The emoji chosen before stays
     expect(chosen()?.textContent).toBe('🥛')
+  })
+
+  it('categories show food and household first, calendars their own group', () => {
+    render(<Harness />)
+    expect(radios()[0]?.textContent).toBe('🍎')
+    cleanup()
+    render(<Harness firstGroup="calendar" />)
+    expect(radios()[0]?.textContent).toBe('📅')
+    expect(
+      (screen.getByLabelText('Cerca') as HTMLInputElement).placeholder,
+    ).toBe('Es. medico, auto, compleanno')
+  })
+
+  it('Italian words of the calendar group: one result per emoji', async () => {
+    render(<Harness firstGroup="calendar" />)
+    await userEvent.type(screen.getByLabelText('Cerca'), 'compleanno')
+    expect(radios().map((radio) => radio.textContent)).toEqual(['🎂'])
+    await userEvent.clear(screen.getByLabelText('Cerca'))
+    // Found also with the word of the food group ("torta")
+    await userEvent.type(screen.getByLabelText('Cerca'), 'torta')
+    expect(radios().map((radio) => radio.textContent)).toContain('🎂')
   })
 
   it('Enter in the search does not save the form', async () => {

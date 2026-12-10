@@ -6,8 +6,8 @@ import {
   UNIT_MAX_LENGTH,
   type QuantityResult,
 } from '@/lib/shopping/quantity.ts'
-import { isSingleEmoji } from '@/lib/shopping/emoji.ts'
-import { PALETTE } from '@/lib/shopping/palette.ts'
+import { isSingleEmoji } from '@/lib/emoji/emoji.ts'
+import { PALETTE } from '@/lib/palette.ts'
 import { productKey } from '@/lib/shopping/suggestions.ts'
 import { z } from '@/lib/zod.ts'
 
