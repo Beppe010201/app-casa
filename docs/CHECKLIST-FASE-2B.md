@@ -1,5 +1,8 @@
 # Checklist di prova – Fase 2b (lista spesa offline)
 
+**Fase chiusa il 2026-12-10**: unita su `main` e pubblicata in produzione. La prova reale in due su prod (sezione 8)
+si segnala durante l'uso.
+
 Segna `[x]` ciò che hai provato con esito positivo, `[-]` ciò che salti (con il motivo). `[-]` nelle sezioni 0–7 = non provato, verifica durante l'uso reale. Le prove 1–7 si fanno
 sull'**anteprima** del ramo `fase-2b` (`https://fase-2b.app-casa-3bn.pages.dev`, collegata a `casa-dev`), con
 `prova1` sul telefono e `prova3` sul PC (stessa casa). La prova 8 si fa in **produzione**, dopo l'unione su `main`.

@@ -2,7 +2,17 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
+## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (completata il 2026-12-10)
+
+Prove: [CHECKLIST-FASE-2B.md](CHECKLIST-FASE-2B.md) (scelta dell'utente: prova minima; il resto si verifica durante
+l'uso reale). Unita su `main` e pubblicata in produzione il 2026-12-10, senza migrazioni nuove. **Fase 2
+completata.**
+
+### Metodo di lavoro
+
+- Nuova regola 13 in `CLAUDE.md` (dalla Fase 3): un ramo per fase, piano completo approvato all'inizio, poi lavoro
+  in autonomia fino alla fine; conferma solo per dipendenze nuove, `casa-prod`, operazioni distruttive, deviazioni
+  dal piano e dubbi sui requisiti; checklist finale breve (massimo 15–20 voci).
 
 ### Prova completa (passo 6)
 
