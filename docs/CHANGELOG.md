@@ -4,6 +4,11 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
 
+### Prova completa (passo 6)
+
+- Checklist della prova manuale: [CHECKLIST-FASE-2B.md](CHECKLIST-FASE-2B.md) (un telefono senza rete, regole dei
+  conflitti in due, liste, rete instabile, due schede, "Esci", tutto il resto con la rete, produzione).
+
 ### Interfaccia senza rete (passo 5, ramo `fase-2b`)
 
 - Riga con le modifiche in attesa sopra le pagine della Spesa; avvisi raggruppati per le modifiche scartate, con
