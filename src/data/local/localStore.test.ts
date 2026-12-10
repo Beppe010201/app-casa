@@ -253,3 +253,84 @@ describe('local copy: users', () => {
     expect(persist).toHaveBeenCalledOnce()
   })
 })
+
+describe('local copy: queue of changes', () => {
+  const check = (id: string) => ({
+    kind: 'item.check' as const,
+    id,
+    listId: LIST_ID,
+    checked: true,
+  })
+  const ID_A = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  const ID_B = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+
+  it('keeps the changes in the order they were made', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readQueue()).toEqual({ queue: [], unreadable: 0 })
+
+    const first = await store.enqueue(check(ID_A), T)
+    const second = await store.enqueue(check(ID_B), LATER)
+    expect(second.seq).toBeGreaterThan(first.seq)
+    expect((await store.readQueue()).queue).toEqual([first, second])
+  })
+
+  it('counts failed attempts and removes a finished change with its answer', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveItems(LIST_ID, [item(ID_A, 'Latte')])
+    const entry = await store.enqueue(check(ID_A), T)
+    await store.countAttempt(entry.seq)
+    expect((await store.readQueue()).queue[0]?.attempts).toBe(1)
+
+    const answer = item(ID_A, 'Latte', { checked: true, updatedAt: LATER })
+    await store.finish(entry.seq, {
+      table: 'items',
+      kind: 'upsert',
+      row: answer,
+    })
+    expect((await store.readQueue()).queue).toEqual([])
+    expect(await store.readItems(LIST_ID)).toEqual([answer])
+  })
+
+  it('removes and counts records it cannot read', async () => {
+    const store = localStore.forUser(ME)
+    const good = await store.enqueue(check(ID_A), T)
+    await writeRaw(ME, 'outbox', {
+      operation: { kind: 'item.fly' },
+      attempts: 0,
+    })
+    expect(await store.readQueue()).toEqual({ queue: [good], unreadable: 1 })
+    expect(await store.readQueue()).toEqual({ queue: [good], unreadable: 0 })
+  })
+
+  it('survives closing the app and goes away with "Esci"', async () => {
+    await localStore.forUser(ME).enqueue(check(ID_A), T)
+    await localStore.remove(OTHER) // another user: closes nothing of mine
+    expect((await localStore.forUser(ME).readQueue()).queue).toHaveLength(1)
+    await localStore.remove(ME)
+    expect((await localStore.forUser(ME).readQueue()).queue).toEqual([])
+  })
+})
+
+describe('local copy: upgrade from version 1 (before the queue)', () => {
+  it('keeps the saved data and adds the queue', async () => {
+    const old = new Dexie(localDbName(ME))
+    old.version(1).stores({
+      meta: 'key',
+      categories: 'id',
+      lists: 'id',
+      items: 'id, listId',
+      products: 'id',
+      templates: 'id',
+    })
+    await old.table('meta').put({ key: 'session', value: SESSION })
+    old.close()
+
+    const store = localStore.forUser(ME)
+    expect(await store.readSession()).toEqual(SESSION)
+    await store.enqueue(
+      { kind: 'item.remove', id: OTHER_LIST, listId: LIST_ID },
+      T,
+    )
+    expect((await store.readQueue()).queue).toHaveLength(1)
+  })
+})

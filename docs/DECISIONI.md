@@ -1024,3 +1024,37 @@ parti caricate solo quando servono è annotato in `docs/IDEE-RIFINITURA.md`.
 
 **Alternative scartate.** Salvare noi l'utente in un posto in più: un altro dato personale sul dispositivo, quando
 la sessione salvata c'è già. Mostrare la schermata di accesso senza rete: al supermercato la lista non si aprirebbe.
+
+## 2026-12-10 — Coda delle modifiche: invio, errori, tentativi (passo 3 della 2b)
+
+**Dove.** `src/data/sync/`: `operations.ts` (le modifiche ammesse senza rete, controllate con Zod anche quando si
+rileggono), `sendOperation.ts` (invio con i repository di sempre, quindi stesse RLS), `syncEngine.ts` (il ciclo di
+invio), `pending.ts` (funzioni pure: dati del server + modifiche in coda = ciò che si vede). La coda è la tabella
+`outbox` della copia locale (versione 2 del database sul dispositivo; Dexie aggiunge la tabella e conserva i dati
+della versione 1).
+
+**Ordine.** Una modifica alla volta, nell'ordine in cui è stata fatta. Se una non parte per mancanza di rete, il
+ciclo si ferma lì: le successive non la superano (es. "crea lista" prima di "aggiungi voce a quella lista").
+
+**Tentativi.** Dopo un errore di rete si riprova dopo 2 s, 5 s, 15 s, 30 s, poi ogni minuto, senza limite e senza
+scartare nulla. Si riprova subito quando torna la connessione (evento `online`) o quando l'app torna in primo
+piano. Anche sessione da rinnovare e "troppe richieste" fanno solo aspettare.
+
+**Esito per tipo di errore.**
+
+| Errore del server | Esito |
+| --- | --- |
+| Inserimento già presente (risposta persa, invio ripetuto) | riuscito |
+| Voce o lista non più esistente (modifica, spunta, archiviazione) | scartata in silenzio (vince l'eliminazione) |
+| Voce aggiunta a una lista eliminata | scartata, con avviso (il nome della lista è salvato nella modifica) |
+| Categoria eliminata nel frattempo (voce nuova o modificata) | si riprova **senza categoria**, come fa il database con le voci esistenti |
+| Permessi, dati non validi | scartata, con avviso |
+| Errore inatteso | fino a 5 tentativi, poi scartata con avviso (una modifica "avvelenata" non blocca la coda per sempre) |
+| Modifica salvata da un'altra versione dell'app e non leggibile | tolta e contata, con avviso |
+
+**Più schede aperte.** Una sola scheda alla volta invia (Web Locks del browser, `casa-sync-<utente>`): le altre
+aspettano il turno e trovano la coda già vuota. Gli invii ripetuti sono comunque innocui (identificativi scelti
+dall'app).
+
+**Alternativa scartata.** Unire più modifiche della stessa voce prima dell'invio: meno richieste, ma regole più
+difficili da provare. Le code reali sono di poche decine di modifiche.

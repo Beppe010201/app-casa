@@ -12,6 +12,8 @@ export interface NewList {
   kind?: ListKind
   templateId?: string | null
   position: number
+  /** Chosen by the app when the list may be sent again (offline queue). */
+  id?: string
 }
 
 export type ListChanges = Partial<Pick<ShoppingList, 'name' | 'archived'>>
@@ -32,7 +34,7 @@ async function create(input: NewList): Promise<ShoppingList> {
   const { data, error } = await getSupabase()
     .from('lists')
     .insert({
-      id: newId(),
+      id: input.id ?? newId(),
       household_id: input.householdId,
       name: input.name,
       kind: input.kind ?? 'shopping',

@@ -4,6 +4,15 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
 
+### Coda delle modifiche (passo 3, ramo `fase-2b`)
+
+- Nuova coda delle modifiche sul dispositivo (`src/data/sync/`): voci (aggiungere, modificare, spuntare,
+  eliminare, "Togli i presi") e liste (creare, rinominare, archiviare). Invio in ordine, nuovi tentativi con
+  attese crescenti, ripartenza al ritorno della rete; esiti per tipo di errore in `DECISIONI.md`.
+- Copia locale alla versione 2 (tabella della coda), con i dati della versione 1 conservati.
+- Liste e voci accettano un identificativo scelto dall'app: un invio ripetuto non crea doppioni.
+- Non ancora collegata alle schermate (passo 4). 37 test nuovi (510 in tutto).
+
 ### Copia locale (passo 2, ramo `fase-2b`)
 
 - Nuova copia locale sul dispositivo (`src/data/local/`, Dexie): profilo e casa, categorie, liste, voci,

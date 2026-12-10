@@ -17,6 +17,8 @@ export interface ItemFields {
 export interface NewItem extends ItemFields {
   householdId: string
   listId: string
+  /** Chosen by the app when the item may be sent again (offline queue). */
+  id?: string
 }
 
 export type ItemChanges = Partial<ItemFields>
@@ -34,7 +36,7 @@ function toColumns(changes: ItemChanges): Record<string, unknown> {
 
 function insertRow(item: NewItem) {
   return {
-    id: newId(),
+    id: item.id ?? newId(),
     household_id: item.householdId,
     list_id: item.listId,
     ...toColumns(item),

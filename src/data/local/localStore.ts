@@ -31,6 +31,11 @@ import {
   localTemplateSchema,
   parseAll,
 } from './localSchemas.ts'
+import {
+  queuedOperationSchema,
+  type PendingOperation,
+  type QueuedOperation,
+} from '../sync/operations.ts'
 
 const NAME_PREFIX = 'casa-locale-'
 
@@ -53,6 +58,8 @@ class LocalDb extends Dexie {
   items!: Table<ListItem, string>
   products!: Table<Product, string>
   templates!: Table<ListTemplate, string>
+  /** Changes waiting for the server, in order (seq given by the database). */
+  outbox!: Table<QueuedOperation, number, Omit<QueuedOperation, 'seq'>>
 
   constructor(name: string) {
     super(name)
@@ -65,6 +72,7 @@ class LocalDb extends Dexie {
       products: 'id',
       templates: 'id',
     })
+    this.version(2).stores({ outbox: '++seq' })
   }
 }
 
@@ -143,7 +151,22 @@ function storeFor(userId: string, db: LocalDb) {
     db.items,
     db.products,
     db.templates,
+    db.outbox,
   ]
+
+  /** Applies a change unless the stored row is newer (inside a transaction). */
+  async function putChange(change: ShoppingChange): Promise<void> {
+    const table = db[change.table] as Table<
+      ShoppingCategory | ShoppingList | ListItem | Product,
+      string
+    >
+    const id = change.kind === 'delete' ? change.id : change.row.id
+    const stored = await table.get(id)
+    const [next] = applyRowChange(stored ? [stored] : [], change)
+    if (next === undefined) await table.delete(id)
+    else if (next !== stored) await table.put(next)
+    if (change.table === 'lists') await dropItemsOfHiddenLists(db)
+  }
 
   return {
     /** Profile and house of the last start, if they belong to this user. */
@@ -221,18 +244,7 @@ function storeFor(userId: string, db: LocalDb) {
      * an older version never replaces a newer one.
      */
     async applyChange(change: ShoppingChange): Promise<void> {
-      await db.transaction('rw', allTables, async () => {
-        const table = db[change.table] as Table<
-          ShoppingCategory | ShoppingList | ListItem | Product,
-          string
-        >
-        const id = change.kind === 'delete' ? change.id : change.row.id
-        const stored = await table.get(id)
-        const [next] = applyRowChange(stored ? [stored] : [], change)
-        if (next === undefined) await table.delete(id)
-        else if (next !== stored) await table.put(next)
-        if (change.table === 'lists') await dropItemsOfHiddenLists(db)
-      })
+      await db.transaction('rw', allTables, () => putChange(change))
     },
 
     /** Templates, or null if never saved (or unreadable). */
@@ -253,6 +265,55 @@ function storeFor(userId: string, db: LocalDb) {
         await db.templates.bulkPut([...templates])
         await db.meta.put({ key: TEMPLATES_KEY, value: true })
       })
+    },
+
+    /** Puts a change at the end of the queue. */
+    async enqueue(
+      operation: PendingOperation,
+      queuedAt: string,
+    ): Promise<QueuedOperation> {
+      const record = { operation, queuedAt, attempts: 0 }
+      const seq = await db.outbox.add(record)
+      return { seq, ...record }
+    },
+
+    /**
+     * The queue in order. Records that cannot be read (written by another app
+     * version) cannot be sent: they are removed and counted.
+     */
+    async readQueue(): Promise<{
+      queue: QueuedOperation[]
+      unreadable: number
+    }> {
+      return db.transaction('rw', allTables, async () => {
+        const queue: QueuedOperation[] = []
+        const bad: number[] = []
+        for (const record of await db.outbox.orderBy('seq').toArray()) {
+          const parsed = queuedOperationSchema.safeParse(record)
+          if (parsed.success) queue.push(parsed.data)
+          else bad.push(record.seq)
+        }
+        await db.outbox.bulkDelete(bad)
+        return { queue, unreadable: bad.length }
+      })
+    },
+
+    /** The server has it (change: its answer) or it was discarded. */
+    async finish(seq: number, change: ShoppingChange | null): Promise<void> {
+      await db.transaction('rw', allTables, async () => {
+        await db.outbox.delete(seq)
+        if (change) await putChange(change)
+      })
+    },
+
+    /** One more failed send. */
+    async countAttempt(seq: number): Promise<void> {
+      await db.outbox
+        .where('seq')
+        .equals(seq)
+        .modify((record) => {
+          record.attempts += 1
+        })
     },
   }
 }

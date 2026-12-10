@@ -1,0 +1,83 @@
+// Changes that wait in the queue on the device (the "outbox"), until the
+// server receives them. Only the changes allowed without a connection
+// (docs/DECISIONI.md, "Lista spesa offline"). Each one carries everything
+// needed to send it later, also after the app was closed.
+
+import { z } from '@/lib/zod.ts'
+
+const id = z.string().min(1)
+
+const itemFieldsSchema = z.object({
+  name: z.string(),
+  quantity: z.number().nullable(),
+  unit: z.string().nullable(),
+  categoryId: id.nullable(),
+  note: z.string().nullable(),
+})
+
+export const pendingOperationSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('item.add'),
+    item: itemFieldsSchema.extend({
+      id,
+      householdId: id,
+      listId: id,
+    }),
+    /** Only for the message if the list was deleted meanwhile. */
+    listName: z.string(),
+  }),
+  z.object({
+    kind: z.literal('item.update'),
+    id,
+    listId: id,
+    /** Only the changed fields: changes to other fields are not overwritten. */
+    changes: itemFieldsSchema.partial(),
+  }),
+  z.object({
+    kind: z.literal('item.check'),
+    id,
+    listId: id,
+    checked: z.boolean(),
+  }),
+  z.object({ kind: z.literal('item.remove'), id, listId: id }),
+  z.object({
+    kind: z.literal('item.removeChecked'),
+    listId: id,
+    /** The items the person saw checked ("Togli i presi"). */
+    ids: z.array(id),
+  }),
+  z.object({
+    kind: z.literal('list.create'),
+    list: z.object({
+      id,
+      householdId: id,
+      name: z.string(),
+      kind: z.enum(['shopping', 'checklist', 'generic']),
+      position: z.number().int(),
+    }),
+  }),
+  z.object({
+    kind: z.literal('list.update'),
+    id,
+    changes: z.object({ name: z.string(), archived: z.boolean() }).partial(),
+  }),
+])
+
+export type PendingOperation = z.infer<typeof pendingOperationSchema>
+
+/** A change in the queue: the order is the order of seq. */
+export interface QueuedOperation {
+  seq: number
+  operation: PendingOperation
+  /** When it was made on the device (ISO, UTC). */
+  queuedAt: string
+  /** Failed sends so far. */
+  attempts: number
+}
+
+export const queuedOperationSchema = z.object({
+  seq: z.number().int(),
+  operation: pendingOperationSchema,
+  queuedAt: z.string().min(1),
+  attempts: z.number().int().min(0),
+}) satisfies z.ZodType<QueuedOperation>
