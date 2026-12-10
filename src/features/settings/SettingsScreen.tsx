@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import {
+  CalendarIcon,
   HomeIcon,
   MailIcon,
   StarIcon,
@@ -41,6 +42,12 @@ function entries(isOwner: boolean): SettingsEntry[] {
       description: 'Da qui arrivano i suggerimenti: correggi o dimentica',
       icon: <StarIcon />,
       route: { name: 'products' },
+    },
+    {
+      label: 'Calendari',
+      description: 'Nome, emoji, colore, chi lo vede, eventi da spuntare',
+      icon: <CalendarIcon />,
+      route: { name: 'calendars' },
     },
     {
       label: 'Modelli',

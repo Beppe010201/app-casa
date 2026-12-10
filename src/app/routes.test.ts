@@ -9,6 +9,7 @@ import {
 } from './routes.ts'
 
 const LIST = '44444444-4444-4444-8444-444444444444'
+const EVENT = '55555555-5555-4555-8555-555555555555'
 
 const ALL_ROUTES: Route[] = [
   { name: 'lists' },
@@ -20,6 +21,14 @@ const ALL_ROUTES: Route[] = [
   { name: 'categories' },
   { name: 'products' },
   { name: 'templates' },
+  { name: 'calendars' },
+  { name: 'calendar', view: 'agenda', date: null },
+  { name: 'calendar', view: 'month', date: '2027-01-15' },
+  { name: 'calendar', view: 'week', date: null },
+  { name: 'event', eventId: EVENT, key: null },
+  { name: 'event', eventId: EVENT, key: '2027-01-11' },
+  { name: 'newEvent', date: null },
+  { name: 'newEvent', date: '2027-01-15' },
 ]
 
 describe('parseHash', () => {
@@ -38,6 +47,18 @@ describe('parseHash', () => {
     ['#/impostazioni/categorie', { name: 'categories' }],
     ['#/impostazioni/prodotti', { name: 'products' }],
     ['#/impostazioni/modelli', { name: 'templates' }],
+    ['#/impostazioni/calendari', { name: 'calendars' }],
+    ['#/calendari', { name: 'calendar', view: 'agenda', date: null }],
+    ['#/calendari/mese', { name: 'calendar', view: 'month', date: null }],
+    [
+      '#/calendari/settimana/2027-03-28',
+      { name: 'calendar', view: 'week', date: '2027-03-28' },
+    ],
+    [
+      `#/calendari/evento/${EVENT}/2027-01-11`,
+      { name: 'event', eventId: EVENT, key: '2027-01-11' },
+    ],
+    ['#/calendari/nuovo', { name: 'newEvent', date: null }],
   ])('%s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route)
   })
@@ -52,6 +73,12 @@ describe('parseHash', () => {
       '#/impostazioni/casa/x',
       '#/casa',
       '#/spesa/<script>',
+      '#/calendari/anno',
+      '#/calendari/mese/2027-02-30',
+      '#/calendari/mese/2027-01-01/x',
+      '#/calendari/evento/123',
+      `#/calendari/evento/${EVENT}/ieri`,
+      '#/calendari/nuovo/domani',
     ]) {
       expect(parseHash(hash)).toEqual(HOME_ROUTE)
     }
@@ -76,6 +103,14 @@ describe('hashOf, sectionOf, titleOf', () => {
       'settings',
       'settings',
       'settings',
+      'settings',
+      'calendar',
+      'calendar',
+      'calendar',
+      'calendar',
+      'calendar',
+      'calendar',
+      'calendar',
     ])
     expect(ALL_ROUTES.map(titleOf)).toEqual([
       'Spesa',
@@ -87,6 +122,14 @@ describe('hashOf, sectionOf, titleOf', () => {
       'Categorie',
       'Prodotti frequenti',
       'Modelli',
+      'Calendari',
+      'Calendari',
+      'Calendari',
+      'Calendari',
+      'Evento',
+      'Evento',
+      'Nuovo evento',
+      'Nuovo evento',
     ])
   })
 })

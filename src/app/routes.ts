@@ -2,6 +2,11 @@
 // own address, so the phone's Back button returns to the previous screen instead
 // of closing the app. No library: a few lines, the CSP does not change.
 
+import { isLocalDate, type LocalDate } from '@/lib/recurrence/localDate.ts'
+
+/** Views of the Calendars section. */
+export type CalendarView = 'agenda' | 'month' | 'week'
+
 export type Route =
   | { name: 'lists' }
   | { name: 'list'; listId: string }
@@ -12,6 +17,12 @@ export type Route =
   | { name: 'categories' }
   | { name: 'products' }
   | { name: 'templates' }
+  | { name: 'calendars' }
+  /** date: the day shown (null = today) */
+  | { name: 'calendar'; view: CalendarView; date: LocalDate | null }
+  /** key: the occurrence opened (null = the first one) */
+  | { name: 'event'; eventId: string; key: LocalDate | null }
+  | { name: 'newEvent'; date: LocalDate | null }
 
 /** The screen shown when the address is empty or unknown. */
 export const HOME_ROUTE: Route = { name: 'lists' }
@@ -25,6 +36,48 @@ const SETTINGS_PAGES: Record<string, Route> = {
   categorie: { name: 'categories' },
   prodotti: { name: 'products' },
   modelli: { name: 'templates' },
+  calendari: { name: 'calendars' },
+}
+
+const VIEW_SLUGS: Record<string, CalendarView> = {
+  agenda: 'agenda',
+  mese: 'month',
+  settimana: 'week',
+}
+
+const SLUG_OF_VIEW: Record<CalendarView, string> = {
+  agenda: 'agenda',
+  month: 'mese',
+  week: 'settimana',
+}
+
+/** "#/calendari/…": views, events and new events. */
+function parseCalendar(parts: string[]): Route {
+  const [page, first, second, ...rest] = parts
+  if (rest.length > 0) return HOME_ROUTE
+  if (page === undefined)
+    return { name: 'calendar', view: 'agenda', date: null }
+  const date = (value: string | undefined) =>
+    value === undefined ? null : isLocalDate(value) ? value : undefined
+  if (page === 'evento') {
+    if (first === undefined || !UUID.test(first)) return HOME_ROUTE
+    const key = date(second)
+    return key === undefined
+      ? HOME_ROUTE
+      : { name: 'event', eventId: first.toLowerCase(), key }
+  }
+  if (page === 'nuovo') {
+    const day = date(first)
+    return day === undefined || second !== undefined
+      ? HOME_ROUTE
+      : { name: 'newEvent', date: day }
+  }
+  if (!Object.hasOwn(VIEW_SLUGS, page) || second !== undefined)
+    return HOME_ROUTE
+  const day = date(first)
+  return day === undefined
+    ? HOME_ROUTE
+    : { name: 'calendar', view: VIEW_SLUGS[page]!, date: day }
 }
 
 /** "#/spesa/<id>" → the route; anything unknown → HOME_ROUTE. */
@@ -34,6 +87,7 @@ export function parseHash(hash: string): Route {
     .split('/')
     .filter((part) => part !== '')
   const [section, page, ...rest] = parts
+  if (section === 'calendari') return parseCalendar(parts.slice(1))
   if (rest.length > 0) return HOME_ROUTE
   switch (section) {
     case 'spesa':
@@ -72,17 +126,36 @@ export function hashOf(route: Route): string {
       return '#/impostazioni/prodotti'
     case 'templates':
       return '#/impostazioni/modelli'
+    case 'calendars':
+      return '#/impostazioni/calendari'
+    case 'calendar': {
+      const base = `#/calendari/${SLUG_OF_VIEW[route.view]}`
+      if (route.date !== null) return `${base}/${route.date}`
+      return route.view === 'agenda' ? '#/calendari' : base
+    }
+    case 'event':
+      return route.key === null
+        ? `#/calendari/evento/${route.eventId}`
+        : `#/calendari/evento/${route.eventId}/${route.key}`
+    case 'newEvent':
+      return route.date === null
+        ? '#/calendari/nuovo'
+        : `#/calendari/nuovo/${route.date}`
   }
 }
 
 /** Main sections of the menu (each with its icon in NavMenu). */
-export type Section = 'shopping' | 'settings'
+export type Section = 'shopping' | 'calendar' | 'settings'
 
 export function sectionOf(route: Route): Section {
   switch (route.name) {
     case 'lists':
     case 'list':
       return 'shopping'
+    case 'calendar':
+    case 'event':
+    case 'newEvent':
+      return 'calendar'
     case 'settings':
     case 'profile':
     case 'house':
@@ -90,6 +163,7 @@ export function sectionOf(route: Route): Section {
     case 'categories':
     case 'products':
     case 'templates':
+    case 'calendars':
       return 'settings'
   }
 }
@@ -114,5 +188,13 @@ export function titleOf(route: Route): string {
       return 'Prodotti frequenti'
     case 'templates':
       return 'Modelli'
+    case 'calendars':
+      return 'Calendari'
+    case 'calendar':
+      return 'Calendari'
+    case 'event':
+      return 'Evento'
+    case 'newEvent':
+      return 'Nuovo evento'
   }
 }

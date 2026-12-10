@@ -1,5 +1,10 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { CartIcon, CloseIcon, GearIcon } from '@/components/icons.tsx'
+import {
+  CalendarIcon,
+  CartIcon,
+  CloseIcon,
+  GearIcon,
+} from '@/components/icons.tsx'
 import { hashOf, sectionOf, type Route, type Section } from './routes.ts'
 import { SignOutButton } from './SignOutButton.tsx'
 
@@ -17,6 +22,12 @@ const MAIN: MenuEntry[] = [
     label: 'Spesa',
     icon: <CartIcon />,
     route: { name: 'lists' },
+  },
+  {
+    section: 'calendar',
+    label: 'Calendari',
+    icon: <CalendarIcon />,
+    route: { name: 'calendar', view: 'agenda', date: null },
   },
 ]
 

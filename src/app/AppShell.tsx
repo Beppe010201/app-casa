@@ -7,6 +7,10 @@ import { useEffect, useRef } from 'react'
 import { ErrorBoundary } from '@/components/ErrorBoundary.tsx'
 import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import type { AuthUser, HouseholdWithMembers, Profile } from '@/data/types.ts'
+import {
+  CalendarSection,
+  CalendarsSettingsSection,
+} from '@/features/calendar/CalendarSection.tsx'
 import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
 import { InviteSection } from '@/features/invites/InviteSection.tsx'
 import { ProfileSection } from '@/features/profile/ProfileSection.tsx'
@@ -107,6 +111,16 @@ export function AppShell({
                   listId={route.name === 'list' ? route.listId : null}
                 />
               )}
+              {(route.name === 'calendar' ||
+                route.name === 'event' ||
+                route.name === 'newEvent') && (
+                <CalendarSection
+                  userId={user.id}
+                  householdId={household.household.id}
+                  route={route}
+                  members={household.members}
+                />
+              )}
               {route.name === 'settings' && (
                 <SettingsScreen isOwner={isOwner} />
               )}
@@ -159,6 +173,15 @@ export function AppShell({
                 <>
                   <BackToSettings />
                   <TemplatesSection
+                    userId={user.id}
+                    householdId={household.household.id}
+                  />
+                </>
+              )}
+              {route.name === 'calendars' && (
+                <>
+                  <BackToSettings />
+                  <CalendarsSettingsSection
                     userId={user.id}
                     householdId={household.household.id}
                   />
