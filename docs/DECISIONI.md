@@ -1102,3 +1102,31 @@ perché voce o lista erano state eliminate restano silenziose (vince l'eliminazi
 **"Esci"** (`SignOutButton`, menu e Profilo): con modifiche non ancora inviate chiede conferma ("uscendo si
 perdono"; "Esci lo stesso" / "Resta"); senza rete dice "Per uscire serve la connessione" (prima il pulsante non
 faceva nulla, perché l'uscita deve avvisare il server).
+
+## 2026-12-10 — Fase 3 – Calendari: piano approvato
+
+Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (metodo della regola 13).
+
+**Dipendenze** (approvate): `rrule` 2.8.1, `date-fns` 4.4.0, `@date-fns/tz` 1.5.0, a versione esatta.
+- **Uso di `rrule`.** Calcola le ripetizioni solo in "ora locale" (come un orologio da parete). L'istante esatto nel fuso Europe/Rome, ora legale compresa, lo calcola `@date-fns/tz`.
+- **Isolamento.** Tutto passa da `src/lib/recurrence/`, l'unico modulo da riscrivere se si cambiasse libreria.
+- **Alternativa scartata.** `rrule-temporal` con il polyfill di Temporal: più moderna, ma pesante su iPhone e giovane.
+
+**Risposte dell'utente alle domande del piano:**
+1. **Dipendenze:** approvate.
+2. **Filtro dei calendari:** salvato **nell'account** (preferenze del profilo), uguale su tutti i dispositivi.
+3. **Calendario di partenza:** un calendario **condiviso "Casa"**, già pronto, modificabile ed eliminabile.
+4. **"Questo e i successivi":** sì. La serie si divide in due: la vecchia finisce prima di quell'occorrenza e ne nasce una nuova, così il passato non cambia.
+5. **"Fatto":** è un'opzione **per calendario**, "Eventi da spuntare". Negli altri calendari non c'è la casella.
+6. **Senza rete:** si leggono calendari ed eventi e si segna "fatto"/"non fatto" (tramite la coda della Fase 2b); creare e modificare eventi e calendari si fa solo online.
+7. **Verifiche nel browser:** l'accesso con l'account di prova lo fa l'utente nella scheda di Chrome usata da Claude; la password non passa dalla chat.
+
+**Aggiunta dell'utente (2026-12-10): icone per i calendari.**
+- **Catalogo a gruppi.** Il selettore di emoji ha ora due gruppi: "Cibo e casa" (quello della Fase 2) e "Calendari" (es. 📅 🔧 🚗 🎂 🦷 🏥 💊 ✈️ 🧾 ♻️), con parole di ricerca in italiano (manutenzione, auto, compleanno, medico, bollette, rifiuti…).
+- **Ordine per pagina.** Ogni pagina sceglie il gruppo da mostrare per primo: i calendari il gruppo "Calendari", le categorie della spesa "Cibo e casa".
+- **Emoji in comune.** Un'emoji presente in due gruppi compare una volta sola e si trova con le parole di entrambi.
+- **Posizione.** Selettore e catalogo diventano componenti comuni, non più solo della Spesa.
+
+**Non si fa ora:**
+- le colonne della differenziata (Fase 4) e dei modelli di evento (Fase 5);
+- Playwright: sarebbe una dipendenza nuova, da proporre a parte.

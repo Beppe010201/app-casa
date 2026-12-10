@@ -2,6 +2,12 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 3 – Calendari (in corso, ramo `fase-3`)
+
+### Inizio fase
+- Aggiornamenti minori delle dipendenze (`@testing-library/user-event` 14.6.15, `@types/node` 26.6.12, CLI Supabase 3.6.0); `npm audit` senza problemi.
+- Piano approvato. Nuove librerie per date e ripetizioni: `rrule` 2.8.1, `date-fns` 4.4.0, `@date-fns/tz` 1.5.0.
+
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (completata il 2026-12-10)
 
 Prove: [CHECKLIST-FASE-2B.md](CHECKLIST-FASE-2B.md) (scelta dell'utente: prova minima; il resto si verifica durante
