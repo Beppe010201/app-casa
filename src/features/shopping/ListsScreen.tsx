@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
+import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { hashOf } from '@/app/routes.ts'
 import { navigate } from '@/app/useRoute.ts'
@@ -113,11 +114,13 @@ export function ListsScreen({
         </Button>
       </form>
 
-      <NewListFromTemplate
-        householdId={householdId}
-        categories={categories}
-        apply={apply}
-      />
+      <OnlineOnly what="creare una lista da un modello">
+        <NewListFromTemplate
+          householdId={householdId}
+          categories={categories}
+          apply={apply}
+        />
+      </OnlineOnly>
 
       {archived.length > 0 && (
         <div className="flex flex-col gap-2">

@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from 'react'
 import { ErrorBoundary } from '@/components/ErrorBoundary.tsx'
+import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import type { AuthUser, HouseholdWithMembers, Profile } from '@/data/types.ts'
 import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
 import { InviteSection } from '@/features/invites/InviteSection.tsx'
@@ -61,6 +62,7 @@ export function AppShell({
     route,
     householdName: household.household.name,
     displayName: profile.displayName ?? '',
+    userId: user.id,
   }
 
   return (
@@ -111,24 +113,28 @@ export function AppShell({
               {route.name === 'profile' && (
                 <>
                   <BackToSettings />
-                  <ProfileSection
-                    profile={profile}
-                    email={user.email}
-                    onChanged={onChanged}
-                  />
+                  <OnlineOnly what="modificare il profilo o uscire">
+                    <ProfileSection
+                      profile={profile}
+                      email={user.email}
+                      onChanged={onChanged}
+                    />
+                  </OnlineOnly>
                 </>
               )}
               {route.name === 'house' && (
                 <>
                   <BackToSettings />
-                  <HouseholdSection
-                    // Reset the form when the name changes elsewhere
-                    key={household.household.name}
-                    data={household}
-                    myUserId={user.id}
-                    canEdit={isOwner}
-                    onChanged={onChanged}
-                  />
+                  <OnlineOnly what="modificare la casa">
+                    <HouseholdSection
+                      // Reset the form when the name changes elsewhere
+                      key={household.household.name}
+                      data={household}
+                      myUserId={user.id}
+                      canEdit={isOwner}
+                      onChanged={onChanged}
+                    />
+                  </OnlineOnly>
                 </>
               )}
               {route.name === 'categories' && (
@@ -161,7 +167,9 @@ export function AppShell({
               {route.name === 'invite' && (
                 <>
                   <BackToSettings />
-                  <InviteSection timeZone={profile.timezone} />
+                  <OnlineOnly what="creare un invito">
+                    <InviteSection timeZone={profile.timezone} />
+                  </OnlineOnly>
                 </>
               )}
             </ErrorBoundary>

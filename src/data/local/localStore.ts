@@ -306,6 +306,11 @@ function storeFor(userId: string, db: LocalDb) {
       })
     },
 
+    /** How many changes are waiting (for "Esci"). */
+    async queueSize(): Promise<number> {
+      return db.outbox.count()
+    },
+
     /** One more failed send. */
     async countAttempt(seq: number): Promise<void> {
       await db.outbox

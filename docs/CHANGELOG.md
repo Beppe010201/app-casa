@@ -4,6 +4,15 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (in corso)
 
+### Interfaccia senza rete (passo 5, ramo `fase-2b`)
+
+- Riga con le modifiche in attesa sopra le pagine della Spesa; avvisi raggruppati per le modifiche scartate, con
+  "Ok".
+- Senza rete i comandi che hanno bisogno del server sono disattivati con "Serve la connessione per …"
+  (categorie, prodotti, modelli, eliminare una lista, "Nuova lista da modello", profilo, casa, invito).
+- "Esci" chiede conferma se ci sono modifiche non inviate; senza rete spiega che serve la connessione.
+- 14 test nuovi (536 in tutto).
+
 ### Spesa senza rete (passo 4, ramo `fase-2b`)
 
 - La Spesa si apre dalla copia sul dispositivo e poi si aggiorna dal server; senza rete, nessun errore se la

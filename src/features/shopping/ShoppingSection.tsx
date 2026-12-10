@@ -1,4 +1,5 @@
 import { hashOf } from '@/app/routes.ts'
+import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import { CategoriesScreen } from './CategoriesScreen.tsx'
 import { itemsOf } from './shoppingState.ts'
 import { ShoppingLoading, ShoppingStatus } from './ShoppingStatus.tsx'
@@ -8,6 +9,21 @@ import { ProductsScreen } from './ProductsScreen.tsx'
 import { TemplatesScreen } from './TemplatesScreen.tsx'
 import { ShoppingUser } from './shoppingUser.ts'
 import { useShopping } from './useShopping.ts'
+
+type Shopping = ReturnType<typeof useShopping>
+
+/** The status lines of the section, from the shopping data. */
+function Status({ shopping }: { shopping: Shopping }) {
+  return (
+    <ShoppingStatus
+      state={shopping.state}
+      reload={shopping.reload}
+      sync={shopping.sync}
+      discarded={shopping.discarded}
+      onDismissDiscarded={shopping.dismissDiscarded}
+    />
+  )
+}
 
 interface SectionProps {
   /** Signed-in user: owner of the copy on the device and of the queue. */
@@ -38,12 +54,9 @@ export function ShoppingSection({
 }
 
 function ShoppingPages({ userId, householdId, listId }: ShoppingSectionProps) {
-  const { state, apply, reload, actions } = useShopping(
-    userId,
-    householdId,
-    listId,
-  )
-  const status = <ShoppingStatus state={state} reload={reload} />
+  const shopping = useShopping(userId, householdId, listId)
+  const { state, apply, actions } = shopping
+  const status = <Status shopping={shopping} />
 
   if (state.lists === null || state.categories === null) {
     return (
@@ -107,20 +120,23 @@ function ShoppingPages({ userId, householdId, listId }: ShoppingSectionProps) {
 
 /** Settings → Categorie: the categories of the house, kept up to date. */
 export function CategoriesSection({ userId, householdId }: SectionProps) {
-  const { state, apply, reload } = useShopping(userId, householdId, null)
+  const shopping = useShopping(userId, householdId, null)
+  const { state, apply, reload } = shopping
   return (
     <ShoppingUser value={userId}>
       <div className="flex flex-col gap-4">
-        <ShoppingStatus state={state} reload={reload} />
+        <Status shopping={shopping} />
         {state.categories === null ? (
           <ShoppingLoading state={state} />
         ) : (
-          <CategoriesScreen
-            householdId={householdId}
-            categories={state.categories}
-            apply={apply}
-            reload={reload}
-          />
+          <OnlineOnly what="modificare le categorie">
+            <CategoriesScreen
+              householdId={householdId}
+              categories={state.categories}
+              apply={apply}
+              reload={reload}
+            />
+          </OnlineOnly>
         )}
       </div>
     </ShoppingUser>
@@ -129,11 +145,12 @@ export function CategoriesSection({ userId, householdId }: SectionProps) {
 
 /** Settings → Prodotti frequenti: the catalog, kept up to date. */
 export function ProductsSection({ userId, householdId }: SectionProps) {
-  const { state, apply, reload } = useShopping(userId, householdId, null)
+  const shopping = useShopping(userId, householdId, null)
+  const { state, apply } = shopping
   return (
     <ShoppingUser value={userId}>
       <div className="flex flex-col gap-4">
-        <ShoppingStatus state={state} reload={reload} />
+        <Status shopping={shopping} />
         {state.products === null || state.categories === null ? (
           <ShoppingLoading state={state} />
         ) : (
@@ -150,11 +167,12 @@ export function ProductsSection({ userId, householdId }: SectionProps) {
 
 /** Settings → Modelli: the categories are needed to make a list from one. */
 export function TemplatesSection({ userId, householdId }: SectionProps) {
-  const { state, apply, reload } = useShopping(userId, householdId, null)
+  const shopping = useShopping(userId, householdId, null)
+  const { state, apply } = shopping
   return (
     <ShoppingUser value={userId}>
       <div className="flex flex-col gap-4">
-        <ShoppingStatus state={state} reload={reload} />
+        <Status shopping={shopping} />
         {state.categories === null ? (
           <ShoppingLoading state={state} />
         ) : (

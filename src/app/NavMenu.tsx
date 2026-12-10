@@ -1,12 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react'
-import {
-  CartIcon,
-  CloseIcon,
-  GearIcon,
-  LogoutIcon,
-} from '@/components/icons.tsx'
-import { authRepo } from '@/data/authRepo.ts'
+import { CartIcon, CloseIcon, GearIcon } from '@/components/icons.tsx'
 import { hashOf, sectionOf, type Route, type Section } from './routes.ts'
+import { SignOutButton } from './SignOutButton.tsx'
 
 interface MenuEntry {
   section: Section
@@ -36,6 +31,7 @@ export interface NavMenuProps {
   route: Route
   householdName: string
   displayName: string
+  userId: string
   /** Phone panel: the menu takes over the navigation (to keep Back right). */
   onNavigate?: (route: Route) => void
   /** Phone panel: shows the close button. */
@@ -47,6 +43,7 @@ export function NavMenu({
   route,
   householdName,
   displayName,
+  userId,
   onNavigate,
   onClose,
 }: NavMenuProps) {
@@ -104,16 +101,11 @@ export function NavMenu({
 
       <div className="flex flex-col gap-1 border-t border-slate-200 p-2">
         {link(SETTINGS)}
-        <div className="flex min-h-11 items-center justify-between gap-2 px-3">
-          <span className="truncate text-sm text-slate-600">{displayName}</span>
-          <button
-            type="button"
-            onClick={() => void authRepo.signOut()}
-            className="-mr-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
-          >
-            <LogoutIcon />
-            Esci
-          </button>
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3">
+          <span className="min-w-0 truncate text-sm text-slate-600">
+            {displayName}
+          </span>
+          <SignOutButton userId={userId} look="menu" />
         </div>
       </div>
     </nav>

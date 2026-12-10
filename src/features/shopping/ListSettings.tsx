@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
+import { NeedsConnection, OnlineOnly } from '@/components/OnlineOnly.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { navigate } from '@/app/useRoute.ts'
 import { listsRepo, type ListChanges } from '@/data/listsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
+import { useOnline } from '@/lib/useOnline.ts'
 import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
 import { ListTemplateActions } from './ListTemplateActions.tsx'
 import type { ShoppingActions } from './shoppingActions.ts'
@@ -40,6 +42,7 @@ export function ListSettings({
   const [failure, setFailure] = useState<string>()
   const [busy, setBusy] = useState<'rename' | 'archive' | 'delete'>()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const online = useOnline()
 
   async function run(kind: 'rename' | 'archive', changes: ListChanges) {
     setFailure(undefined)
@@ -110,13 +113,14 @@ export function ListSettings({
         {!confirmDelete && (
           <Button
             variant="danger"
-            disabled={!!busy}
+            disabled={!!busy || !online}
             onClick={() => setConfirmDelete(true)}
           >
             Elimina lista
           </Button>
         )}
       </div>
+      {!confirmDelete && <NeedsConnection what="eliminare la lista" />}
 
       {confirmDelete && (
         <div
@@ -132,7 +136,7 @@ export function ListSettings({
             <Button
               variant="danger"
               busy={busy === 'delete'}
-              disabled={!!busy}
+              disabled={!!busy || !online}
               onClick={() => void remove()}
             >
               Sì, elimina
@@ -150,13 +154,15 @@ export function ListSettings({
 
       {failure && <Notice kind="error">{failure}</Notice>}
 
-      <ListTemplateActions
-        householdId={householdId}
-        list={list}
-        items={items}
-        categories={categories}
-        apply={apply}
-      />
+      <OnlineOnly what="salvare o aggiornare un modello">
+        <ListTemplateActions
+          householdId={householdId}
+          list={list}
+          items={items}
+          categories={categories}
+          apply={apply}
+        />
+      </OnlineOnly>
     </div>
   )
 }

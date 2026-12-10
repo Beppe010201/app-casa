@@ -234,5 +234,15 @@ export function useShopping(
     [state, sync.pending, userId],
   )
 
-  return { state: view, apply, reload, actions, sync, discarded }
+  const dismissDiscarded = useCallback(() => setDiscarded([]), [])
+
+  return {
+    state: view,
+    apply,
+    reload,
+    actions,
+    sync,
+    discarded,
+    dismissDiscarded,
+  }
 }

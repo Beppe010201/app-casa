@@ -1080,3 +1080,25 @@ apre subito, vuota, pronta per le voci.
 
 **Ancora da fare (passo 5).** Gli avvisi per le modifiche scartate (sono già raccolti da `useShopping`), il numero
 di modifiche in attesa, i pulsanti "Serve la connessione", la conferma su "Esci" con la coda non vuota.
+
+## 2026-12-10 — Interfaccia senza rete (passo 5 della 2b)
+
+**"Senza rete"** = il dispositivo stesso dice di non avere connessione (`navigator.onLine`, es. modalità aereo;
+`src/lib/useOnline.ts`). Con segnale debole può dire "connesso": allora i comandi si provano e mostrano il solito
+errore di connessione.
+
+**Comandi solo con la rete.** Restano visibili, ma disattivati, con una riga "Serve la connessione per …":
+categorie, prodotti frequenti (la ricerca resta usabile), modelli (le voci restano consultabili), eliminare una
+lista, "Nuova lista da modello", salvare o aggiornare un modello, profilo, casa, invito. Per interi riquadri si usa
+un `fieldset` disattivato (`OnlineOnly`): il browser spegne da solo tutti i comandi al suo interno, i link restano
+attivi. Scartata l'alternativa di disattivare pulsante per pulsante: più codice e facile dimenticarne uno.
+
+**Righe di stato della Spesa** (`ShoppingStatus`, testi in `syncMessages.ts`): modifiche in attesa ("Senza
+connessione: N modifiche salvate sul telefono…", "Invio di N modifiche…", "N modifiche in attesa di invio: riprovo
+da solo"); senza rete e senza coda, "vedi la copia salvata sul telefono". Gli avvisi delle modifiche scartate sono
+raggruppati (es. "La lista “X” era stata eliminata: 2 voci non salvate") e si chiudono con "Ok"; quelle scartate
+perché voce o lista erano state eliminate restano silenziose (vince l'eliminazione).
+
+**"Esci"** (`SignOutButton`, menu e Profilo): con modifiche non ancora inviate chiede conferma ("uscendo si
+perdono"; "Esci lo stesso" / "Resta"); senza rete dice "Per uscire serve la connessione" (prima il pulsante non
+faceva nulla, perché l'uscita deve avvisare il server).

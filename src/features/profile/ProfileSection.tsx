@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { SignOutButton } from '@/app/SignOutButton.tsx'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import { authRepo } from '@/data/authRepo.ts'
 import { profileRepo } from '@/data/profileRepo.ts'
 import type { Profile } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
@@ -91,13 +91,7 @@ export function ProfileSection({
 
       <ChangePasswordForm />
 
-      <Button
-        variant="danger"
-        onClick={() => void authRepo.signOut()}
-        className="self-start"
-      >
-        Esci
-      </Button>
+      <SignOutButton userId={profile.userId} look="button" />
     </div>
   )
 }

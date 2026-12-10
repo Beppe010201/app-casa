@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
+import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import { IconButton } from '@/components/IconButton.tsx'
 import { PencilIcon } from '@/components/icons.tsx'
 import { TextField } from '@/components/TextField.tsx'
@@ -97,71 +98,73 @@ export function ProductsScreen({
           {shown.length === 0 && (
             <p className="text-slate-600">Nessun prodotto con questo nome.</p>
           )}
-          <ul className="flex flex-col gap-1">
-            {shown.map((product) => {
-              const category = product.categoryId
-                ? categoryById.get(product.categoryId)
-                : undefined
-              const amount = formatAmount(
-                product.defaultQuantity,
-                product.defaultUnit,
-              )
-              return (
-                <li key={product.id}>
-                  {editingId === product.id ? (
-                    <ProductEditor
-                      product={product}
-                      products={products}
-                      categories={ordered}
-                      apply={apply}
-                      onClose={() => setEditingId(undefined)}
-                      onDone={setAnnouncement}
-                    />
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 hover:bg-slate-50">
-                      {/* Name first; controls below when there is no room */}
-                      <span className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center gap-x-2 py-1">
-                        <span
-                          aria-hidden="true"
-                          className="w-6 shrink-0 text-center"
-                        >
-                          {category?.icon ?? ''}
-                        </span>
-                        <span className="flex min-w-0 flex-[1_1_6rem] flex-col">
-                          <span className="wrap-break-word">
-                            {product.name}
-                            {amount && (
-                              <span className="text-slate-600">{` · ${amount}`}</span>
-                            )}
+          <OnlineOnly what="correggere o dimenticare un prodotto">
+            <ul className="flex flex-col gap-1">
+              {shown.map((product) => {
+                const category = product.categoryId
+                  ? categoryById.get(product.categoryId)
+                  : undefined
+                const amount = formatAmount(
+                  product.defaultQuantity,
+                  product.defaultUnit,
+                )
+                return (
+                  <li key={product.id}>
+                    {editingId === product.id ? (
+                      <ProductEditor
+                        product={product}
+                        products={products}
+                        categories={ordered}
+                        apply={apply}
+                        onClose={() => setEditingId(undefined)}
+                        onDone={setAnnouncement}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 hover:bg-slate-50">
+                        {/* Name first; controls below when there is no room */}
+                        <span className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center gap-x-2 py-1">
+                          <span
+                            aria-hidden="true"
+                            className="w-6 shrink-0 text-center"
+                          >
+                            {category?.icon ?? ''}
                           </span>
-                          <span className="text-xs text-slate-500">
-                            {category ? `${category.name} · ` : ''}
-                            {uses(product.useCount)}
+                          <span className="flex min-w-0 flex-[1_1_6rem] flex-col">
+                            <span className="wrap-break-word">
+                              {product.name}
+                              {amount && (
+                                <span className="text-slate-600">{` · ${amount}`}</span>
+                              )}
+                            </span>
+                            <span className="text-xs text-slate-500">
+                              {category ? `${category.name} · ` : ''}
+                              {uses(product.useCount)}
+                            </span>
                           </span>
                         </span>
-                      </span>
-                      <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
-                        <IconButton
-                          label={`Modifica ${product.name}`}
-                          icon={<PencilIcon />}
-                          onClick={() => setEditingId(product.id)}
-                        />
-                        <Button
-                          variant="danger"
-                          className="px-3"
-                          aria-label={`Dimentica ${product.name}`}
-                          busy={forgetting === product.id}
-                          onClick={() => void forget(product)}
-                        >
-                          Dimentica
-                        </Button>
-                      </span>
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+                        <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                          <IconButton
+                            label={`Modifica ${product.name}`}
+                            icon={<PencilIcon />}
+                            onClick={() => setEditingId(product.id)}
+                          />
+                          <Button
+                            variant="danger"
+                            className="px-3"
+                            aria-label={`Dimentica ${product.name}`}
+                            busy={forgetting === product.id}
+                            onClick={() => void forget(product)}
+                          >
+                            Dimentica
+                          </Button>
+                        </span>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </OnlineOnly>
         </>
       )}
     </div>

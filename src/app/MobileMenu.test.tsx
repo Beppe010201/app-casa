@@ -12,7 +12,11 @@ vi.mock('@/data/authRepo.ts', () => ({
   authRepo: { signOut: mocks.signOut },
 }))
 
-const MENU = { householdName: 'Casa prova', displayName: 'Uno' }
+const MENU = {
+  householdName: 'Casa prova',
+  displayName: 'Uno',
+  userId: '11111111-1111-4111-8111-111111111111',
+}
 
 let pushState: ReturnType<typeof vi.spyOn>
 let back: ReturnType<typeof vi.spyOn>

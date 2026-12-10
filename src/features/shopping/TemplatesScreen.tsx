@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
+import { NeedsConnection } from '@/components/OnlineOnly.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import { templatesRepo } from '@/data/templatesRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ListTemplate, ShoppingCategory } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { formatAmount } from '@/lib/shopping/quantity.ts'
+import { useOnline } from '@/lib/useOnline.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
 import { templateFormSchema } from '@/lib/validation/shoppingForms.ts'
 import { FromTemplateForm } from './FromTemplateForm.tsx'
@@ -41,6 +43,7 @@ export function TemplatesScreen({
       <p role="status" className="sr-only">
         {announcement}
       </p>
+      <NeedsConnection what="creare liste dai modelli o modificarli" />
       <section
         aria-labelledby="templates-lists"
         className="flex flex-col gap-3"
@@ -113,6 +116,7 @@ function TemplateCard({
 }: TemplateCardProps) {
   const [showItems, setShowItems] = useState(false)
   const [panel, setPanel] = useState<Panel>()
+  const online = useOnline()
   const [failure, setFailure] = useState<string>()
   const [deleting, setDeleting] = useState(false)
   const categoryById = new Map(categories.map((c) => [c.id, c]))
@@ -212,6 +216,7 @@ function TemplateCard({
               <Button
                 variant="secondary"
                 className="px-3"
+                disabled={!online}
                 onClick={() => setPanel('new-list')}
               >
                 Nuova lista
@@ -219,6 +224,7 @@ function TemplateCard({
               <Button
                 variant="secondary"
                 className="px-3"
+                disabled={!online}
                 onClick={() => setPanel('edit')}
               >
                 Modifica
@@ -228,6 +234,7 @@ function TemplateCard({
           <Button
             variant="danger"
             className="px-3"
+            disabled={!online}
             onClick={() => {
               setFailure(undefined)
               setPanel('delete')
