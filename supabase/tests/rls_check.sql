@@ -1,4 +1,5 @@
--- Permission check (GRANT + RLS) for profiles, households, members, invites.
+-- Permission check (GRANT + RLS) for profiles, households, members, invites,
+-- shopping list and calendars.
 --
 -- Run ONLY on casa-dev: npx supabase db query --remote -f supabase/tests/rls_check.sql
 -- Self-contained: it creates two temporary accounts (A and B) and needs no
@@ -32,6 +33,13 @@ declare
   prod_a2 uuid;
   tpl_a uuid;
   tpl_b uuid;
+  -- calendars
+  cal_a uuid;
+  cal_priv uuid;
+  cal_b uuid;
+  ev_a uuid;
+  ev_priv uuid;
+  ev_tmp uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -55,7 +63,8 @@ begin
   -- 2-5. anon cannot read any table
   foreach t in array array[
     'profiles', 'households', 'household_members', 'household_invites',
-    'shopping_categories', 'templates', 'lists', 'products', 'list_items', 'stores', 'product_prices'
+    'shopping_categories', 'templates', 'lists', 'products', 'list_items', 'stores', 'product_prices',
+    'calendars', 'events', 'event_exceptions', 'occurrence_status'
   ] loop
     begin
       execute format('select 1 from public.%I limit 1', t);
@@ -339,6 +348,147 @@ begin
   if n <> 1 then raise exception 'FAIL S12: voce persa o categoria rimasta'; end if;
   checks := checks + 1;
 
+  -- ------------------------------------------------------------- calendars (A)
+  -- C1. Each new house got the shared "Casa" calendar; A sees only its own
+  select count(*) into n from public.calendars;
+  if n <> 1 then raise exception 'FAIL C1: A vede % calendari', n; end if;
+  select id into cal_a from public.calendars
+  where household_id = ha and name = 'Casa' and visibility = 'shared' and owner_id is null;
+  if cal_a is null then raise exception 'FAIL C1: calendario "Casa" mancante'; end if;
+  perform set_config('role', 'postgres', true);
+  select id into cal_b from public.calendars where household_id = hb;
+  perform set_config('role', 'authenticated', true);
+  if cal_b is null then raise exception 'FAIL C1: calendario di B mancante'; end if;
+  checks := checks + 1;
+
+  -- C2. A private calendar: the database sets its owner
+  insert into public.calendars (household_id, name, icon, color, visibility, track_done)
+  values (ha, 'Personale A', '🔒', '#2563eb', 'private', true) returning id into cal_priv;
+  select count(*) into n from public.calendars where id = cal_priv and owner_id = a;
+  if n <> 1 then raise exception 'FAIL C2: proprietario non impostato'; end if;
+  checks := checks + 1;
+
+  -- C3. The owner cannot be chosen by the app
+  begin
+    update public.calendars set owner_id = b where id = cal_priv;
+    raise exception 'FAIL C3: owner_id scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- C4. Events: timed in "Casa", all-day repeating in the private calendar
+  insert into public.events (household_id, calendar_id, title, start_at, end_at)
+  values (ha, cal_a, 'Idraulico', '2027-03-28 08:00+00', '2027-03-28 09:00+00')
+  returning id into ev_a;
+  insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, rrule)
+  values (ha, cal_priv, 'Pastiglie', true, '2027-01-01', '2027-01-01', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;UNTIL=20270331')
+  returning id into ev_priv;
+  checks := checks + 1;
+
+  -- C5-C8. Inconsistent times, unknown rule shapes and time zones are refused
+  begin
+    insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, start_at)
+    values (ha, cal_a, 'Misto', true, '2027-01-01', '2027-01-01', now());
+    raise exception 'FAIL C5: evento con data e orario insieme';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+  begin
+    insert into public.events (household_id, calendar_id, title, start_at, end_at)
+    values (ha, cal_a, 'Al contrario', '2027-01-02 10:00+00', '2027-01-02 09:00+00');
+    raise exception 'FAIL C6: fine prima dell''inizio';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+  begin
+    insert into public.events (household_id, calendar_id, title, start_at, end_at, rrule)
+    values (ha, cal_a, 'Ogni ora', now(), now(), 'FREQ=HOURLY');
+    raise exception 'FAIL C7: regola non prevista accettata';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+  begin
+    insert into public.events (household_id, calendar_id, title, start_at, end_at, timezone)
+    values (ha, cal_a, 'Fuso', now(), now(), 'Europe/Roma');
+    raise exception 'FAIL C8: fuso orario inesistente accettato';
+  exception when others then
+    if sqlerrm <> 'invalid_timezone' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- C9. Exceptions: one per occurrence; a moved one needs its new times
+  insert into public.event_exceptions (household_id, event_id, occurrence_key, action)
+  values (ha, ev_priv, '2027-01-04', 'cancelled');
+  begin
+    insert into public.event_exceptions (household_id, event_id, occurrence_key, action)
+    values (ha, ev_priv, '2027-01-04', 'cancelled');
+    raise exception 'FAIL C9: due eccezioni per la stessa occorrenza';
+  exception when others then
+    if sqlstate <> '23505' then raise; end if;
+  end;
+  begin
+    insert into public.event_exceptions (household_id, event_id, occurrence_key, action)
+    values (ha, ev_priv, '2027-01-07', 'moved');
+    raise exception 'FAIL C9: spostamento senza nuova data';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- C10. "Done": who and when written by the database; undoing clears them
+  insert into public.occurrence_status (household_id, event_id, occurrence_key)
+  values (ha, ev_a, '2027-03-28');
+  select count(*) into n from public.occurrence_status
+  where event_id = ev_a and done and done_by = a and done_at is not null;
+  if n <> 1 then raise exception 'FAIL C10: fatto senza autore o data'; end if;
+  -- Same occurrence again (offline queue sending twice): one row
+  insert into public.occurrence_status (household_id, event_id, occurrence_key, done)
+  values (ha, ev_a, '2027-03-28', false)
+  on conflict (event_id, occurrence_key) do update set done = excluded.done;
+  select count(*) into n from public.occurrence_status
+  where event_id = ev_a and not done and done_by is null and done_at is null;
+  if n <> 1 then raise exception 'FAIL C10: togliere il fatto non pulisce autore e data'; end if;
+  checks := checks + 1;
+  begin
+    update public.occurrence_status set done_by = b where event_id = ev_a;
+    raise exception 'FAIL C11: done_by scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- C12. Nothing across households: event in B's calendar or in B's house
+  begin
+    insert into public.events (household_id, calendar_id, title, start_at, end_at)
+    values (ha, cal_b, 'Travaso', now(), now());
+    raise exception 'FAIL C12: evento di A nel calendario di B';
+  exception when others then
+    -- Refused by RLS (B's calendar is not reachable) before the foreign key
+    if sqlstate not in ('42501', '23503') then raise; end if;
+  end;
+  begin
+    insert into public.events (household_id, calendar_id, title, start_at, end_at)
+    values (hb, cal_b, 'Travaso', now(), now());
+    raise exception 'FAIL C12: evento nella casa di B';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- C13. Deleting a calendar deletes its events
+  insert into public.calendars (household_id, name, icon, color)
+  values (ha, 'Da eliminare', '🗑️', '#57534e') returning id into ev_tmp;
+  insert into public.events (household_id, calendar_id, title, start_at, end_at)
+  values (ha, ev_tmp, 'Sparisce', now(), now());
+  delete from public.calendars where id = ev_tmp;
+  select count(*) into n from public.events where calendar_id = ev_tmp;
+  if n <> 0 then raise exception 'FAIL C13: eventi rimasti senza calendario'; end if;
+  checks := checks + 1;
+
   -- S13. B (other house) sees nothing of A's shopping data and cannot touch it
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.lists where household_id = ha;
@@ -362,11 +512,30 @@ begin
   if n <> 0 then raise exception 'FAIL S13: B scollega una lista di A dal modello'; end if;
   checks := checks + 1;
 
+  -- C14. B (other house) sees nothing of A's calendars and cannot touch them
+  select count(*) into n from public.calendars where household_id = ha;
+  if n <> 0 then raise exception 'FAIL C14: B vede i calendari di A'; end if;
+  select count(*) into n from public.events where household_id = ha;
+  if n <> 0 then raise exception 'FAIL C14: B vede gli eventi di A'; end if;
+  select count(*) into n from public.occurrence_status where household_id = ha;
+  if n <> 0 then raise exception 'FAIL C14: B vede i "fatto" di A'; end if;
+  update public.events set title = 'Preso da B' where id = ev_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL C14: B modifica un evento di A'; end if;
+  checks := checks + 1;
+
   -- S14. Shopping tables are published for realtime
   select count(*) into n from pg_catalog.pg_publication_tables
   where pubname = 'supabase_realtime' and schemaname = 'public'
     and tablename in ('shopping_categories', 'lists', 'list_items', 'products');
   if n <> 4 then raise exception 'FAIL S14: % tabelle nel realtime', n; end if;
+  checks := checks + 1;
+
+  -- C15. Calendar tables are published for realtime
+  select count(*) into n from pg_catalog.pg_publication_tables
+  where pubname = 'supabase_realtime' and schemaname = 'public'
+    and tablename in ('calendars', 'events', 'event_exceptions', 'occurrence_status');
+  if n <> 4 then raise exception 'FAIL C15: % tabelle dei calendari nel realtime', n; end if;
   checks := checks + 1;
 
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
@@ -490,6 +659,70 @@ begin
   update public.list_items set checked = true where id = item_a2;
   select count(*) into n from public.list_items where id = item_a2 and checked_by = b;
   if n <> 1 then raise exception 'FAIL S15: spunta di B non registrata a suo nome'; end if;
+  checks := checks + 1;
+
+  -- C16. B sees the shared calendar and its events, nothing of A's private one
+  select count(*) into n from public.calendars where household_id = ha;
+  if n <> 1 or not exists (select 1 from public.calendars where id = cal_a) then
+    raise exception 'FAIL C16: B vede % calendari della casa', n;
+  end if;
+  select count(*) into n from public.events where household_id = ha;
+  if n <> 1 or not exists (select 1 from public.events where id = ev_a) then
+    raise exception 'FAIL C16: B vede % eventi della casa', n;
+  end if;
+  select count(*) into n from public.event_exceptions where event_id = ev_priv;
+  if n <> 0 then raise exception 'FAIL C16: B vede le eccezioni del calendario personale di A'; end if;
+  checks := checks + 1;
+
+  -- C17. B cannot change, delete or write into A's private calendar
+  update public.calendars set name = 'Preso da B' where id = cal_priv;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL C17: B modifica il calendario personale di A'; end if;
+  delete from public.events where id = ev_priv;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL C17: B elimina un evento personale di A'; end if;
+  begin
+    insert into public.events (household_id, calendar_id, title, start_at, end_at)
+    values (ha, cal_priv, 'Intruso', now(), now());
+    raise exception 'FAIL C17: B scrive nel calendario personale di A';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+  begin
+    insert into public.occurrence_status (household_id, event_id, occurrence_key)
+    values (ha, ev_priv, '2027-01-07');
+    raise exception 'FAIL C17: B segna fatto un evento personale di A';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+  -- ...nor move a shared event into it
+  begin
+    update public.events set calendar_id = cal_priv where id = ev_a;
+    raise exception 'FAIL C17: B sposta un evento nel calendario personale di A';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- C18. B marks done an occurrence of a shared event, in its own name
+  update public.occurrence_status set done = true where event_id = ev_a;
+  select count(*) into n from public.occurrence_status where event_id = ev_a and done_by = b;
+  if n <> 1 then raise exception 'FAIL C18: fatto di B non registrato a suo nome'; end if;
+  checks := checks + 1;
+
+  -- C19. A makes its private calendar shared: B sees it; B makes it private: it becomes B's
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  update public.calendars set visibility = 'shared' where id = cal_priv;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.calendars where id = cal_priv and owner_id is null;
+  if n <> 1 then raise exception 'FAIL C19: calendario reso condiviso non visibile a B'; end if;
+  update public.calendars set visibility = 'private' where id = cal_priv;
+  select count(*) into n from public.calendars where id = cal_priv and owner_id = b;
+  if n <> 1 then raise exception 'FAIL C19: calendario reso personale non di B'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.calendars where id = cal_priv;
+  if n <> 0 then raise exception 'FAIL C19: A vede ancora il calendario personale di B'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   checks := checks + 1;
 
   -- 35. An expired code is refused
