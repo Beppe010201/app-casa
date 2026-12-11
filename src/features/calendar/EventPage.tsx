@@ -552,6 +552,22 @@ function ScopeChoice({
   onCancel,
 }: ScopeChoiceProps) {
   const variant = danger ? 'danger' : 'primary'
+  // "Attendi…" on the button pressed, not always on the first one
+  const [chosen, setChosen] = useState<Scope>()
+  const choose = (scope: Scope) => {
+    setChosen(scope)
+    onChoose(scope)
+  }
+  const button = (scope: Scope, label: string) => (
+    <Button
+      variant={variant}
+      busy={busy && chosen === scope}
+      disabled={busy}
+      onClick={() => choose(scope)}
+    >
+      {label}
+    </Button>
+  )
   return (
     <div
       role="group"
@@ -568,29 +584,9 @@ function ScopeChoice({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {allowOnly && (
-          <Button
-            variant={variant}
-            busy={busy}
-            onClick={() => onChoose('only')}
-          >
-            Solo questa volta
-          </Button>
-        )}
-        <Button
-          variant={variant}
-          disabled={busy}
-          onClick={() => onChoose('following')}
-        >
-          Questa e le successive
-        </Button>
-        <Button
-          variant={variant}
-          disabled={busy}
-          onClick={() => onChoose('all')}
-        >
-          Tutte
-        </Button>
+        {allowOnly && button('only', 'Solo questa volta')}
+        {button('following', 'Questa e le successive')}
+        {button('all', 'Tutte')}
         <Button variant="secondary" disabled={busy} onClick={onCancel}>
           Annulla
         </Button>
