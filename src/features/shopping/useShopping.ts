@@ -18,6 +18,7 @@ import {
 } from '@/data/shoppingRealtime.ts'
 import type { PendingOperation } from '@/data/sync/operations.ts'
 import { itemsWithPending, listsWithPending } from '@/data/sync/pending.ts'
+import { isShoppingChange } from '@/data/sync/sendOperation.ts'
 import {
   createSyncEngine,
   type Discarded,
@@ -92,7 +93,11 @@ export function useShopping(
   const engine = useMemo(
     () =>
       createSyncEngine(userId, local, {
-        onSynced: (change) => dispatch({ type: 'change', change }),
+        // One queue for the app: answers about calendars are only saved on
+        // the device (by the engine), not shown here
+        onSynced: (change) => {
+          if (isShoppingChange(change)) dispatch({ type: 'change', change })
+        },
         onDiscarded: (entry) => setDiscarded((list) => [...list, entry]),
         onStatus: setSync,
       }),

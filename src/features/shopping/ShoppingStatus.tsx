@@ -3,7 +3,7 @@ import { Notice } from '@/components/Notice.tsx'
 import type { Discarded, SyncStatus } from '@/data/sync/syncEngine.ts'
 import { useOnline } from '@/lib/useOnline.ts'
 import type { ShoppingState } from './shoppingState.ts'
-import { discardMessages, queueMessage } from './syncMessages.ts'
+import { discardMessages, queueMessage } from '@/features/syncMessages.ts'
 
 interface ShoppingStatusProps {
   state: ShoppingState

@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { item, LIST_ID } from '@/features/shopping/testing/fixtures.ts'
-import type { ShoppingChange } from '../shoppingRealtime.ts'
 import type { PendingOperation, QueuedOperation } from './operations.ts'
-import type { SendOutcome } from './sendOperation.ts'
+import type { SendOutcome, SyncedChange } from './sendOperation.ts'
 import {
   createSyncEngine,
   RETRY_DELAYS_MS,
@@ -17,7 +16,7 @@ const USER = '11111111-1111-4111-8111-111111111111'
 function memoryStore() {
   let queue: QueuedOperation[] = []
   let next = 1
-  const finished: { seq: number; change: ShoppingChange | null }[] = []
+  const finished: { seq: number; change: SyncedChange | null }[] = []
   return {
     finished,
     queue: () => queue,
@@ -31,7 +30,7 @@ function memoryStore() {
         queue: queue.map((entry) => ({ ...entry })),
         unreadable: 0,
       })),
-      finish: vi.fn(async (seq: number, change: ShoppingChange | null) => {
+      finish: vi.fn(async (seq: number, change: SyncedChange | null) => {
         queue = queue.filter((entry) => entry.seq !== seq)
         finished.push({ seq, change })
       }),
@@ -58,7 +57,7 @@ const ID_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 
 function setup(send: (operation: PendingOperation) => Promise<SendOutcome>) {
   const memory = memoryStore()
-  const synced: ShoppingChange[] = []
+  const synced: SyncedChange[] = []
   const discarded: Discarded[] = []
   const statuses: SyncStatus[] = []
   const sendSpy = vi.fn(send)

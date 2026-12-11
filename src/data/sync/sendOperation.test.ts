@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { EVENT_ID, status } from '@/features/calendar/testing/fixtures.ts'
 import { item, list, LIST_ID } from '@/features/shopping/testing/fixtures.ts'
 import { DataError, type DataErrorCode } from '../errors.ts'
 import type { PendingOperation } from './operations.ts'
@@ -8,7 +9,8 @@ import {
   sendOperation,
 } from './sendOperation.ts'
 
-const { items, lists } = vi.hoisted(() => ({
+const { items, lists, events } = vi.hoisted(() => ({
+  events: { setDone: vi.fn() },
   items: {
     add: vi.fn(),
     update: vi.fn(),
@@ -21,6 +23,7 @@ const { items, lists } = vi.hoisted(() => ({
 
 vi.mock('../listItemsRepo.ts', () => ({ listItemsRepo: items }))
 vi.mock('../listsRepo.ts', () => ({ listsRepo: lists }))
+vi.mock('../eventsRepo.ts', () => ({ eventsRepo: events }))
 
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 const ITEM_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -161,6 +164,44 @@ describe('sendOperation', () => {
       0,
     )
     expect(lists.update).toHaveBeenCalledWith(LIST_ID, { archived: true })
+  })
+
+  const DONE: PendingOperation = {
+    kind: 'occurrence.done',
+    id: ITEM_ID,
+    householdId: HOUSE,
+    eventId: EVENT_ID,
+    occurrenceKey: '2027-01-11',
+    done: true,
+  }
+
+  it('marks an occurrence done with the id chosen on the device', async () => {
+    const row = status('2027-01-11', true)
+    events.setDone.mockResolvedValue(row)
+    expect(await sendOperation(DONE, 0)).toEqual({
+      kind: 'done',
+      change: { table: 'statuses', kind: 'upsert', row },
+    })
+    expect(events.setDone).toHaveBeenCalledWith({
+      id: ITEM_ID,
+      householdId: HOUSE,
+      eventId: EVENT_ID,
+      occurrenceKey: '2027-01-11',
+      done: true,
+    })
+  })
+
+  it('"done" of an event deleted meanwhile is dropped silently', async () => {
+    events.setDone.mockRejectedValue(error('not_allowed'))
+    expect(await sendOperation(DONE, 0)).toEqual({
+      kind: 'discard',
+      reason: 'gone',
+    })
+    events.setDone.mockRejectedValue(error('not_found'))
+    expect(await sendOperation(DONE, 0)).toEqual({
+      kind: 'discard',
+      reason: 'gone',
+    })
   })
 })
 

@@ -1,6 +1,6 @@
 // Local copy on the device (IndexedDB, through Dexie): what the app last read
-// from the server, so it opens and shows the shopping lists without a
-// connection. Like the retentive memory of a PLC: it survives a restart, but
+// from the server, so it opens and shows the shopping lists and the calendars
+// without a connection. Like the retentive memory of a PLC: it survives a restart, but
 // the server stays the reference and overwrites it at every read.
 //
 // - One database per user ("casa-locale-<user id>"); signing out deletes it,
@@ -12,10 +12,14 @@
 import Dexie, { type Table } from 'dexie'
 import { applyRowChange, mergeSnapshot } from '@/lib/shopping/sync.ts'
 import type { z } from '@/lib/zod.ts'
-import type { ShoppingChange } from '../shoppingRealtime.ts'
+import type { SyncedChange } from '../sync/sendOperation.ts'
 import type {
+  Calendar,
+  CalendarEvent,
+  EventException,
   HouseholdWithMembers,
   ListItem,
+  OccurrenceStatus,
   ListTemplate,
   Product,
   Profile,
@@ -23,7 +27,12 @@ import type {
   ShoppingList,
 } from '../types.ts'
 import {
+  localCalendarSchema,
   localCategorySchema,
+  localEventSchema,
+  localExceptionSchema,
+  localHiddenSchema,
+  localStatusSchema,
   localItemSchema,
   localListSchema,
   localProductSchema,
@@ -48,6 +57,9 @@ interface MetaRecord {
 const SESSION_KEY = 'session'
 const SHOPPING_KEY = 'shopping'
 const TEMPLATES_KEY = 'templates'
+const CALENDARS_KEY = 'calendars'
+/** Calendars hidden by the filter (an account preference, kept here too). */
+const HIDDEN_KEY = 'hiddenCalendars'
 /** Marker "items of this list saved": items:<list id>. */
 const ITEMS_PREFIX = 'items:'
 
@@ -58,6 +70,10 @@ class LocalDb extends Dexie {
   items!: Table<ListItem, string>
   products!: Table<Product, string>
   templates!: Table<ListTemplate, string>
+  calendars!: Table<Calendar, string>
+  events!: Table<CalendarEvent, string>
+  exceptions!: Table<EventException, string>
+  statuses!: Table<OccurrenceStatus, string>
   /** Changes waiting for the server, in order (seq given by the database). */
   outbox!: Table<QueuedOperation, number, Omit<QueuedOperation, 'seq'>>
 
@@ -73,6 +89,12 @@ class LocalDb extends Dexie {
       templates: 'id',
     })
     this.version(2).stores({ outbox: '++seq' })
+    this.version(3).stores({
+      calendars: 'id',
+      events: 'id',
+      exceptions: 'id',
+      statuses: 'id',
+    })
   }
 }
 
@@ -85,6 +107,14 @@ export interface ShoppingSnapshot {
   categories: ShoppingCategory[]
   lists: ShoppingList[]
   products: Product[]
+}
+
+/** What the Calendars section needs, as last read from the server. */
+export interface CalendarSnapshot {
+  calendars: Calendar[]
+  events: CalendarEvent[]
+  exceptions: EventException[]
+  statuses: OccurrenceStatus[]
 }
 
 export function localDbName(userId: string): string {
@@ -104,6 +134,9 @@ const ORDER = {
   products: (a: Product, b: Product) =>
     b.useCount - a.useCount || byText(a.name, b.name),
   templates: (a: ListTemplate, b: ListTemplate) => byText(a.name, b.name),
+  calendars: (a: Calendar, b: Calendar) =>
+    a.position - b.position || byText(a.name, b.name),
+  byId: (a: { id: string }, b: { id: string }) => byText(a.id, b.id),
 }
 
 function checked<T>(
@@ -119,7 +152,7 @@ async function isSaved(db: LocalDb, key: string): Promise<boolean> {
 }
 
 /** Replaces a table with a fresh read, keeping rows changed after it started. */
-async function replaceRows<R extends ShoppingCategory | ShoppingList | Product>(
+async function replaceRows<R extends { id: string; updatedAt: string }>(
   table: Table<R, string>,
   loaded: readonly R[],
 ): Promise<void> {
@@ -152,12 +185,16 @@ function storeFor(userId: string, db: LocalDb) {
     db.products,
     db.templates,
     db.outbox,
+    db.calendars,
+    db.events,
+    db.exceptions,
+    db.statuses,
   ]
 
   /** Applies a change unless the stored row is newer (inside a transaction). */
-  async function putChange(change: ShoppingChange): Promise<void> {
+  async function putChange(change: SyncedChange): Promise<void> {
     const table = db[change.table] as Table<
-      ShoppingCategory | ShoppingList | ListItem | Product,
+      { id: string; updatedAt: string },
       string
     >
     const id = change.kind === 'delete' ? change.id : change.row.id
@@ -243,8 +280,59 @@ function storeFor(userId: string, db: LocalDb) {
      * A change from realtime or from our own save. Same rule as the screen:
      * an older version never replaces a newer one.
      */
-    async applyChange(change: ShoppingChange): Promise<void> {
+    async applyChange(change: SyncedChange): Promise<void> {
       await db.transaction('rw', allTables, () => putChange(change))
+    },
+
+    /** Calendars, events, exceptions and "done", or null if never saved. */
+    async readCalendars(): Promise<CalendarSnapshot | null> {
+      return db.transaction('r', allTables, async () => {
+        if (!(await isSaved(db, CALENDARS_KEY))) return null
+        const calendars = checked(
+          localCalendarSchema,
+          await db.calendars.toArray(),
+          ORDER.calendars,
+        )
+        const events = checked(
+          localEventSchema,
+          await db.events.toArray(),
+          ORDER.byId,
+        )
+        const exceptions = checked(
+          localExceptionSchema,
+          await db.exceptions.toArray(),
+          ORDER.byId,
+        )
+        const statuses = checked(
+          localStatusSchema,
+          await db.statuses.toArray(),
+          ORDER.byId,
+        )
+        if (!calendars || !events || !exceptions || !statuses) return null
+        return { calendars, events, exceptions, statuses }
+      })
+    },
+
+    /** A fresh read from the server: replaces the saved one. */
+    async saveCalendars(snapshot: CalendarSnapshot): Promise<void> {
+      await db.transaction('rw', allTables, async () => {
+        await replaceRows(db.calendars, snapshot.calendars)
+        await replaceRows(db.events, snapshot.events)
+        await replaceRows(db.exceptions, snapshot.exceptions)
+        await replaceRows(db.statuses, snapshot.statuses)
+        await db.meta.put({ key: CALENDARS_KEY, value: true })
+      })
+    },
+
+    /** The calendar filter, or null if never saved (or unreadable). */
+    async readHiddenCalendars(): Promise<string[] | null> {
+      const record = await db.meta.get(HIDDEN_KEY)
+      const parsed = localHiddenSchema.safeParse(record?.value)
+      return parsed.success ? parsed.data : null
+    },
+
+    async saveHiddenCalendars(hidden: readonly string[]): Promise<void> {
+      await db.meta.put({ key: HIDDEN_KEY, value: [...hidden] })
     },
 
     /** Templates, or null if never saved (or unreadable). */
@@ -299,7 +387,7 @@ function storeFor(userId: string, db: LocalDb) {
     },
 
     /** The server has it (change: its answer) or it was discarded. */
-    async finish(seq: number, change: ShoppingChange | null): Promise<void> {
+    async finish(seq: number, change: SyncedChange | null): Promise<void> {
       await db.transaction('rw', allTables, async () => {
         await db.outbox.delete(seq)
         if (change) await putChange(change)

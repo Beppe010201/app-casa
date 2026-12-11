@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { item, list, LIST_ID, T } from '@/features/shopping/testing/fixtures.ts'
 import type { PendingOperation, QueuedOperation } from './operations.ts'
-import { itemsWithPending, listsWithPending } from './pending.ts'
+import {
+  itemsWithPending,
+  listsWithPending,
+  statusesWithPending,
+} from './pending.ts'
+import { EVENT_ID, status } from '@/features/calendar/testing/fixtures.ts'
 
 const USER = '11111111-1111-4111-8111-111111111111'
 const HOUSE = '33333333-3333-4333-8333-333333333333'
@@ -172,5 +177,52 @@ describe('listsWithPending', () => {
         updatedAt: QUEUED,
       },
     ])
+  })
+})
+
+describe('statusesWithPending', () => {
+  const done = (occurrenceKey: string, value: boolean): PendingOperation => ({
+    kind: 'occurrence.done',
+    id: ID_NEW,
+    householdId: HOUSE,
+    eventId: EVENT_ID,
+    occurrenceKey,
+    done: value,
+  })
+
+  it('a new "done" appears with the id chosen on the device', () => {
+    expect(
+      statusesWithPending([], queue(done('2027-01-11', true)), USER),
+    ).toEqual([
+      {
+        id: ID_NEW,
+        eventId: EVENT_ID,
+        occurrenceKey: '2027-01-11',
+        done: true,
+        doneBy: USER,
+        doneAt: QUEUED,
+        updatedAt: QUEUED,
+      },
+    ])
+  })
+
+  it('changes an existing row; the last change in the queue wins', () => {
+    const saved = status('2027-01-04', true)
+    const shown = statusesWithPending(
+      [saved],
+      queue(done('2027-01-04', false), done('2027-01-04', true)),
+      USER,
+    )
+    expect(shown).toEqual([
+      { ...saved, done: true, doneBy: USER, doneAt: QUEUED },
+    ])
+    expect(
+      statusesWithPending([saved], queue(done('2027-01-04', false)), USER),
+    ).toEqual([{ ...saved, done: false, doneBy: null, doneAt: null }])
+  })
+
+  it('ignores the shopping changes', () => {
+    const saved = [status('2027-01-04', true)]
+    expect(statusesWithPending(saved, queue(add()), USER)).toEqual(saved)
   })
 })

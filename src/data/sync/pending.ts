@@ -3,7 +3,7 @@
 // queue is the "setpoint", the server data the "actual value", and the screen
 // shows the setpoint until the server confirms it.
 
-import type { ListItem, ShoppingList } from '../types.ts'
+import type { ListItem, OccurrenceStatus, ShoppingList } from '../types.ts'
 import type { QueuedOperation } from './operations.ts'
 
 /** Items of one list as they will be once the queue is sent. */
@@ -72,10 +72,51 @@ export function itemsWithPending(
       }
       case 'list.create':
       case 'list.update':
+      case 'occurrence.done':
         break
     }
   }
   return items
+}
+
+/**
+ * "Done" of the occurrences as it will be once the queue is sent. A row not
+ * yet on the server gets the id chosen on the device.
+ */
+export function statusesWithPending(
+  rows: readonly OccurrenceStatus[],
+  queue: readonly QueuedOperation[],
+  userId: string,
+): OccurrenceStatus[] {
+  let statuses = [...rows]
+  for (const { operation, queuedAt } of queue) {
+    if (operation.kind !== 'occurrence.done') continue
+    const shown = {
+      done: operation.done,
+      doneBy: operation.done ? userId : null,
+      // The real time is written by the server when it arrives
+      doneAt: operation.done ? queuedAt : null,
+    }
+    const same = (status: OccurrenceStatus) =>
+      status.eventId === operation.eventId &&
+      status.occurrenceKey === operation.occurrenceKey
+    if (statuses.some(same)) {
+      statuses = statuses.map((status) =>
+        same(status) && status.done !== operation.done
+          ? { ...status, ...shown }
+          : status,
+      )
+    } else {
+      statuses.push({
+        id: operation.id,
+        eventId: operation.eventId,
+        occurrenceKey: operation.occurrenceKey,
+        ...shown,
+        updatedAt: queuedAt,
+      })
+    }
+  }
+  return statuses
 }
 
 /** Lists as they will be once the queue is sent. */

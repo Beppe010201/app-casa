@@ -31,10 +31,8 @@ export function CalendarSection({
   route,
   members,
 }: CalendarSectionProps) {
-  const { state, apply, reload, setHidden, setDone } = useCalendars(
-    userId,
-    householdId,
-  )
+  const calendars = useCalendars(userId, householdId)
+  const { state, apply, setHidden, setDone } = calendars
   const [doneFailure, setDoneFailure] = useState<string>()
 
   // "‹ Calendario" on an event page goes back to the view seen last
@@ -44,7 +42,13 @@ export function CalendarSection({
 
   const status = (
     <>
-      <CalendarStatus state={state} reload={reload} />
+      <CalendarStatus
+        state={state}
+        reload={calendars.reload}
+        sync={calendars.sync}
+        discarded={calendars.discarded}
+        onDismissDiscarded={calendars.dismissDiscarded}
+      />
       {doneFailure && <Notice kind="error">{doneFailure}</Notice>}
     </>
   )
@@ -106,10 +110,17 @@ export function CalendarsSettingsSection({
   userId,
   householdId,
 }: SectionProps) {
-  const { state, apply, reload } = useCalendars(userId, householdId)
+  const calendars = useCalendars(userId, householdId)
+  const { state, apply, reload } = calendars
   return (
     <div className="flex flex-col gap-4">
-      <CalendarStatus state={state} reload={reload} />
+      <CalendarStatus
+        state={state}
+        reload={reload}
+        sync={calendars.sync}
+        discarded={calendars.discarded}
+        onDismissDiscarded={calendars.dismissDiscarded}
+      />
       {!isReady(state) ? (
         <CalendarLoading state={state} />
       ) : (

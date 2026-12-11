@@ -10,12 +10,12 @@
 // open tabs never send the same change together.
 
 import type { LocalStore } from '../local/localStore.ts'
-import type { ShoppingChange } from '../shoppingRealtime.ts'
 import type { PendingOperation, QueuedOperation } from './operations.ts'
 import {
   sendOperation,
   type DiscardReason,
   type SendOutcome,
+  type SyncedChange,
 } from './sendOperation.ts'
 
 /** Waits between failed attempts: 2 s, 5 s, 15 s, 30 s, then every minute. */
@@ -37,7 +37,7 @@ export type Discarded =
 
 export interface SyncHandlers {
   /** The server's answer to a sent change: apply it to the screen. */
-  onSynced?: (change: ShoppingChange) => void
+  onSynced?: (change: SyncedChange) => void
   onDiscarded?: (discarded: Discarded) => void
   onStatus?: (status: SyncStatus) => void
 }

@@ -2,14 +2,39 @@
 // permissions and RLS as online use), and decides what to do with the answer:
 // done, discarded (it can never succeed) or retry later.
 
+import type { CalendarChange } from '../calendarRealtime.ts'
 import { DataError } from '../errors.ts'
+import { eventsRepo } from '../eventsRepo.ts'
 import { listItemsRepo, type ItemChanges } from '../listItemsRepo.ts'
 import { listsRepo } from '../listsRepo.ts'
 import type { ShoppingChange } from '../shoppingRealtime.ts'
 import type { PendingOperation } from './operations.ts'
 
+/** The server's answer to a queued change, for the screen and the device. */
+export type SyncedChange = ShoppingChange | CalendarChange
+
+const CALENDAR_TABLES: ReadonlySet<string> = new Set<CalendarChange['table']>([
+  'calendars',
+  'events',
+  'exceptions',
+  'statuses',
+])
+
+export function isCalendarChange(
+  change: SyncedChange,
+): change is CalendarChange {
+  return CALENDAR_TABLES.has(change.table)
+}
+
+export function isShoppingChange(
+  change: SyncedChange,
+): change is ShoppingChange {
+  return !isCalendarChange(change)
+}
+
 /**
- * - gone: the item or list was deleted meanwhile (deletion wins, silently);
+ * - gone: the item, list or event was deleted meanwhile (deletion wins,
+ *   silently);
  * - list_deleted: items added to a list deleted meanwhile (with a notice);
  * - refused: the server refused it (permissions, invalid data);
  * - failed: unexpected error, still there after several attempts.
@@ -17,7 +42,7 @@ import type { PendingOperation } from './operations.ts'
 export type DiscardReason = 'gone' | 'list_deleted' | 'refused' | 'failed'
 
 export type SendOutcome =
-  | { kind: 'done'; change: ShoppingChange | null }
+  | { kind: 'done'; change: SyncedChange | null }
   | { kind: 'discard'; reason: DiscardReason }
   | { kind: 'retry' }
 
@@ -67,9 +92,7 @@ async function updateItem(
   }
 }
 
-async function send(
-  operation: PendingOperation,
-): Promise<ShoppingChange | null> {
+async function send(operation: PendingOperation): Promise<SyncedChange | null> {
   switch (operation.kind) {
     case 'item.add':
       return addItem(operation)
@@ -98,6 +121,17 @@ async function send(
       const row = await listsRepo.update(operation.id, operation.changes)
       return { table: 'lists', kind: 'upsert', row }
     }
+    case 'occurrence.done': {
+      // Sent twice is harmless: the second one finds the row and updates it
+      const row = await eventsRepo.setDone({
+        id: operation.id,
+        householdId: operation.householdId,
+        eventId: operation.eventId,
+        occurrenceKey: operation.occurrenceKey,
+        done: operation.done,
+      })
+      return { table: 'statuses', kind: 'upsert', row }
+    }
   }
 }
 
@@ -124,6 +158,12 @@ export function classifyError(
         reason: operation.kind === 'item.add' ? 'list_deleted' : 'gone',
       }
     case 'not_allowed':
+      // An event deleted (or made personal by the other person) meanwhile:
+      // the database refuses the row before checking the event exists
+      if (operation.kind === 'occurrence.done') {
+        return { kind: 'discard', reason: 'gone' }
+      }
+      return { kind: 'discard', reason: 'refused' }
     case 'invalid_request':
     case 'already_exists':
       return { kind: 'discard', reason: 'refused' }

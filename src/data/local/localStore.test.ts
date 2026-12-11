@@ -9,6 +9,12 @@ import {
   LIST_ID,
   T,
 } from '@/features/shopping/testing/fixtures.ts'
+import {
+  calendar,
+  CANCELLED,
+  status,
+  weeklyEvent,
+} from '@/features/calendar/testing/fixtures.ts'
 import type { ListTemplate, Product } from '../types.ts'
 import { localDbName, localStore } from './localStore.ts'
 
@@ -332,5 +338,99 @@ describe('local copy: upgrade from version 1 (before the queue)', () => {
       T,
     )
     expect((await store.readQueue()).queue).toHaveLength(1)
+  })
+})
+
+describe('local copy: calendars', () => {
+  const calendars = {
+    calendars: [
+      calendar({ id: OTHER_LIST, name: 'Lavoro', position: 1 }),
+      calendar(),
+    ],
+    events: [weeklyEvent()],
+    exceptions: [CANCELLED],
+    statuses: [status('2027-01-04', true)],
+  }
+
+  it('is empty before the first save, then gives back everything', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readCalendars()).toBeNull()
+
+    await store.saveCalendars(calendars)
+    expect(await store.readCalendars()).toEqual({
+      ...calendars,
+      calendars: [calendars.calendars[1], calendars.calendars[0]],
+    })
+  })
+
+  it('keeps the answer of a "done" sent from the queue', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveCalendars(calendars)
+    const entry = await store.enqueue(
+      {
+        kind: 'occurrence.done',
+        id: OTHER,
+        householdId: SESSION.household.household.id,
+        eventId: weeklyEvent().id,
+        occurrenceKey: '2027-01-11',
+        done: true,
+      },
+      T,
+    )
+    const answer = status('2027-01-11', true, { updatedAt: LATER })
+    await store.finish(entry.seq, {
+      table: 'statuses',
+      kind: 'upsert',
+      row: answer,
+    })
+    expect((await store.readCalendars())?.statuses).toEqual([
+      calendars.statuses[0],
+      answer,
+    ])
+  })
+
+  it('counts as not saved when a row cannot be read', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveCalendars(calendars)
+    await writeRaw(ME, 'events', { id: OTHER, title: 'Senza orario' })
+    expect(await store.readCalendars()).toBeNull()
+  })
+
+  it('keeps the calendar filter', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readHiddenCalendars()).toBeNull()
+    await store.saveHiddenCalendars([OTHER_LIST])
+    expect(await store.readHiddenCalendars()).toEqual([OTHER_LIST])
+  })
+})
+
+describe('local copy: upgrade from version 2 (before the calendars)', () => {
+  it('keeps the queue and the lists, and adds the calendars', async () => {
+    const old = new Dexie(localDbName(ME))
+    old.version(1).stores({
+      meta: 'key',
+      categories: 'id',
+      lists: 'id',
+      items: 'id, listId',
+      products: 'id',
+      templates: 'id',
+    })
+    old.version(2).stores({ outbox: '++seq' })
+    await old.table('outbox').add({
+      operation: { kind: 'item.remove', id: OTHER_LIST, listId: LIST_ID },
+      queuedAt: T,
+      attempts: 0,
+    })
+    old.close()
+
+    const store = localStore.forUser(ME)
+    expect((await store.readQueue()).queue).toHaveLength(1)
+    await store.saveCalendars({
+      calendars: [calendar()],
+      events: [],
+      exceptions: [],
+      statuses: [],
+    })
+    expect((await store.readCalendars())?.calendars).toEqual([calendar()])
   })
 })

@@ -5,7 +5,7 @@ import type {
 } from '@/data/sync/operations.ts'
 import type { Discarded } from '@/data/sync/syncEngine.ts'
 import { discardMessages, queueMessage } from './syncMessages.ts'
-import { HOUSE, LIST_ID, T } from './testing/fixtures.ts'
+import { HOUSE, LIST_ID, T } from './shopping/testing/fixtures.ts'
 
 const check: PendingOperation = {
   kind: 'item.check',

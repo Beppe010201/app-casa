@@ -1,6 +1,7 @@
 // Changes that wait in the queue on the device (the "outbox"), until the
 // server receives them. Only the changes allowed without a connection
-// (docs/DECISIONI.md, "Lista spesa offline"). Each one carries everything
+// (docs/DECISIONI.md, "Lista spesa offline" and the calendars). One queue for
+// the whole app, so the order is one and one loop sends. Each one carries everything
 // needed to send it later, also after the app was closed.
 
 import { z } from '@/lib/zod.ts'
@@ -60,6 +61,17 @@ export const pendingOperationSchema = z.discriminatedUnion('kind', [
     kind: z.literal('list.update'),
     id,
     changes: z.object({ name: z.string(), archived: z.boolean() }).partial(),
+  }),
+  // Calendars: only "done" works without a connection (docs/DECISIONI.md)
+  z.object({
+    kind: z.literal('occurrence.done'),
+    /** Id of the status row if it is new (chosen on the device). */
+    id,
+    householdId: id,
+    eventId: id,
+    /** Original day of the occurrence. */
+    occurrenceKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    done: z.boolean(),
   }),
 ])
 

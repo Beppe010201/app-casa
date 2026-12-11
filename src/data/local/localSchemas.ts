@@ -6,8 +6,13 @@
 import { listTemplatePayloadSchema } from '@/lib/shopping/templatePayload.ts'
 import { z } from '@/lib/zod.ts'
 import type {
+  Calendar,
+  CalendarEvent,
+  EventException,
   HouseholdWithMembers,
   ListItem,
+  OccurrenceStatus,
+  Timing,
   ListTemplate,
   Product,
   Profile,
@@ -73,6 +78,76 @@ export const localTemplateSchema = z.object({
   content: listTemplatePayloadSchema.nullable(),
   updatedAt: timestamp,
 }) satisfies z.ZodType<ListTemplate>
+
+export const localCalendarSchema = z.object({
+  id,
+  name: z.string(),
+  icon: z.string(),
+  color: z.string(),
+  position: z.number().int(),
+  visibility: z.enum(['shared', 'private']),
+  ownerId: id.nullable(),
+  trackDone: z.boolean(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<Calendar>
+
+const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+const timingSchema = z.discriminatedUnion('allDay', [
+  z.object({
+    allDay: z.literal(true),
+    startDate: localDate,
+    endDate: localDate,
+  }),
+  z.object({
+    allDay: z.literal(false),
+    startAt: timestamp,
+    endAt: timestamp,
+    timezone: z.string().min(1),
+  }),
+]) satisfies z.ZodType<Timing>
+
+export const localEventSchema = z.object({
+  id,
+  calendarId: id,
+  title: z.string(),
+  description: z.string().nullable(),
+  timing: timingSchema,
+  rrule: z.string().nullable(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+}) satisfies z.ZodType<CalendarEvent>
+
+export const localExceptionSchema = z.discriminatedUnion('action', [
+  z.object({
+    id,
+    eventId: id,
+    occurrenceKey: localDate,
+    action: z.literal('cancelled'),
+    updatedAt: timestamp,
+  }),
+  z.object({
+    id,
+    eventId: id,
+    occurrenceKey: localDate,
+    action: z.literal('moved'),
+    timing: timingSchema,
+    updatedAt: timestamp,
+  }),
+]) satisfies z.ZodType<EventException>
+
+export const localStatusSchema = z.object({
+  id,
+  eventId: id,
+  occurrenceKey: localDate,
+  done: z.boolean(),
+  doneBy: id.nullable(),
+  doneAt: timestamp.nullable(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<OccurrenceStatus>
+
+/** Calendars hidden by the filter, as last read from the account. */
+export const localHiddenSchema = z.array(id)
 
 const profileSchema = z.object({
   userId: id,
