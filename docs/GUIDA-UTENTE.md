@@ -40,6 +40,25 @@ Un modello è una lista "da ricopiare" (es. la spesa del sabato, la grigliata).
 - **Impostazioni → Modelli**: vedi le voci, cambi nome e descrizione, elimini un modello (le liste create da
   quel modello restano).
 
+## Calendari
+
+- **Viste**: **Agenda** (i prossimi 30 giorni), **Mese** (tocca un giorno per vederne gli eventi) e
+  **Settimana**. Con ‹ › ti sposti, **Oggi** torna a oggi.
+- **Quali calendari vedere**: apri "Calendari: tutti visibili" sopra la vista e togli la spunta a quelli da
+  nascondere. La scelta vale su tutti i tuoi dispositivi.
+- **Nuovo evento**: pulsante **Nuovo evento**. "Si ripete" permette ogni giorno, settimana (scegli i giorni),
+  mese (es. il giorno 15, il secondo martedì, l'ultimo venerdì) o anno, per sempre, fino a un giorno o per un
+  numero di volte. Sotto compare la frase che riassume la ripetizione.
+- **Modificare o eliminare un evento che si ripete**: l'app chiede se vale **solo questa volta**, **questa e le
+  successive** (le precedenti non cambiano) o **tutte**. Un'occorrenza spostata ha il pulsante **Rimetti
+  all'orario della serie**.
+- **Fatto**: nei calendari con "Eventi da spuntare" ogni evento ha la casella **Fatto**; nella pagina
+  dell'evento si vede chi l'ha segnato e quando.
+- **Impostazioni → Calendari**: crea, rinomina, cambia icona e colore, ordina con ↑ ↓, elimina (insieme ai suoi
+  eventi). **Condiviso**: lo vedete e modificate entrambi. **Personale**: lo vedi solo tu.
+- **Senza connessione**: vedi la copia salvata sul telefono e puoi segnare "Fatto", che parte quando torna la
+  rete. Per creare, modificare ed eliminare eventi e calendari serve la connessione.
+
 ## Password dimenticata (procedura per chi gestisce l'app)
 
 L'app non può mandare email di recupero: il servizio email gratuito di Supabase consegna solo agli indirizzi

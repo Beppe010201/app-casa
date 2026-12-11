@@ -1167,3 +1167,33 @@ Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (m
   - La serie vecchia finisce il giorno prima; la nuova riparte da quell'occorrenza.
   - Se la serie finiva "dopo N volte", la nuova riceve le volte rimaste.
   - Se l'occorrenza scelta è la prima, cambia tutta la serie.
+
+## 2026-12-11 — Calendari: schermate, azioni sulle serie, uso senza rete
+
+**Indirizzi** (dopo il `#`, come nella Spesa):
+- `#/calendari` (agenda di oggi), `#/calendari/mese/AAAA-MM-GG`, `#/calendari/settimana/…`;
+- `#/calendari/evento/<id>/AAAA-MM-GG` (un'occorrenza) e `#/calendari/nuovo/AAAA-MM-GG`;
+- `#/impostazioni/calendari`.
+- ‹ ›, "Oggi" e il cambio di vista **sostituiscono** l'indirizzo invece di aggiungerne uno: "Indietro" esce dalla sezione, non torna indietro mese per mese. "‹ Calendario" su un evento riporta all'ultima vista vista.
+
+**Viste.**
+- **Agenda:** 30 giorni da quello scelto, solo i giorni con eventi.
+- **Settimana:** da lunedì a domenica, tutti i giorni, con "Niente" su quelli vuoti.
+- **Mese:** griglia con al massimo 3 pallini (uno per calendario) e, sotto, l'elenco del giorno scelto. Su un telefono stretto una griglia con i titoli sarebbe illeggibile.
+
+**Modifica di un evento che si ripete.**
+- **Salva:** l'app chiede "Solo questa volta / Questa e le successive / Tutte".
+  - "Solo questa volta" non compare se è cambiata la ripetizione: non avrebbe senso per un'occorrenza sola.
+  - "Solo questa volta" con un cambio d'orario sposta l'occorrenza (eccezione "spostata"). Con altri cambi (titolo, calendario, descrizione) diventa un evento singolo a parte e l'occorrenza della serie viene annullata.
+  - "Tutte" con un nuovo giorno d'inizio sposta l'intera serie della stessa differenza di giorni.
+- **"Questa e le successive", ordine dei passi:** prima si crea la serie nuova, poi si accorcia la vecchia; spostamenti e "fatto" dal giorno scelto in poi passano alla nuova. Se qualcosa si interrompe a metà, nel caso peggiore si vede un doppione, mai una perdita.
+- **Elimina:** per un evento che si ripete la stessa scelta; per un evento singolo una conferma.
+
+**Senza rete.**
+- **Una sola coda per l'app.** "Fatto"/"non fatto" entra nella stessa coda della Spesa (nuovo tipo `occurrence.done`), non in una seconda coda.
+  - Le modifiche partono in un unico ordine, da un solo ciclo di invio alla volta.
+  - La coda si svuota con qualunque sezione aperta: anche una spunta della spesa lasciata in attesa parte dalla sezione Calendari.
+  - *Scartata:* una coda per sezione: due cicli di invio e regole doppie, per un solo tipo di modifica.
+- **Evento eliminato nel frattempo.** Il database risponde "non permesso" (il controllo di accesso viene prima del vincolo sull'evento): per un "Fatto" lo si considera "non c'è più" e lo si scarta senza avvisi, come per le voci eliminate.
+- **Copia locale versione 3.** Aggiunge calendari, eventi, eccezioni, "fatto" e il filtro dei calendari. I dati delle versioni precedenti, coda compresa, restano.
+- Creare, modificare ed eliminare eventi e calendari, e cambiare il filtro, restano solo online, come deciso nel piano.

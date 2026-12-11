@@ -8,6 +8,44 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Aggiornamenti minori delle dipendenze (`@testing-library/user-event` 14.6.15, `@types/node` 26.6.12, CLI Supabase 3.6.0); `npm audit` senza problemi.
 - Piano approvato. Nuove librerie per date e ripetizioni: `rrule` 2.8.1, `date-fns` 4.4.0, `@date-fns/tz` 1.5.0.
 
+### Database (solo su `casa-dev`)
+- Migrazione 7 `calendars`: tabelle `calendars`, `events`, `event_exceptions`, `occurrence_status`, con RLS,
+  permessi per colonna, controlli sugli orari e sulla regola di ripetizione, realtime. I calendari personali li
+  vede e li tocca solo chi li ha creati.
+- Ogni casa riceve il calendario condiviso **Casa** 🏠 (anche quelle già esistenti), modificabile ed eliminabile.
+- `rls_check.sql`: 19 gruppi di controlli nuovi (84 in tutto). Advisor: solo i 4 avvisi già accettati.
+
+### Motore delle ripetizioni
+- `src/lib/recurrence/`: ripetizioni giornaliere, settimanali, mensili (giorno del mese, "secondo martedì",
+  "ultimo venerdì", "ultimo giorno") e annuali; fine "mai", "fino al giorno" o "per N volte"; eventi spostati e
+  annullati; "questa e le successive" divide la serie in due. Calcolo nel fuso Europe/Rome, con prove sui cambi
+  dell'ora legale, sul 31 del mese e sul 29 febbraio. Descrizione in italiano ("Ogni 2 settimane, lun e gio").
+
+### Schermate
+- Menu: nuova sezione **Calendari**. Viste **Agenda** (30 giorni), **Mese** (griglia con un pallino per
+  calendario e l'elenco del giorno scelto) e **Settimana**; ‹ › e "Oggi"; filtro dei calendari salvato
+  nell'account.
+- Pagina dell'evento: quando, ripetizione, descrizione, casella **Fatto** (calendari con "Eventi da spuntare",
+  con chi e quando l'ha segnato); modifica ed eliminazione con la scelta "Solo questa volta / Questa e le
+  successive / Tutte"; "Rimetti all'orario della serie" per un'occorrenza spostata.
+- Impostazioni → **Calendari**: nome, icona, colore, condiviso o personale, "Eventi da spuntare", ordine,
+  eliminazione con il numero di eventi che spariscono.
+- Selettore delle emoji: nuovo gruppo di icone per i calendari con parole di ricerca in italiano (mostrato per
+  primo nei calendari; nella spesa resta primo il gruppo cibo e casa). Selettori di emoji e colori spostati in
+  `src/components/` per essere usati da entrambe le sezioni.
+
+### Senza rete
+- I calendari si aprono dalla copia sul dispositivo (versione 3 della copia locale, con i dati della versione 2
+  conservati), compreso il filtro.
+- "Fatto" passa dalla stessa coda della spesa (una sola coda per l'app): si vede subito e parte quando c'è la
+  rete. Un "Fatto" su un evento eliminato nel frattempo si scarta in silenzio.
+- Creare, modificare ed eliminare eventi e calendari, e cambiare il filtro, restano solo online.
+- I testi della coda sono in comune tra Spesa e Calendari.
+
+### Test
+- 177 test nuovi (713 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
+  impostazioni, copia locale e coda.
+
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (completata il 2026-12-10)
 
 Prove: [CHECKLIST-FASE-2B.md](CHECKLIST-FASE-2B.md) (scelta dell'utente: prova minima; il resto si verifica durante
