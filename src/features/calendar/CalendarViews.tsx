@@ -124,7 +124,10 @@ export function CalendarViews({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label="Viste" className="flex rounded-lg bg-slate-100 p-1">
+        <nav
+          aria-label="Viste"
+          className="flex max-w-full flex-wrap rounded-lg bg-slate-100 p-1"
+        >
           {VIEWS.map((entry) => (
             <a
               key={entry.view}
@@ -170,7 +173,9 @@ export function CalendarViews({
         >
           <ChevronRightIcon />
         </button>
-        <h2 className="min-w-0 flex-1 text-lg font-semibold first-letter:uppercase">
+        {/* No min-w-0: a long word pushes "Oggi" to the next line instead of
+            running under it (large text on narrow screens) */}
+        <h2 className="flex-1 text-lg font-semibold first-letter:uppercase">
           {title}
         </h2>
         <button

@@ -32,11 +32,11 @@ const FREQUENCIES: { value: EventFormState['frequency']; label: string }[] = [
   { value: 'yearly', label: 'Ogni anno' },
 ]
 
-const UNIT: Record<string, string> = {
-  daily: 'giorni',
-  weekly: 'settimane',
-  monthly: 'mesi',
-  yearly: 'anni',
+const INTERVAL_LABEL: Record<string, string> = {
+  daily: 'Ogni quanti giorni',
+  weekly: 'Ogni quante settimane',
+  monthly: 'Ogni quanti mesi',
+  yearly: 'Ogni quanti anni',
 }
 
 const selectClass =
@@ -206,7 +206,7 @@ export function EventForm({
             {form.frequency !== 'none' && (
               <div className="min-w-0 flex-[1_1_7rem]">
                 <TextField
-                  label={`Ogni quanti ${UNIT[form.frequency]}`}
+                  label={INTERVAL_LABEL[form.frequency] ?? ''}
                   inputMode="numeric"
                   value={form.interval}
                   onChange={(value) => set('interval', value)}

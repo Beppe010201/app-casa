@@ -21,6 +21,10 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
 - **2026-12-10 – Selettore di emoji**: la griglia è una sola, con il gruppo della pagina in testa. Si potrebbero
   mostrare i titoli dei gruppi ("Calendari", "Cibo e casa") dentro la griglia, senza rompere lo spostamento con le
   frecce. _(Claude, Fase 3)_
+- **2026-12-11 – Occorrenza spostata solo d'orario**: la pagina dice "Questa volta, invece di lun 21 dic" anche
+  quando il giorno è lo stesso; meglio "invece delle 09:00". _(Claude, Fase 3)_
+- **2026-12-11 – Calendari con testo grande**: al 150–200% su telefono le schede Agenda/Mese/Settimana vanno su
+  più righe e il titolo del periodo occupa molto spazio (ora leggibile, ma poco compatto). _(Claude, Fase 3)_
 
 ## Fatte o scartate
 
