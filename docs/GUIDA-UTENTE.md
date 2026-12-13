@@ -46,9 +46,13 @@ Un modello è una lista "da ricopiare" (es. la spesa del sabato, la grigliata).
   **Settimana**. Con ‹ › ti sposti, **Oggi** torna a oggi.
 - **Quali calendari vedere**: apri "Calendari: tutti visibili" sopra la vista e togli la spunta a quelli da
   nascondere. La scelta vale su tutti i tuoi dispositivi.
+- **Uno sguardo a un calendario solo**: tocca il suo nome nella fila di pulsanti sopra il filtro; **Tutti**
+  torna a mostrare tutti quelli spuntati nel filtro. Questa scelta non si salva: dura finché l'app resta aperta.
 - **Nuovo evento**: pulsante **Nuovo evento**. "Si ripete" permette ogni giorno, settimana (scegli i giorni),
   mese (es. il giorno 15, il secondo martedì, l'ultimo venerdì) o anno, per sempre, fino a un giorno o per un
   numero di volte. Sotto compare la frase che riassume la ripetizione.
+- **Colore dell'evento**: di solito è quello del calendario ("Come il calendario"); puoi sceglierne uno diverso
+  per un evento da mettere in evidenza.
 - **Modificare o eliminare un evento che si ripete**: l'app chiede se vale **solo questa volta**, **questa e le
   successive** (le precedenti non cambiano) o **tutte**. Un'occorrenza spostata ha il pulsante **Rimetti
   all'orario della serie**.

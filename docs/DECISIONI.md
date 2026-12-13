@@ -1197,6 +1197,7 @@ Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (m
 - **Evento eliminato nel frattempo.** Il database risponde "non permesso" (il controllo di accesso viene prima del vincolo sull'evento): per un "Fatto" lo si considera "non c'è più" e lo si scarta senza avvisi, come per le voci eliminate.
 - **Copia locale versione 3.** Aggiunge calendari, eventi, eccezioni, "fatto" e il filtro dei calendari. I dati delle versioni precedenti, coda compresa, restano.
 - Creare, modificare ed eliminare eventi e calendari, e cambiare il filtro, restano solo online, come deciso nel piano.
+
 ## 2026-12-13 — Date e orari indipendenti dal fuso del dispositivo
 
 **Problema.** Sulla CI di GitHub (orologio del server in UTC) due test fallivano, sul PC (Europe/Rome) passavano. `@date-fns/tz`, nel passare da "ora dell'orologio" a istante esatto, usa l'orologio del sistema: la scelta tra le due 02:30 di fine ottobre cambiava a seconda del fuso del dispositivo. Un telefono con un fuso diverso (es. in viaggio) avrebbe potuto salvare un orario diverso da quello dell'altro dispositivo.
@@ -1218,3 +1219,24 @@ Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (m
 - La funzione `tzOffset` di `@date-fns/tz`. Funzionerebbe, ma la regola sulle ore doppie e su quelle mancanti resterebbe implicita, dentro la libreria.
 
 **Conseguenza (decisa dall'utente il 2026-12-13).** `date-fns` e `@date-fns/tz` non erano più usati dal codice e sono stati **tolti dalle dipendenze**. Fusi orari: solo `Intl`. Nomi italiani di giorni e mesi: tabelle in `src/lib/recurrence/describe.ts`, già prima indipendenti dalle librerie. Un test verifica date, orari e nomi italiani con l'orologio del sistema in quattro fusi diversi.
+
+## 2026-12-13 — Colore del singolo evento e scelta rapida dei calendari (deviazione dal piano, chiesta dall'utente)
+
+Dopo la prova della checklist sull'anteprima l'utente ha chiesto due aggiunte alla Fase 3, prima del passaggio in produzione.
+
+**1. Colore facoltativo per ogni evento.**
+- Colonna `events.color`, **vuota** (`null`) = vale il colore del calendario. Stesso controllo dei calendari (`#rrggbb` minuscolo) nel database; nell'app solo i 12 colori della tavolozza.
+- **Migrazione 8 a parte** (`20261213150640_event_color.sql`) invece di modificare la 7. La 7 è già applicata su `casa-dev`: cambiarla avrebbe reso diversi dev e prod pur avendo lo stesso nome di migrazione. Su prod andranno la 7 e la 8 una dopo l'altra.
+- Permessi: lettura come il resto della tabella; scrittura con un `GRANT` per colonna (come le altre colonne di `events`). `rls_check`: 2 controlli nuovi (86 in tutto).
+- Nel modulo: prima scelta **"Come il calendario"** (con il nome del suo colore), poi i 12 colori. Cambiando calendario, un evento senza colore proprio segue il nuovo calendario.
+- Nelle viste: il pallino di ogni riga, quello della pagina dell'evento e i pallini del Mese usano il colore dell'evento, se c'è. Nel Mese i pallini sono ora **uno per colore diverso** (prima uno per calendario), al massimo 3, nell'ordine dei calendari.
+- "Solo questa volta" con un cambio di colore: come per il titolo, l'occorrenza diventa un evento a parte.
+- Copie salvate sul telefono prima di questa modifica: gli eventi senza il campo colore si leggono come "colore del calendario".
+
+**2. Barra di scelta rapida dei calendari**, sopra il filtro.
+- "Tutti" e un pulsante per calendario (icona e nome). Un tocco mostra **solo** quel calendario; "Tutti" torna a tutti quelli **attivi nel filtro**.
+- La barra mostra solo i calendari che il filtro lascia visibili; con un calendario solo non compare.
+- La scelta resta **in memoria finché l'app è aperta** (aprendo un evento e tornando indietro resta), non si salva nell'account e non cambia il filtro. Se il calendario scelto viene nascosto dal filtro o eliminato, si torna a "Tutti".
+- *Scartata:* salvare la scelta nell'account come il filtro. Sarebbero due impostazioni permanenti che fanno quasi la stessa cosa; la barra serve per uno sguardo veloce.
+
+**Nota per la Fase 7 (notifiche), chiesta dall'utente.** Promemoria **per evento**, scelti da ciascuna persona per sé, più un **promemoria predefinito per calendario** (es. "Manutenzioni: 1 settimana prima"), proposto per gli eventi nuovi di quel calendario. Da progettare nel piano della Fase 7; la tabella `reminders` dello schema in `CLAUDE.md` è il punto di partenza.

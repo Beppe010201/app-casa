@@ -45,6 +45,17 @@ della serie"; "Questa e le successive" per modifica ed eliminazione; impaginazio
       ora usabili con i selettori del telefono
 - [ ] Filtro: nascondere un calendario vale anche sull'altro dispositivo dello stesso account
 
+## 5. Aggiunte del 2026-12-13 (colore dell'evento e scelta rapida)
+
+- [ ] Un evento nuovo ha "Come il calendario"; scelto un colore (es. Rosso), il pallino è rosso in Agenda,
+      Settimana, Mese e nella pagina dell'evento; sull'altro dispositivo arriva senza ricaricare
+- [ ] Rimettendo "Come il calendario" l'evento torna al colore del calendario
+- [ ] Barra sopra il filtro: toccando un calendario si vedono solo i suoi eventi; "Tutti" li rimostra; il filtro
+      ("Calendari: …") non cambia e l'altro dispositivo non ne risente
+- [ ] Aprendo un evento e tornando indietro la scelta della barra resta
+- [ ] Telefono stretto e testo grande: la barra va a capo senza scorrimento di lato; la tavolozza del modulo è
+      usabile
+
 ## Esito
 
 _(da compilare)_

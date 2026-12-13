@@ -15,6 +15,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   vede e li tocca solo chi li ha creati.
 - Ogni casa riceve il calendario condiviso **Casa** 🏠 (anche quelle già esistenti), modificabile ed eliminabile.
 - `rls_check.sql`: 19 gruppi di controlli nuovi (84 in tutto). Advisor: solo i 4 avvisi già accettati.
+- Migrazione 8 `event_color` (2026-12-13, richiesta dell'utente dopo la prova): colore facoltativo per ogni evento
+  (vuoto = quello del calendario). `rls_check`: 86 controlli. Advisor: solo i 4 avvisi già accettati.
 
 ### Motore delle ripetizioni
 - `src/lib/recurrence/`: ripetizioni giornaliere, settimanali, mensili (giorno del mese, "secondo martedì",
@@ -34,6 +36,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Selettore delle emoji: nuovo gruppo di icone per i calendari con parole di ricerca in italiano (mostrato per
   primo nei calendari; nella spesa resta primo il gruppo cibo e casa). Selettori di emoji e colori spostati in
   `src/components/` per essere usati da entrambe le sezioni.
+- Aggiunte del 2026-12-13 (richieste dall'utente dopo la prova):
+  - **colore dell'evento** nel modulo ("Come il calendario" o uno dei 12 colori), usato in tutte le viste; nel
+    Mese un pallino per colore diverso, al massimo 3;
+  - **scelta rapida** sopra il filtro: "Tutti" o un solo calendario con un tocco (non cambia il filtro salvato).
 
 ### Senza rete
 - I calendari si aprono dalla copia sul dispositivo (versione 3 della copia locale, con i dati della versione 2
@@ -49,9 +55,12 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   America/New_York.
 - Con il testo grande le schede delle viste e il titolo del periodo vanno a capo; "Ogni quante settimane";
   "Attendi…" sul pulsante premuto.
+- Scelta del colore (calendari, categorie, eventi): sul telefono stretto o con il testo grande i cerchi si
+  sovrapponevano; ora la griglia usa meno colonne e le frecce su/giù seguono le righe sullo schermo. La
+  ripetizione del modulo dell'evento non allarga più la pagina con il testo al 200%.
 
 ### Test
-- 187 test nuovi (723 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
+- 204 test nuovi (740 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
   impostazioni, copia locale e coda.
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (completata il 2026-12-10)
