@@ -54,6 +54,7 @@ describe('editEventForm', () => {
     id: 'ev',
     calendarId: 'first',
     title: 'Riunione',
+    color: null,
     description: 'Sala 2',
     timing: {
       allDay: false,
@@ -75,6 +76,7 @@ describe('editEventForm', () => {
     })
     expect(form).toMatchObject({
       title: 'Riunione',
+      color: '',
       description: 'Sala 2',
       startDate: '2027-01-21',
       startTime: '14:30',

@@ -50,6 +50,7 @@ const event = (id: string, calendarId: string): CalendarEvent => ({
   id,
   calendarId,
   title: id,
+  color: null,
   description: null,
   timing: { allDay: true, startDate: '2027-01-04', endDate: '2027-01-04' },
   rrule: null,

@@ -27,6 +27,7 @@ export function newEventForm(
   return {
     title: '',
     calendarId: sortCategories(calendars)[0]?.id ?? '',
+    color: '',
     description: '',
     allDay: false,
     startDate: day,
@@ -53,6 +54,7 @@ export function editEventForm(
   return {
     title: event.title,
     calendarId: event.calendarId,
+    color: event.color ?? '',
     description: event.description ?? '',
     allDay: shown.allDay,
     ...times,

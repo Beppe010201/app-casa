@@ -25,12 +25,19 @@ import { sortCategories } from '@/lib/shopping/grouping.ts'
 import { useOnline } from '@/lib/useOnline.ts'
 import { dayTitle, monthTitle, rangeTitle, relativeDay } from './format.ts'
 import {
+  dotColors,
   occurrencesBetween,
   onDay,
   type CalendarRows,
   type ShownOccurrence,
 } from './occurrences.ts'
 import { OccurrenceRow } from './OccurrenceRow.tsx'
+import {
+  hiddenWithPick,
+  lastPick,
+  rememberPick,
+  visibleCalendars,
+} from './quickPick.ts'
 
 /** Days shown by the agenda at once. */
 export const AGENDA_DAYS = 30
@@ -105,7 +112,20 @@ export function CalendarViews({
   const today = todayIn()
   const day = date ?? today
   const { from, to } = rangeOf(view, day)
-  const occurrences = occurrencesBetween(rows, hidden, from, to)
+  const [pick, setPick] = useState(lastPick)
+  const visible = visibleCalendars(rows.calendars, hidden)
+  // A calendar picked and then hidden or deleted: back to "Tutti"
+  const shownPick = pick !== null && visible.includes(pick) ? pick : null
+  const choosePick = (calendarId: string | null) => {
+    rememberPick(calendarId)
+    setPick(calendarId)
+  }
+  const occurrences = occurrencesBetween(
+    rows,
+    hiddenWithPick(rows.calendars, hidden, shownPick),
+    from,
+    to,
+  )
   // ‹ › and Oggi replace the address: Back leaves the section, it does not
   // go back month by month
   const go = (target: { view?: CalendarView; date: LocalDate | null }) =>
@@ -186,6 +206,14 @@ export function CalendarViews({
           Oggi
         </button>
       </div>
+
+      <QuickPick
+        calendars={rows.calendars.filter((calendar) =>
+          visible.includes(calendar.id),
+        )}
+        pick={shownPick}
+        onPick={choosePick}
+      />
 
       <CalendarFilter
         calendars={rows.calendars}
@@ -296,7 +324,7 @@ interface MonthGridProps {
   onChoose: (day: LocalDate) => void
 }
 
-/** The month as a grid: a dot for each calendar with events on that day. */
+/** The month as a grid: a dot for each color of the events on that day. */
 function MonthGrid({ day, today, occurrences, onChoose }: MonthGridProps) {
   const first = startOfWeek(startOfMonth(day))
   const last = addDays(startOfWeek(endOfMonth(day)), 6)
@@ -316,13 +344,7 @@ function MonthGrid({ day, today, occurrences, onChoose }: MonthGridProps) {
       <ul className="grid grid-cols-7 gap-px rounded-lg bg-slate-200 ring-1 ring-slate-200">
         {days.map((cell) => {
           const items = onDay(occurrences, cell)
-          const colors: Calendar[] = []
-          for (const item of items) {
-            if (!colors.some((c) => c.id === item.calendar.id)) {
-              colors.push(item.calendar)
-            }
-          }
-          const dots = sortCategories(colors).slice(0, 3)
+          const dots = dotColors(items)
           const outside = dateParts(cell).month !== month
           const chosen = cell === day
           const count =
@@ -354,10 +376,10 @@ function MonthGrid({ day, today, occurrences, onChoose }: MonthGridProps) {
                   {dateParts(cell).day}
                 </span>
                 <span className="flex h-2 gap-0.5">
-                  {dots.map((calendar) => (
+                  {dots.map((color) => (
                     <span
-                      key={calendar.id}
-                      className={`size-1.5 rounded-full ${colorBackground(calendar.color)}`}
+                      key={color}
+                      className={`size-1.5 rounded-full ${colorBackground(color)}`}
                     />
                   ))}
                 </span>
@@ -366,6 +388,57 @@ function MonthGrid({ day, today, occurrences, onChoose }: MonthGridProps) {
           )
         })}
       </ul>
+    </div>
+  )
+}
+
+interface QuickPickProps {
+  /** The calendars the filter shows. */
+  calendars: readonly Calendar[]
+  pick: string | null
+  onPick: (calendarId: string | null) => void
+}
+
+const pickButton =
+  'flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium ring-1 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none'
+
+/** "Tutti" or one calendar only, with one tap (the filter stays as it is). */
+function QuickPick({ calendars, pick, onPick }: QuickPickProps) {
+  const ordered = sortCategories(calendars)
+  // With one calendar or none there is nothing to choose
+  if (ordered.length < 2) return null
+  const style = (pressed: boolean) =>
+    `${pickButton} ${
+      pressed
+        ? 'bg-teal-700 text-white ring-teal-700'
+        : 'bg-white text-slate-800 ring-slate-300 hover:bg-slate-50'
+    }`
+  return (
+    <div
+      role="group"
+      aria-label="Calendari da vedere"
+      className="flex flex-wrap gap-2"
+    >
+      <button
+        type="button"
+        aria-pressed={pick === null}
+        onClick={() => onPick(null)}
+        className={style(pick === null)}
+      >
+        Tutti
+      </button>
+      {ordered.map((calendar) => (
+        <button
+          key={calendar.id}
+          type="button"
+          aria-pressed={pick === calendar.id}
+          onClick={() => onPick(calendar.id)}
+          className={`${style(pick === calendar.id)} max-w-full`}
+        >
+          <span aria-hidden="true">{calendar.icon}</span>
+          <span className="min-w-0 wrap-break-word">{calendar.name}</span>
+        </button>
+      ))}
     </div>
   )
 }

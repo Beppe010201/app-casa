@@ -18,6 +18,7 @@ import {
   type Repeat,
   type RepeatEnd,
 } from '@/lib/recurrence/rule.ts'
+import { PALETTE } from '@/lib/palette.ts'
 import { HOME_TIMEZONE, zonedToInstant } from '@/lib/recurrence/zoned.ts'
 import { z } from '@/lib/zod.ts'
 
@@ -30,6 +31,8 @@ export const EVENT_MAX_DAYS = 366
 export interface EventFormState {
   title: string
   calendarId: string
+  /** A palette color, or '' for the color of the calendar. */
+  color: string
   description: string
   allDay: boolean
   startDate: string
@@ -49,6 +52,8 @@ export interface EventFormState {
 export interface EventFormValues {
   calendarId: string
   title: string
+  /** null = the color of the calendar */
+  color: string | null
   description: string | null
   timing: Timing
   /** null = no repetition */
@@ -74,6 +79,14 @@ const formSchema = z
         error: `Il titolo può avere al massimo ${EVENT_TITLE_MAX_LENGTH} caratteri`,
       }),
     calendarId: z.uuid({ error: 'Scegli un calendario' }),
+    color: z
+      .string()
+      .refine(
+        (value) =>
+          value === '' || PALETTE.some((color) => color.value === value),
+        { error: 'Scegli un colore' },
+      )
+      .transform((value) => (value === '' ? null : value)),
     description: z
       .string()
       .trim()
@@ -137,6 +150,7 @@ const formSchema = z
       return {
         calendarId: form.calendarId,
         title: form.title,
+        color: form.color,
         description: form.description,
         timing,
         repeat: null,
@@ -184,6 +198,7 @@ const formSchema = z
     return {
       calendarId: form.calendarId,
       title: form.title,
+      color: form.color,
       description: form.description,
       timing,
       repeat,

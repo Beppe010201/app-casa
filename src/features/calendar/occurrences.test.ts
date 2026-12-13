@@ -15,6 +15,7 @@ import {
   timeOnDay,
 } from './format.ts'
 import {
+  dotColors,
   findOccurrence,
   occurrencesBetween,
   onDay,
@@ -42,6 +43,7 @@ const gym: CalendarEvent = {
   id: 'gym',
   calendarId: 'casa',
   title: 'Palestra',
+  color: null,
   description: null,
   timing: {
     allDay: false,
@@ -59,6 +61,7 @@ const trip: CalendarEvent = {
   id: 'trip',
   calendarId: 'lavoro',
   title: 'Trasferta',
+  color: null,
   description: null,
   timing: { allDay: true, startDate: '2027-01-11', endDate: '2027-01-12' },
   rrule: null,
@@ -135,6 +138,20 @@ describe('occurrencesBetween', () => {
     ).toEqual([])
   })
 
+  it('color: the event own one, otherwise the calendar one', () => {
+    const red = { ...trip, color: '#dc2626' }
+    const list = occurrencesBetween(
+      { ...rows, events: [gym, red] },
+      [],
+      '2027-01-11',
+      '2027-01-11',
+    )
+    expect(list.map((o) => [o.event.id, o.color])).toEqual([
+      ['trip', '#dc2626'],
+      ['gym', '#0d9488'],
+    ])
+  })
+
   it('applies cancelled and moved exceptions', () => {
     const keys = occurrencesBetween(rows, [], '2027-01-18', '2027-01-31').map(
       (o) => o.key,
@@ -152,6 +169,46 @@ describe('onDay', () => {
     expect(onDay(list, '2027-01-12').map((o) => o.event.id)).toEqual(['trip'])
     expect(onDay(list, '2027-01-11')).toHaveLength(2)
     expect(onDay(list, '2027-01-13')).toEqual([])
+  })
+})
+
+describe('dotColors', () => {
+  const on = (event: CalendarEvent, calendarId: string, color: string | null) =>
+    ({ ...event, id: `${event.id}-${color}`, calendarId, color }) as const
+
+  it('one dot per different color, in calendar order, at most 3', () => {
+    const blue = { ...calendar('blu', 0), color: '#2563eb' }
+    const day = (events: CalendarEvent[]) =>
+      onDay(
+        occurrencesBetween(
+          {
+            calendars: [blue, calendar('casa', 1), calendar('lavoro', 2)],
+            events,
+            exceptions: [],
+            statuses: [],
+          },
+          [],
+          '2027-01-04',
+          '2027-01-04',
+        ),
+        '2027-01-04',
+      )
+    // Two events in the same calendar with the same color: one dot
+    expect(
+      dotColors(day([on(gym, 'lavoro', null), on(gym, 'casa', null)])),
+    ).toEqual(['#0d9488'])
+    // Same calendar, own colors: one dot each; the first calendar goes first
+    expect(
+      dotColors(
+        day([
+          on(gym, 'lavoro', '#dc2626'),
+          on(gym, 'casa', '#16a34a'),
+          on(gym, 'casa', null),
+          on(gym, 'blu', null),
+          on(gym, 'lavoro', '#9333ea'),
+        ]),
+      ),
+    ).toEqual(['#2563eb', '#16a34a', '#0d9488'])
   })
 })
 

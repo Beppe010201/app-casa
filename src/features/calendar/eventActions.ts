@@ -100,6 +100,7 @@ export async function createEvent(
     householdId,
     calendarId: values.calendarId,
     title: values.title,
+    color: values.color,
     description: values.description,
     timing: values.timing,
     rrule: values.rrule,
@@ -126,6 +127,7 @@ export function onlyTimingChanged(
 ): boolean {
   return (
     values.title === event.title &&
+    values.color === event.color &&
     values.description === event.description &&
     values.calendarId === event.calendarId &&
     values.rrule === event.rrule
@@ -160,6 +162,7 @@ async function saveAll({
   const saved = await eventsRepo.update(event.id, {
     calendarId: values.calendarId,
     title: values.title,
+    color: values.color,
     description: values.description,
     timing,
     rrule,
@@ -188,6 +191,7 @@ async function saveOnly({
     householdId,
     calendarId: values.calendarId,
     title: values.title,
+    color: values.color,
     description: values.description,
     timing: values.timing,
     rrule: null,
@@ -230,6 +234,7 @@ async function saveFollowing(input: SaveInput): Promise<CalendarChange[]> {
     householdId,
     calendarId: values.calendarId,
     title: values.title,
+    color: values.color,
     description: values.description,
     timing: values.timing,
     rrule,

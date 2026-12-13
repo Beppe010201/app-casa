@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { ColorPicker } from '@/components/ColorPicker.tsx'
 import { TextField } from '@/components/TextField.tsx'
 import type { Calendar } from '@/data/types.ts'
 import {
@@ -118,6 +119,16 @@ export function EventForm({
         <FieldError id={ids.calendarError} message={errors.calendarId} />
       </div>
 
+      <ColorPicker
+        value={form.color}
+        onChange={(color) => set('color', color)}
+        error={errors.color}
+        inherit={
+          calendars.find((calendar) => calendar.id === form.calendarId)
+            ?.color ?? ''
+        }
+      />
+
       <label
         htmlFor={ids.allDay}
         className="flex min-h-11 cursor-pointer items-center gap-3 self-start rounded-lg px-1"
@@ -178,7 +189,7 @@ export function EventForm({
       </Row>
 
       {!hideRepeat && (
-        <fieldset className="flex flex-col gap-3 rounded-lg p-3 ring-1 ring-slate-200">
+        <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg p-3 ring-1 ring-slate-200">
           <legend className="px-1 text-sm font-medium">Ripetizione</legend>
           <Row>
             <div className="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">

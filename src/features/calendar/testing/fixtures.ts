@@ -34,6 +34,7 @@ export function weeklyEvent(
     id: EVENT_ID,
     calendarId: CAL_ID,
     title: 'Pulizie',
+    color: null,
     description: null,
     timing: {
       allDay: false,

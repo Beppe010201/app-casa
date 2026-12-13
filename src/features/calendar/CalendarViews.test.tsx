@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Calendar, CalendarEvent, OccurrenceStatus } from '@/data/types.ts'
 import { CalendarViews } from './CalendarViews.tsx'
 import type { CalendarRows } from './occurrences.ts'
+import { rememberPick } from './quickPick.ts'
 
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('@/app/useRoute.ts', () => nav)
@@ -33,6 +34,7 @@ const chores: CalendarEvent = {
   id: 'chores',
   calendarId: 'f',
   title: 'Pulizie',
+  color: null,
   description: null,
   timing: {
     allDay: false,
@@ -49,6 +51,7 @@ const party: CalendarEvent = {
   id: 'party',
   calendarId: 'c',
   title: 'Festa',
+  color: null,
   description: null,
   timing: { allDay: true, startDate: '2027-01-06', endDate: '2027-01-06' },
   rrule: null,
@@ -73,7 +76,10 @@ const rows: CalendarRows = {
   statuses: [done],
 }
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  rememberPick(null)
+})
 afterEach(cleanup)
 
 describe('CalendarViews', () => {
@@ -203,5 +209,112 @@ describe('CalendarViews', () => {
     )
     expect(screen.getByText('Calendari: 1 nascosto')).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Festa/ })).toBeNull()
+  })
+
+  it('quick pick: one tap shows one calendar only; "Tutti" shows them again', async () => {
+    const setHidden = vi.fn()
+    const view = (
+      <CalendarViews
+        view="agenda"
+        date="2027-01-04"
+        rows={rows}
+        hidden={[]}
+        setHidden={setHidden}
+      />
+    )
+    const { unmount } = render(view)
+    const bar = screen.getByRole('group', { name: 'Calendari da vedere' })
+    const all = within(bar).getByRole('button', { name: 'Tutti' })
+    expect(all.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByRole('link', { name: /Festa/ })).toHaveLength(1)
+
+    const chores = within(bar).getByRole('button', { name: /Faccende/ })
+    await userEvent.click(chores)
+    expect(chores.getAttribute('aria-pressed')).toBe('true')
+    expect(all.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('link', { name: /Festa/ })).toBeNull()
+    expect(screen.getAllByRole('link', { name: /Pulizie/ })).toHaveLength(5)
+    // The filter saved in the account does not change
+    expect(setHidden).not.toHaveBeenCalled()
+    expect(screen.getByText('Calendari: tutti visibili')).toBeTruthy()
+
+    // Kept while the app is open (e.g. after opening an event)
+    unmount()
+    render(view)
+    expect(screen.queryByRole('link', { name: /Festa/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Tutti' }))
+    expect(screen.getAllByRole('link', { name: /Festa/ })).toHaveLength(1)
+  })
+
+  it('quick pick: only calendars shown by the filter; a hidden pick means "Tutti"', async () => {
+    const three: CalendarRows = {
+      ...rows,
+      calendars: [...rows.calendars, calendar('w', 'Lavoro', 2)],
+    }
+    const { rerender } = render(
+      <CalendarViews
+        view="agenda"
+        date="2027-01-04"
+        rows={three}
+        hidden={['w']}
+        setHidden={vi.fn()}
+      />,
+    )
+    const bar = screen.getByRole('group', { name: 'Calendari da vedere' })
+    expect(
+      within(bar)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Tutti', '📅Casa', '📅Faccende'])
+    await userEvent.click(within(bar).getByRole('button', { name: /Casa/ }))
+    expect(screen.queryByRole('link', { name: /Pulizie/ })).toBeNull()
+
+    // Casa hidden by the filter: back to all the visible ones
+    rerender(
+      <CalendarViews
+        view="agenda"
+        date="2027-01-04"
+        rows={three}
+        hidden={['c']}
+        setHidden={vi.fn()}
+      />,
+    )
+    expect(
+      screen
+        .getByRole('button', { name: 'Tutti' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(screen.getAllByRole('link', { name: /Pulizie/ })).toHaveLength(5)
+  })
+
+  it('quick pick: not shown with only one visible calendar', () => {
+    render(
+      <CalendarViews
+        view="agenda"
+        date="2027-01-04"
+        rows={rows}
+        hidden={['c']}
+        setHidden={vi.fn()}
+      />,
+    )
+    expect(
+      screen.queryByRole('group', { name: 'Calendari da vedere' }),
+    ).toBeNull()
+  })
+
+  it('an event with its own color shows it instead of the calendar color', () => {
+    render(
+      <CalendarViews
+        view="agenda"
+        date="2027-01-04"
+        rows={{ ...rows, events: [chores, { ...party, color: '#dc2626' }] }}
+        hidden={[]}
+        setHidden={vi.fn()}
+      />,
+    )
+    const dotOf = (name: RegExp) =>
+      screen.getAllByRole('link', { name })[0]!.querySelector('span')!
+    expect(dotOf(/Festa/).className).toContain('bg-[#dc2626]')
+    expect(dotOf(/Pulizie/).className).toContain('bg-[#0d9488]')
   })
 })

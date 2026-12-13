@@ -47,6 +47,7 @@ const weekly: CalendarEvent = {
   id: 'ev',
   calendarId: CAL,
   title: 'Pulizie',
+  color: null,
   description: 'Bagno e cucina',
   timing: {
     allDay: false,
@@ -63,6 +64,7 @@ const single: CalendarEvent = {
   id: 'one',
   calendarId: CAL,
   title: 'Idraulico',
+  color: null,
   description: null,
   timing: { allDay: true, startDate: '2027-01-07', endDate: '2027-01-07' },
   rrule: null,
@@ -162,6 +164,35 @@ describe('NewEventPage', () => {
     )
   })
 
+  it('color: the calendar one at first, a palette color can be chosen', async () => {
+    actions.createEvent.mockResolvedValue([
+      { table: 'events', kind: 'upsert', row: { ...single, id: 'created' } },
+    ])
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-01-04"
+        calendars={[chores]}
+        apply={vi.fn()}
+      />,
+    )
+    const colors = screen.getByRole('radiogroup', { name: 'Colori' })
+    expect(
+      within(colors)
+        .getByRole('radio', { name: 'Come il calendario (Verde acqua)' })
+        .getAttribute('aria-checked'),
+    ).toBe('true')
+    await userEvent.click(within(colors).getByRole('radio', { name: 'Rosso' }))
+    await userEvent.type(screen.getByLabelText('Titolo'), 'Dentista')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Aggiungi evento' }),
+    )
+    expect(actions.createEvent).toHaveBeenCalledWith(
+      HOUSE,
+      expect.objectContaining({ title: 'Dentista', color: '#dc2626' }),
+    )
+  })
+
   it('does not save without a title', async () => {
     render(
       <NewEventPage
@@ -243,6 +274,41 @@ describe('EventPage', () => {
         scope: 'following',
         opened: expect.objectContaining({ key: '2027-01-11' }),
         values: expect.objectContaining({ title: 'Pulizie grandi' }),
+      }),
+    )
+  })
+
+  it('an event with its own color: shown, and back to the calendar one', async () => {
+    render(
+      <EventPage
+        householdId={HOUSE}
+        eventId="one"
+        occurrenceKey={null}
+        rows={{ ...rows, events: [{ ...single, color: '#dc2626' }] }}
+        members={members}
+        apply={vi.fn()}
+        onToggleDone={vi.fn()}
+      />,
+    )
+    const heading = screen.getByRole('heading', { name: 'Idraulico' })
+    expect(
+      heading.nextElementSibling!.querySelector('span')!.className,
+    ).toContain('bg-[#dc2626]')
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
+    const colors = screen.getByRole('radiogroup', { name: 'Colori' })
+    expect(
+      within(colors)
+        .getByRole('radio', { name: 'Rosso' })
+        .getAttribute('aria-checked'),
+    ).toBe('true')
+    await userEvent.click(
+      within(colors).getByRole('radio', { name: /^Come il calendario/ }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(actions.saveEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: 'all',
+        values: expect.objectContaining({ color: null }),
       }),
     )
   })

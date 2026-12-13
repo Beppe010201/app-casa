@@ -7,6 +7,7 @@ const CAL = '44444444-4444-4444-8444-444444444444'
 const base: EventFormState = {
   title: '  Idraulico  ',
   calendarId: CAL,
+  color: '',
   description: '',
   allDay: false,
   startDate: '2027-03-28',
@@ -34,6 +35,7 @@ describe('parseEventForm', () => {
     expect(result.success && result.data).toEqual({
       calendarId: CAL,
       title: 'Idraulico',
+      color: null,
       description: null,
       timing: {
         allDay: false,
@@ -140,5 +142,18 @@ describe('parseEventForm', () => {
 
   it('no calendar chosen', () => {
     expect(errorsOf({ ...base, calendarId: '' })).toHaveProperty('calendarId')
+  })
+
+  it('color: none (the calendar one) or a palette color', () => {
+    const colorOf = (color: string) => {
+      const result = parseEventForm({ ...base, color })
+      return result.success ? result.data.color : 'error'
+    }
+    expect(colorOf('')).toBeNull()
+    expect(colorOf('#dc2626')).toBe('#dc2626')
+    expect(errorsOf({ ...base, color: 'blue' })).toHaveProperty('color')
+    // Same rule as the database: lowercase, from the palette only
+    expect(errorsOf({ ...base, color: '#DC2626' })).toHaveProperty('color')
+    expect(errorsOf({ ...base, color: '#123456' })).toHaveProperty('color')
   })
 })

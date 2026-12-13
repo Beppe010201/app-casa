@@ -48,7 +48,7 @@ export function OccurrenceRow({
       >
         <span
           aria-hidden="true"
-          className={`mt-1.5 size-3 shrink-0 rounded-full ${colorBackground(calendar.color)}`}
+          className={`mt-1.5 size-3 shrink-0 rounded-full ${colorBackground(occurrence.color)}`}
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className={`wrap-break-word ${struck}`}>

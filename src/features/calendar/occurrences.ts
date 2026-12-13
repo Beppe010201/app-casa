@@ -19,6 +19,8 @@ import { instantToZoned } from '@/lib/recurrence/zoned.ts'
 export interface ShownOccurrence extends Occurrence {
   event: CalendarEvent
   calendar: Calendar
+  /** Color shown: the event's own, otherwise its calendar's. */
+  color: string
   /** "Done" status of this occurrence, if any was ever set. */
   status: OccurrenceStatus | null
 }
@@ -89,6 +91,7 @@ export function occurrencesBetween(
         ...occurrence,
         event,
         calendar,
+        color: event.color ?? calendar.color,
         status: statuses.get(statusKey(event.id, occurrence.key)) ?? null,
       })
     }
@@ -109,6 +112,19 @@ export function onDay(
   return occurrences.filter(
     (occurrence) => occurrence.startDate <= day && occurrence.endDate >= day,
   )
+}
+
+/**
+ * Dots of a day in the month grid: the different colors of its events (an
+ * event's own color, otherwise its calendar's), in calendar order, at most 3.
+ */
+export function dotColors(items: readonly ShownOccurrence[]): string[] {
+  const ordered = [...items].sort(
+    (a, b) =>
+      a.calendar.position - b.calendar.position ||
+      a.calendar.name.localeCompare(b.calendar.name, 'it'),
+  )
+  return [...new Set(ordered.map((item) => item.color))].slice(0, 3)
 }
 
 /** The occurrence of an event on its original day (to open it). */

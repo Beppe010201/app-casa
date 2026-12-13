@@ -32,6 +32,7 @@ const weekly: CalendarEvent = {
   id: 'ev',
   calendarId: CAL,
   title: 'Palestra',
+  color: null,
   description: null,
   timing: {
     allDay: false,
@@ -59,6 +60,7 @@ function values(changes: Partial<EventFormValues> = {}): EventFormValues {
   return {
     calendarId: CAL,
     title: 'Palestra',
+    color: null,
     description: null,
     timing: opened.timing,
     repeat: {
@@ -154,6 +156,7 @@ describe('saveEvent', () => {
     expect(repo.update).toHaveBeenCalledWith('ev', {
       calendarId: CAL,
       title: 'Nuoto',
+      color: null,
       description: null,
       timing: opened.timing,
       rrule: null,
@@ -220,6 +223,33 @@ describe('saveEvent', () => {
     expect(repo.setException).toHaveBeenCalledWith(HOUSE, 'ev', '2027-01-18', {
       action: 'cancelled',
     })
+  })
+
+  it('only this, new color: a single event with that color instead', async () => {
+    await saveEvent({
+      ...base,
+      scope: 'only',
+      values: values({ color: '#dc2626' }),
+    })
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ color: '#dc2626', rrule: null }),
+    )
+    expect(repo.setException).toHaveBeenCalledWith(HOUSE, 'ev', '2027-01-18', {
+      action: 'cancelled',
+    })
+  })
+
+  it('all: the color of the whole series changes, back to the calendar with null', async () => {
+    await saveEvent({
+      ...base,
+      event: { ...weekly, color: '#dc2626' },
+      scope: 'all',
+      values: values({ color: null }),
+    })
+    expect(repo.update).toHaveBeenCalledWith(
+      'ev',
+      expect.objectContaining({ color: null }),
+    )
   })
 
   it('this and the following: new series first, then the old one ends', async () => {

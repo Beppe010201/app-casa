@@ -391,7 +391,7 @@ function OccurrencePage({
         <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
           <span
             aria-hidden="true"
-            className={`size-3 shrink-0 rounded-full ${colorBackground(calendar.color)}`}
+            className={`size-3 shrink-0 rounded-full ${colorBackground(occurrence.color)}`}
           />
           <span>
             <span aria-hidden="true">{calendar.icon} </span>
