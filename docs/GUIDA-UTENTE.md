@@ -63,6 +63,29 @@ Un modello è una lista "da ricopiare" (es. la spesa del sabato, la grigliata).
 - **Senza connessione**: vedi la copia salvata sul telefono e puoi segnare "Fatto", che parte quando torna la
   rete. Per creare, modificare ed eliminare eventi e calendari serve la connessione.
 
+## Differenziata
+
+- **La pagina Differenziata** (menu ♻️): in alto **Oggi** e **Domani si raccoglie**, poi le **prossime raccolte**
+  delle due settimane successive e l'elenco dei **tipi di rifiuto** con la prossima data di ciascuno.
+- **Tipi di rifiuto**: all'inizio ci sono Organico, Carta e cartone, Plastica e metalli, Vetro e Secco
+  indifferenziato, **senza date**. Si cambiano da **Impostazioni → Differenziata**: nome, emoji, colore,
+  **istruzioni** (cosa va e cosa no), ordine con ↑ ↓; si possono aggiungere ed eliminare (eliminando un tipo
+  spariscono anche le sue date).
+- **Mettere le date di raccolta**: tocca un tipo nella pagina Differenziata → **Aggiungi regola**. Una regola è
+  una ripetizione come negli eventi (es. "ogni settimana il martedì", "ogni 2 settimane il giovedì") oppure
+  **Date scelte**: un elenco di giorni presi dal calendario del Comune (aggiungi con **Aggiungi**, togli con
+  **Togli**). Un tipo può avere più regole (es. una per l'inverno e una per l'estate, con "fino a").
+- **Una raccolta spostata o saltata** (es. per una festa): apri quella data e usa **Modifica** → "Solo questa
+  volta", oppure **Elimina** → "Solo questa volta". Nelle date scelte, "Elimina → Solo questa volta" toglie
+  quel giorno dall'elenco.
+- **Nei Calendari**: le raccolte compaiono anche nelle viste Agenda, Mese e Settimana, nel calendario
+  **Differenziata** ♻️ (lo puoi nascondere con il filtro: la pagina Differenziata le mostra comunque). Quel
+  calendario è sempre condiviso e non si può eliminare.
+- **Fatto**: di partenza le raccolte non hanno la casella "Fatto". Se la volete (es. "ho portato fuori il
+  vetro"), attivate **Eventi da spuntare** sul calendario Differenziata in Impostazioni → Calendari.
+- **Senza connessione**: la pagina mostra la copia salvata; per aggiungere o cambiare regole e tipi serve la
+  connessione.
+
 ## Password dimenticata (procedura per chi gestisce l'app)
 
 L'app non può mandare email di recupero: il servizio email gratuito di Supabase consegna solo agli indirizzi

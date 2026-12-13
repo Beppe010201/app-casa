@@ -25,6 +25,13 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
   quando il giorno è lo stesso; meglio "invece delle 09:00". _(Claude, Fase 3)_
 - **2026-12-11 – Calendari con testo grande**: al 150–200% su telefono le schede Agenda/Mese/Settimana vanno su
   più righe e il titolo del periodo occupa molto spazio (ora leggibile, ma poco compatto). _(Claude, Fase 3)_
+- **2026-12-13 – Raccolte nei Calendari**: nelle viste Agenda/Mese/Settimana una raccolta mostra l'emoji del
+  calendario (♻️); si potrebbe mostrare quella del tipo (🍾, 📦…) come nella pagina Differenziata. _(Claude,
+  Fase 4)_
+- **2026-12-13 – Date scelte**: l'elenco è una colonna semplice; con molte date (es. 50 dal calendario del
+  Comune) si potrebbe raggruppare per mese o permettere di incollarle tutte insieme. _(Claude, Fase 4)_
+- **2026-12-13 – Regola e date scelte insieme**: il motore le sa unire, ma il modulo offre l'una o l'altra; si
+  può aggiungere "più queste date" a una regola se servirà. _(Claude, Fase 4)_
 
 ## Fatte o scartate
 

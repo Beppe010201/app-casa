@@ -2,6 +2,34 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 4 – Differenziata (in corso, ramo `fase-4`)
+
+### Inizio fase
+- Piano approvato il 2026-12-13. `npm audit` senza problemi; override di `glob` invariato;
+  `@vitejs/plugin-react` 6.3.1 ancora rifiutato da `npm` (non forzato).
+
+### Database (solo su `casa-dev`)
+- Migrazione 9 `waste`: tabella `waste_types` (nome, emoji, colore, istruzioni, ordine) con RLS, permessi per
+  colonna e realtime; `calendars.kind` può valere `waste` (un solo calendario Differenziata per casa, sempre
+  condiviso); `events.waste_type_id` (la raccolta di un tipo) ed `events.rdates` (date scelte, in ordine, al
+  massimo 200). Il database copia nome e colore del tipo nella raccolta e li aggiorna se il tipo cambia.
+- Ogni casa (anche quelle esistenti) riceve il calendario **Differenziata** ♻️ e i 5 tipi di partenza, senza date.
+- `rls_check.sql`: 12 gruppi di controlli nuovi (102 in tutto). Advisor: solo i 4 avvisi già accettati.
+
+### Motore delle ripetizioni
+- Date scelte (RDATE): da sole o insieme a una regola; "spostata" e "annullata" valgono anche per loro.
+- La pagina di un evento apre la prima occorrenza vera (una serie può iniziare in un giorno che non è uno dei
+  suoi, es. inizio domenica, ripetizione il martedì: prima la pagina diceva "non c'è più").
+
+### Schermate
+- Menu: nuova sezione **Differenziata** (Oggi, Domani si raccoglie, prossime raccolte, tipi con la prossima
+  data). Pagina del tipo: istruzioni, prossime date, regole, **Aggiungi regola**.
+- Modulo della regola = modulo degli eventi in "modalità raccolta": tipo di rifiuto al posto di titolo,
+  calendario e colore; tra le ripetizioni anche **Date scelte**.
+- Impostazioni → **Differenziata**: tipi di rifiuto (nome, emoji, colore, istruzioni, ordine, elimina con le sue
+  regole). Impostazioni → Calendari: il calendario Differenziata non si elimina e resta condiviso.
+- Copia locale versione 4 (tipi di rifiuto): la pagina si legge anche senza rete.
+
 ## Fase 3 – Calendari (completata il 2026-12-13)
 
 ### Chiusura

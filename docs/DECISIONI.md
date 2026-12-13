@@ -1254,3 +1254,16 @@ Piano presentato e approvato il 2026-12-13, sul ramo `fase-4` senza sottofasi (m
 4. **Home "Oggi" a riquadri:** rimandata alla Fase 8.
 
 **Non si fa ora:** promemoria (Fase 7), modelli e campi personalizzati (Fase 5), importazione dal sito o dal PDF del Comune, rifiniture estetiche (Fase 8).
+
+
+## 2026-12-13 — Differenziata: come è fatta
+
+**Nome e colore copiati dal database.** Una raccolta è un evento con `waste_type_id`; l'app manda il titolo vuoto e nessun colore, e un trigger del database ci copia nome e colore del tipo (e li riaggiorna se il tipo cambia). Così viste, copia locale e backup trattano le raccolte come eventi normali, senza conoscere i tipi. *Alternativa scartata:* calcolare titolo e colore nell'app a ogni visualizzazione (ogni vista dovrebbe conoscere i tipi, e un evento senza tipo caricato resterebbe senza nome).
+
+**Date scelte (RDATE).** Colonna `events.rdates`: senza regola sono le sole date dell'evento; con una regola si aggiungono alle sue. Il modulo, per semplicità, offre **o** una regola **o** le date scelte (idea annotata in `IDEE-RIFINITURA.md`). Le date scelte si modificano tutte insieme (niente "questa e le successive"); "Elimina → Solo questa volta" toglie la data dall'elenco invece di creare un'eccezione, e all'ultima data elimina l'evento. Quando una serie diventa "date scelte" le sue eccezioni si cancellano (cadrebbero su giorni sbagliati).
+
+**Calendario Differenziata protetto dall'app, non dal database.** L'app non mostra "Elimina" né "Personale" per quel calendario; il database impone che resti condiviso e che ce ne sia uno solo per casa, ma un'eliminazione fatta direttamente dalla Data API resta possibile (come per qualunque dato della casa). Rischio accettato: i membri sono le persone della casa. Per ricrearlo basterebbe una migrazione che richiami `private.seed_waste`.
+
+**Prima occorrenza.** La pagina di un evento senza data indicata apre la prima occorrenza vera della serie (prima apriva il giorno di inizio, che può non essere un'occorrenza: es. inizio domenica, ripetizione il martedì). Difetto della Fase 3 emerso con le regole di raccolta.
+
+**Su `casa-dev`** resta anche il calendario normale "Differenziata" creato a mano durante le prove della Fase 3: è un dato di prova, non tocca la produzione.
