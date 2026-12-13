@@ -1217,4 +1217,4 @@ Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (m
 - Impostare `TZ=Europe/Rome` nella CI. Avrebbe nascosto il problema, che resta sui dispositivi con un altro fuso.
 - La funzione `tzOffset` di `@date-fns/tz`. Funzionerebbe, ma la regola sulle ore doppie e su quelle mancanti resterebbe implicita, dentro la libreria.
 
-**Conseguenza.** `date-fns` e `@date-fns/tz` non sono più usati dal codice. Toglierli dalle dipendenze è da decidere con l'utente.
+**Conseguenza (decisa dall'utente il 2026-12-13).** `date-fns` e `@date-fns/tz` non erano più usati dal codice e sono stati **tolti dalle dipendenze**. Fusi orari: solo `Intl`. Nomi italiani di giorni e mesi: tabelle in `src/lib/recurrence/describe.ts`, già prima indipendenti dalle librerie. Un test verifica date, orari e nomi italiani con l'orologio del sistema in quattro fusi diversi.

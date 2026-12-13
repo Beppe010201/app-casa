@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   Calendar,
   CalendarEvent,
@@ -230,4 +230,40 @@ describe('format', () => {
     expect(timeOnDay(away!, '2027-01-12')).toBe('Tutto il giorno')
     expect(occurrenceSpan(away!)).toBe('da lun 11 gen a mar 12 gen')
   })
+})
+
+describe('format: Italian, whatever the device time zone', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each(['UTC', 'Europe/Rome', 'America/New_York', 'Asia/Tokyo'])(
+    'system clock in %s',
+    (zone) => {
+      vi.stubEnv('TZ', zone)
+      // 23:30 UTC on Saturday 9 January is already Sunday 10 in Rome
+      const late: CalendarRows = {
+        ...rows,
+        events: [
+          {
+            ...trip,
+            id: 'late',
+            timing: {
+              allDay: false,
+              startAt: '2027-01-09T23:30:00.000Z',
+              endAt: '2027-01-10T00:15:00.000Z',
+              timezone: 'Europe/Rome',
+            },
+          },
+        ],
+      }
+      const [shown] = occurrencesBetween(late, [], '2027-01-10', '2027-01-10')
+      expect(shown?.startDate).toBe('2027-01-10')
+      expect(timeOnDay(shown!, '2027-01-10')).toBe('00:30–01:15')
+      expect(occurrenceSpan(shown!)).toBe('dom 10 gen, 00:30–01:15')
+      expect(dayTitle('2027-01-10', 2026)).toBe('domenica 10 gennaio 2027')
+      expect(monthTitle('2027-08-01')).toBe('agosto 2027')
+      expect(rangeTitle('2027-10-25', '2027-10-31')).toBe('25–31 ott 2027')
+    },
+  )
 })

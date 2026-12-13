@@ -7,6 +7,7 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 ### Inizio fase
 - Aggiornamenti minori delle dipendenze (`@testing-library/user-event` 14.6.15, `@types/node` 26.6.12, CLI Supabase 3.6.0); `npm audit` senza problemi.
 - Piano approvato. Nuove librerie per date e ripetizioni: `rrule` 2.8.1, `date-fns` 4.4.0, `@date-fns/tz` 1.5.0.
+- `date-fns` e `@date-fns/tz` tolte il 2026-12-13: i fusi orari si calcolano con `Intl` (vedi "Corretto").
 
 ### Database (solo su `casa-dev`)
 - Migrazione 7 `calendars`: tabelle `calendars`, `events`, `event_exceptions`, `occurrence_status`, con RLS,
@@ -50,7 +51,7 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   "Attendi…" sul pulsante premuto.
 
 ### Test
-- 183 test nuovi (719 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
+- 187 test nuovi (723 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
   impostazioni, copia locale e coda.
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (completata il 2026-12-10)

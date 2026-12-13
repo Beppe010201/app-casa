@@ -65,7 +65,7 @@ GitHub repo PRIVATO app-casa-backup ── keep-alive + backup settimanale cifra
 | PWA | vite-plugin-pwa (Workbox) | manifest, service worker, installabilità |
 | Cache offline | IndexedDB (Dexie) | copia locale dati + coda modifiche offline |
 | Validazione | Zod | su ogni input utente e su ogni dato in arrivo |
-| Date/ricorrenze | rrule (RFC 5545) + date-fns / date-fns-tz | fuso **Europe/Rome**, attenzione all'ora legale |
+| Date/ricorrenze | rrule (RFC 5545) + `Intl` del browser (fusi orari) | fuso **Europe/Rome** sempre esplicito, mai quello del dispositivo; ora legale con regole in `docs/DECISIONI.md`; nomi italiani di giorni e mesi in `src/lib/recurrence/describe.ts` |
 | Backend | Supabase (piano Free) | due progetti: `casa-dev` e `casa-prod` |
 | Funzioni server | Supabase Edge Functions (Deno) + pg_cron | notifiche e riepiloghi |
 | Notifiche | Web Push standard (VAPID) | nessun servizio terzo |
