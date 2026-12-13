@@ -109,6 +109,42 @@ describe('WasteSection: overview', () => {
     ])
   })
 
+  it('a moved collection shows on its new day like any other', () => {
+    hook.state = state({
+      exceptions: [
+        {
+          id: '56565656-5656-4656-8656-565656565656',
+          eventId: paper.id,
+          occurrenceKey: '2027-01-12',
+          action: 'moved',
+          timing: {
+            allDay: true,
+            startDate: '2027-01-13',
+            endDate: '2027-01-13',
+          },
+          updatedAt: '2027-01-01T00:00:00Z',
+        },
+      ],
+    })
+    show({ name: 'waste' })
+    const next = screen.getByRole('region', { name: 'Prossime raccolte' })
+    expect(within(next).queryByText(/martedì 12 gennaio/i)).toBeNull()
+    const day = within(next).getByRole('region', {
+      name: /mercoledì 13 gennaio/i,
+    })
+    expect(within(day).getByText(/Carta/)).toBeTruthy()
+    expect(within(day).getByText('Tutto il giorno')).toBeTruthy()
+    expect(screen.queryByText(/spostat/)).toBeNull()
+
+    cleanup()
+    show({ name: 'wasteType', typeId: PAPER_ID })
+    const dates = screen.getByRole('region', { name: 'Prossime raccolte' })
+    expect(within(dates).getAllByRole('link')[0]!.textContent).toBe(
+      'mercoledì 13 gennaio',
+    )
+    expect(screen.queryByText(/spostat/)).toBeNull()
+  })
+
   it('no rules yet: a hint on how to add them', () => {
     hook.state = state({ events: [weeklyEvent()] })
     show({ name: 'waste' })

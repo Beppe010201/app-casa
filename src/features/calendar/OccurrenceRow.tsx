@@ -74,7 +74,6 @@ export function OccurrenceRow({
           </span>
           <span className="text-sm text-slate-600">
             {time}
-            {occurrence.moved && ' · spostato'}
             {done && ' · fatto'}
           </span>
         </span>

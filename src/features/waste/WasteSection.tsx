@@ -426,7 +426,6 @@ function WasteTypePage({ rows, wasteCalendar, type }: TypePageProps) {
                 >
                   <span className="first-letter:uppercase">
                     {relativeDay(occurrence.startDate, today, thisYear)}
-                    {occurrence.moved && ' · spostata'}
                   </span>
                 </a>
               </li>

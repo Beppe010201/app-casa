@@ -307,6 +307,44 @@ describe('CalendarViews', () => {
     ).toBeNull()
   })
 
+  it('a moved occurrence shows on its new day like any other', () => {
+    render(
+      <CalendarViews
+        view="week"
+        date="2027-01-13"
+        rows={{
+          ...rows,
+          exceptions: [
+            {
+              id: 'x',
+              eventId: 'chores',
+              occurrenceKey: '2027-01-11',
+              action: 'moved',
+              timing: {
+                allDay: false,
+                startAt: '2027-01-12T17:00:00.000Z',
+                endAt: '2027-01-12T18:00:00.000Z',
+                timezone: 'Europe/Rome',
+              },
+              updatedAt: T,
+            },
+          ],
+        }}
+        hidden={[]}
+        setHidden={vi.fn()}
+      />,
+    )
+    const monday = screen.getByRole('region', { name: /lunedì 11 gennaio/ })
+    expect(within(monday).getByText('Niente')).toBeTruthy()
+    const tuesday = screen.getByRole('region', { name: /martedì 12 gennaio/ })
+    const link = within(tuesday).getByRole('link', { name: /Pulizie/ })
+    expect(link.getAttribute('href')).toBe(
+      '#/calendari/evento/chores/2027-01-11',
+    )
+    expect(within(link).getByText('18:00–19:00')).toBeTruthy()
+    expect(screen.queryByText(/spostat/)).toBeNull()
+  })
+
   it('an event with its own color shows it instead of the calendar color', () => {
     render(
       <CalendarViews

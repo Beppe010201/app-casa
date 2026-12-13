@@ -29,6 +29,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Impostazioni → **Differenziata**: tipi di rifiuto (nome, emoji, colore, istruzioni, ordine, elimina con le sue
   regole). Impostazioni → Calendari: il calendario Differenziata non si elimina e resta condiviso.
 - Copia locale versione 4 (tipi di rifiuto): la pagina si legge anche senza rete.
+- Dopo la checklist (richiesta dell'utente): una raccolta o un evento spostati con "Solo questa volta"
+  compaiono nel giorno nuovo come gli altri, senza la scritta "· spostato/spostata" (faceva pensare che la
+  raccolta non ci fosse più). L'informazione resta nella pagina della raccolta o dell'evento ("Questa volta,
+  invece di …").
 
 ## Fase 3 – Calendari (completata il 2026-12-13)
 
