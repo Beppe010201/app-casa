@@ -13,7 +13,7 @@ interface RadioGridProps<T> {
   getKey: (option: T) => string
   getLabel: (option: T) => string
   onChange: (option: T) => void
-  /** Same number as the grid columns of `className` (for up/down). */
+  /** Grid columns of `className`; up/down use it only without a layout. */
   columns: number
   /** Grid classes, e.g. "grid grid-cols-8 gap-1". */
   className: string
@@ -38,8 +38,40 @@ export function RadioGrid<T>({
   // The one reachable with Tab: the chosen one, or the first
   const tabbable = checkedIndex >= 0 ? checkedIndex : 0
 
+  /**
+   * The option in the row above or below, as laid out on screen (the grid can
+   * have fewer columns with large text, or an option spanning a whole row).
+   * Without a layout (tests) it falls back to `columns`.
+   */
+  function vertical(index: number, direction: -1 | 1): number {
+    const boxes = buttons.current.map((button) =>
+      button?.getBoundingClientRect(),
+    )
+    const here = boxes[index]
+    if (!here || here.height === 0) {
+      return Math.min(Math.max(index + direction * columns, 0), last)
+    }
+    const centre = (box: DOMRect) => box.left + box.width / 2
+    let best = index
+    let bestRow = Infinity
+    let bestGap = Infinity
+    boxes.forEach((box, other) => {
+      if (!box) return
+      const row = (box.top - here.top) * direction
+      if (row < 1) return
+      const gap = Math.abs(centre(box) - centre(here))
+      if (row < bestRow - 1 || (Math.abs(row - bestRow) < 1 && gap < bestGap)) {
+        best = other
+        bestRow = row
+        bestGap = gap
+      }
+    })
+    return best
+  }
+
+  const last = options.length - 1
+
   function onKeyDown(event: KeyboardEvent, index: number) {
-    const last = options.length - 1
     let next: number
     switch (event.key) {
       case 'ArrowRight':
@@ -49,10 +81,10 @@ export function RadioGrid<T>({
         next = Math.max(index - 1, 0)
         break
       case 'ArrowDown':
-        next = Math.min(index + columns, last)
+        next = vertical(index, 1)
         break
       case 'ArrowUp':
-        next = Math.max(index - columns, 0)
+        next = vertical(index, -1)
         break
       case 'Home':
         next = 0

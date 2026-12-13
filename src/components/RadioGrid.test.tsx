@@ -80,6 +80,29 @@ describe('RadioGrid', () => {
     expect(screen.getByRole('status').textContent).toBe('a')
   })
 
+  it('up/down follow the rows on screen (fewer columns with large text)', async () => {
+    render(<Grid initial="a" />)
+    // Laid out in 2 columns instead of 3
+    LETTERS.forEach((letter, index) => {
+      const left = (index % 2) * 50
+      const top = Math.floor(index / 2) * 50
+      radio(letter).getBoundingClientRect = () =>
+        ({ left, top, width: 44, height: 44, right: left + 44 }) as DOMRect
+    })
+    radio('a').focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(radio('c'))
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}')
+    expect(document.activeElement).toBe(radio('f'))
+    // Last row, only g (under e): from f down goes there, then up to e
+    await userEvent.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(radio('g'))
+    await userEvent.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(radio('g'))
+    await userEvent.keyboard('{ArrowUp}')
+    expect(document.activeElement).toBe(radio('e'))
+  })
+
   it('a click chooses', async () => {
     render(<Grid />)
     await userEvent.click(radio('d'))
