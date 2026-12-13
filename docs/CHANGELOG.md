@@ -2,7 +2,11 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 3 – Calendari (in corso, ramo `fase-3`)
+## Fase 3 – Calendari (completata il 2026-12-13)
+
+### Chiusura
+- Checklist provata dall'utente sull'anteprima (`docs/CHECKLIST-FASE-3.md`; iPhone non provato). Migrazioni 7 e 8 su
+  `casa-prod`, backup esteso a `events` (backup manuale di verifica riuscito), unione su `main` il 2026-12-13.
 
 ### Inizio fase
 - Aggiornamenti minori delle dipendenze (`@testing-library/user-event` 14.6.15, `@types/node` 26.6.12, CLI Supabase 3.6.0); `npm audit` senza problemi.
