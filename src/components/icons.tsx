@@ -130,3 +130,11 @@ export const PlusIcon = () => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 )
+
+/** A bin: the Differenziata section. */
+export const BinIcon = () => (
+  <Icon>
+    <path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15" />
+    <path d="M10 10v7M14 10v7" />
+  </Icon>
+)

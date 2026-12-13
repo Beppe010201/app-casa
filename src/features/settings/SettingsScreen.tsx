@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import {
+  BinIcon,
   CalendarIcon,
   HomeIcon,
   MailIcon,
@@ -48,6 +49,12 @@ function entries(isOwner: boolean): SettingsEntry[] {
       description: 'Nome, emoji, colore, chi lo vede, eventi da spuntare',
       icon: <CalendarIcon />,
       route: { name: 'calendars' },
+    },
+    {
+      label: 'Differenziata',
+      description: 'Tipi di rifiuto: nome, emoji, colore, istruzioni, ordine',
+      icon: <BinIcon />,
+      route: { name: 'wasteTypes' },
     },
     {
       label: 'Modelli',

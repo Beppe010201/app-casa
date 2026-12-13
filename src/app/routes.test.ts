@@ -29,6 +29,12 @@ const ALL_ROUTES: Route[] = [
   { name: 'event', eventId: EVENT, key: '2027-01-11' },
   { name: 'newEvent', date: null },
   { name: 'newEvent', date: '2027-01-15' },
+  { name: 'waste' },
+  { name: 'wasteType', typeId: EVENT },
+  { name: 'newWasteRule', typeId: EVENT },
+  { name: 'wasteEvent', eventId: EVENT, key: null },
+  { name: 'wasteEvent', eventId: EVENT, key: '2027-01-11' },
+  { name: 'wasteTypes' },
 ]
 
 describe('parseHash', () => {
@@ -59,6 +65,17 @@ describe('parseHash', () => {
       { name: 'event', eventId: EVENT, key: '2027-01-11' },
     ],
     ['#/calendari/nuovo', { name: 'newEvent', date: null }],
+    ['#/differenziata', { name: 'waste' }],
+    [`#/differenziata/tipo/${EVENT}`, { name: 'wasteType', typeId: EVENT }],
+    [
+      `#/differenziata/tipo/${EVENT.toUpperCase()}/nuova-regola`,
+      { name: 'newWasteRule', typeId: EVENT },
+    ],
+    [
+      `#/differenziata/raccolta/${EVENT}/2027-01-11`,
+      { name: 'wasteEvent', eventId: EVENT, key: '2027-01-11' },
+    ],
+    ['#/impostazioni/differenziata', { name: 'wasteTypes' }],
   ])('%s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route)
   })
@@ -79,6 +96,12 @@ describe('parseHash', () => {
       '#/calendari/evento/123',
       `#/calendari/evento/${EVENT}/ieri`,
       '#/calendari/nuovo/domani',
+      '#/differenziata/tipo',
+      '#/differenziata/tipo/123',
+      `#/differenziata/tipo/${EVENT}/altro`,
+      `#/differenziata/raccolta/${EVENT}/ieri`,
+      `#/differenziata/evento/${EVENT}`,
+      `#/differenziata/tipo/${EVENT}/nuova-regola/x`,
     ]) {
       expect(parseHash(hash)).toEqual(HOME_ROUTE)
     }
@@ -111,6 +134,12 @@ describe('hashOf, sectionOf, titleOf', () => {
       'calendar',
       'calendar',
       'calendar',
+      'waste',
+      'waste',
+      'waste',
+      'waste',
+      'waste',
+      'settings',
     ])
     expect(ALL_ROUTES.map(titleOf)).toEqual([
       'Spesa',
@@ -130,6 +159,12 @@ describe('hashOf, sectionOf, titleOf', () => {
       'Evento',
       'Nuovo evento',
       'Nuovo evento',
+      'Differenziata',
+      'Differenziata',
+      'Nuova regola',
+      'Raccolta',
+      'Raccolta',
+      'Differenziata',
     ])
   })
 })

@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import {
+  BinIcon,
   CalendarIcon,
   CartIcon,
   CloseIcon,
@@ -28,6 +29,12 @@ const MAIN: MenuEntry[] = [
     label: 'Calendari',
     icon: <CalendarIcon />,
     route: { name: 'calendar', view: 'agenda', date: null },
+  },
+  {
+    section: 'waste',
+    label: 'Differenziata',
+    icon: <BinIcon />,
+    route: { name: 'waste' },
   },
 ]
 

@@ -23,6 +23,12 @@ export type Route =
   /** key: the occurrence opened (null = the first one) */
   | { name: 'event'; eventId: string; key: LocalDate | null }
   | { name: 'newEvent'; date: LocalDate | null }
+  /** The Differenziata section: upcoming collections, one type, its rules. */
+  | { name: 'waste' }
+  | { name: 'wasteType'; typeId: string }
+  | { name: 'newWasteRule'; typeId: string }
+  | { name: 'wasteEvent'; eventId: string; key: LocalDate | null }
+  | { name: 'wasteTypes' }
 
 /** The screen shown when the address is empty or unknown. */
 export const HOME_ROUTE: Route = { name: 'lists' }
@@ -37,6 +43,7 @@ const SETTINGS_PAGES: Record<string, Route> = {
   prodotti: { name: 'products' },
   modelli: { name: 'templates' },
   calendari: { name: 'calendars' },
+  differenziata: { name: 'wasteTypes' },
 }
 
 const VIEW_SLUGS: Record<string, CalendarView> = {
@@ -80,6 +87,29 @@ function parseCalendar(parts: string[]): Route {
     : { name: 'calendar', view: VIEW_SLUGS[page]!, date: day }
 }
 
+/** "#/differenziata/…": overview, a type, a new rule, a collection. */
+function parseWaste(parts: string[]): Route {
+  const [page, id, extra, ...rest] = parts
+  if (rest.length > 0) return HOME_ROUTE
+  if (page === undefined) return { name: 'waste' }
+  if (id === undefined || !UUID.test(id)) return HOME_ROUTE
+  const uuid = id.toLowerCase()
+  if (page === 'tipo') {
+    if (extra === undefined) return { name: 'wasteType', typeId: uuid }
+    return extra === 'nuova-regola'
+      ? { name: 'newWasteRule', typeId: uuid }
+      : HOME_ROUTE
+  }
+  if (page === 'raccolta') {
+    if (extra === undefined)
+      return { name: 'wasteEvent', eventId: uuid, key: null }
+    return isLocalDate(extra)
+      ? { name: 'wasteEvent', eventId: uuid, key: extra }
+      : HOME_ROUTE
+  }
+  return HOME_ROUTE
+}
+
 /** "#/spesa/<id>" → the route; anything unknown → HOME_ROUTE. */
 export function parseHash(hash: string): Route {
   const parts = hash
@@ -88,6 +118,7 @@ export function parseHash(hash: string): Route {
     .filter((part) => part !== '')
   const [section, page, ...rest] = parts
   if (section === 'calendari') return parseCalendar(parts.slice(1))
+  if (section === 'differenziata') return parseWaste(parts.slice(1))
   if (rest.length > 0) return HOME_ROUTE
   switch (section) {
     case 'spesa':
@@ -141,11 +172,23 @@ export function hashOf(route: Route): string {
       return route.date === null
         ? '#/calendari/nuovo'
         : `#/calendari/nuovo/${route.date}`
+    case 'waste':
+      return '#/differenziata'
+    case 'wasteType':
+      return `#/differenziata/tipo/${route.typeId}`
+    case 'newWasteRule':
+      return `#/differenziata/tipo/${route.typeId}/nuova-regola`
+    case 'wasteEvent':
+      return route.key === null
+        ? `#/differenziata/raccolta/${route.eventId}`
+        : `#/differenziata/raccolta/${route.eventId}/${route.key}`
+    case 'wasteTypes':
+      return '#/impostazioni/differenziata'
   }
 }
 
 /** Main sections of the menu (each with its icon in NavMenu). */
-export type Section = 'shopping' | 'calendar' | 'settings'
+export type Section = 'shopping' | 'calendar' | 'waste' | 'settings'
 
 export function sectionOf(route: Route): Section {
   switch (route.name) {
@@ -156,6 +199,12 @@ export function sectionOf(route: Route): Section {
     case 'event':
     case 'newEvent':
       return 'calendar'
+    case 'waste':
+    case 'wasteType':
+    case 'newWasteRule':
+    case 'wasteEvent':
+      return 'waste'
+    case 'wasteTypes':
     case 'settings':
     case 'profile':
     case 'house':
@@ -196,5 +245,13 @@ export function titleOf(route: Route): string {
       return 'Evento'
     case 'newEvent':
       return 'Nuovo evento'
+    case 'waste':
+    case 'wasteType':
+    case 'wasteTypes':
+      return 'Differenziata'
+    case 'newWasteRule':
+      return 'Nuova regola'
+    case 'wasteEvent':
+      return 'Raccolta'
   }
 }

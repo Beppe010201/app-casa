@@ -11,6 +11,10 @@ import {
   CalendarSection,
   CalendarsSettingsSection,
 } from '@/features/calendar/CalendarSection.tsx'
+import {
+  WasteSection,
+  WasteTypesSettingsSection,
+} from '@/features/waste/WasteSection.tsx'
 import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
 import { InviteSection } from '@/features/invites/InviteSection.tsx'
 import { ProfileSection } from '@/features/profile/ProfileSection.tsx'
@@ -121,6 +125,17 @@ export function AppShell({
                   members={household.members}
                 />
               )}
+              {(route.name === 'waste' ||
+                route.name === 'wasteType' ||
+                route.name === 'newWasteRule' ||
+                route.name === 'wasteEvent') && (
+                <WasteSection
+                  userId={user.id}
+                  householdId={household.household.id}
+                  route={route}
+                  members={household.members}
+                />
+              )}
               {route.name === 'settings' && (
                 <SettingsScreen isOwner={isOwner} />
               )}
@@ -182,6 +197,15 @@ export function AppShell({
                 <>
                   <BackToSettings />
                   <CalendarsSettingsSection
+                    userId={user.id}
+                    householdId={household.household.id}
+                  />
+                </>
+              )}
+              {route.name === 'wasteTypes' && (
+                <>
+                  <BackToSettings />
+                  <WasteTypesSettingsSection
                     userId={user.id}
                     householdId={household.household.id}
                   />
