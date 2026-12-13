@@ -15,6 +15,7 @@ import { DataError } from '@/data/errors.ts'
 import { eventsRepo } from '@/data/eventsRepo.ts'
 import { localStore } from '@/data/local/localStore.ts'
 import { profileRepo } from '@/data/profileRepo.ts'
+import { wasteTypesRepo } from '@/data/wasteTypesRepo.ts'
 import { statusesWithPending } from '@/data/sync/pending.ts'
 import { isCalendarChange } from '@/data/sync/sendOperation.ts'
 import {
@@ -39,8 +40,9 @@ function isNetworkError(error: unknown) {
 }
 
 /**
- * Data of the Calendars section: calendars, events, exceptions and "done"
- * the person can see, plus the calendar filter of the account.
+ * Data of the Calendars and Differenziata sections: calendars, events,
+ * exceptions, "done" and waste types the person can see, plus the calendar
+ * filter of the account.
  *
  * - Read first from the copy on the device (opens without a connection),
  *   then from the server, at start, after every reconnection of realtime and
@@ -126,13 +128,15 @@ export function useCalendars(userId: string, householdId: string) {
       }
       let fresh
       try {
-        const [calendars, events, exceptions, statuses] = await Promise.all([
-          calendarsRepo.listAll(householdId),
-          eventsRepo.listAll(householdId),
-          eventsRepo.listExceptions(householdId),
-          eventsRepo.listStatuses(householdId),
-        ])
-        fresh = { calendars, events, exceptions, statuses }
+        const [calendars, events, exceptions, statuses, wasteTypes] =
+          await Promise.all([
+            calendarsRepo.listAll(householdId),
+            eventsRepo.listAll(householdId),
+            eventsRepo.listExceptions(householdId),
+            eventsRepo.listStatuses(householdId),
+            wasteTypesRepo.listAll(householdId),
+          ])
+        fresh = { calendars, events, exceptions, statuses, wasteTypes }
       } catch (error) {
         if (cancelled) return
         // Without a connection the copy on the device stays, without errors

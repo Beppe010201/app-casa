@@ -27,6 +27,13 @@ export interface EventFields {
   color: string | null
   timing: Timing
   rrule: string | null
+  /** Chosen dates, in order; null = none. */
+  rdates: string[] | null
+  /**
+   * Waste calendar only (required there). The database copies the type's
+   * name and color into the title and color.
+   */
+  wasteTypeId: string | null
 }
 
 export interface NewEvent extends EventFields {
@@ -47,6 +54,9 @@ function toColumns(changes: EventChanges): Record<string, unknown> {
   if (changes.timing !== undefined)
     Object.assign(columns, timingColumns(changes.timing))
   if (changes.rrule !== undefined) columns.rrule = changes.rrule
+  if (changes.rdates !== undefined) columns.rdates = changes.rdates
+  if (changes.wasteTypeId !== undefined)
+    columns.waste_type_id = changes.wasteTypeId
   return columns
 }
 

@@ -22,6 +22,10 @@ const repos = vi.hoisted(() => ({
     setDone: vi.fn(),
   },
   profile: { getHiddenCalendars: vi.fn(), setHiddenCalendars: vi.fn() },
+  wasteTypes: { listAll: vi.fn() },
+}))
+vi.mock('@/data/wasteTypesRepo.ts', () => ({
+  wasteTypesRepo: repos.wasteTypes,
 }))
 vi.mock('@/data/calendarsRepo.ts', () => ({ calendarsRepo: repos.calendars }))
 vi.mock('@/data/eventsRepo.ts', () => ({ eventsRepo: repos.events }))
@@ -39,6 +43,7 @@ const DATA = {
   events: [weeklyEvent()],
   exceptions: [CANCELLED],
   statuses: [status('2027-01-04', true)],
+  wasteTypes: [],
 }
 
 function online() {
@@ -46,6 +51,7 @@ function online() {
   repos.events.listAll.mockResolvedValue(DATA.events)
   repos.events.listExceptions.mockResolvedValue(DATA.exceptions)
   repos.events.listStatuses.mockResolvedValue(DATA.statuses)
+  repos.wasteTypes.listAll.mockResolvedValue(DATA.wasteTypes)
   repos.profile.getHiddenCalendars.mockResolvedValue([HIDDEN_CAL])
 }
 

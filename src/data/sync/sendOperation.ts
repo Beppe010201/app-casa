@@ -18,6 +18,7 @@ const CALENDAR_TABLES: ReadonlySet<string> = new Set<CalendarChange['table']>([
   'events',
   'exceptions',
   'statuses',
+  'wasteTypes',
 ])
 
 export function isCalendarChange(

@@ -7,6 +7,10 @@
 //
 // Every occurrence has a stable key: its ORIGINAL local day ('YYYY-MM-DD').
 // The rules offered give at most one occurrence a day (see rule.ts).
+//
+// Chosen dates (RFC 5545 RDATE, `rdates`) add occurrences on those days, at
+// the time and with the length of the event. Without a rule the event has
+// only its chosen dates; with a rule, the rule's days and the chosen ones.
 
 import { RRule, Weekday, type Options } from 'rrule'
 import {
@@ -31,6 +35,8 @@ export interface SeriesInput {
   timing: Timing
   /** Text form (rule.ts); null = no repetition */
   rrule: string | null
+  /** Chosen dates, in order (RDATE); null or missing = none */
+  rdates?: readonly LocalDate[] | null
 }
 
 export type ExceptionInput =
@@ -192,13 +198,16 @@ function seriesKeys(
   to: LocalDate,
 ): LocalDate[] {
   const rule = seriesRule(series)
+  const chosen = (series.rdates ?? []).filter((day) => day >= from && day <= to)
   if (!rule) {
+    if (series.rdates?.length) return chosen
     const start = seriesShape(series.timing).startDate
     return start >= from && start <= to ? [start] : []
   }
-  return rule
+  const ruled = rule
     .between(floating(from), floating(to, '23:59'), true)
     .map((date) => fromUtcMs(date.getTime()).slice(0, 10))
+  return chosen.length === 0 ? ruled : [...new Set([...ruled, ...chosen])].sort()
 }
 
 /** True when the series has an occurrence on that day. */
@@ -263,24 +272,29 @@ export function compareOccurrences(a: Occurrence, b: Occurrence): number {
 
 /** Number of occurrences of the series before that day (to split it). */
 export function countBefore(series: SeriesInput, key: LocalDate): number {
-  const rule = seriesRule(series)
-  if (!rule) return seriesShape(series.timing).startDate < key ? 1 : 0
-  return rule.between(new Date(0), floating(key), false).length
+  const start = seriesStartDate(series)
+  return start < key ? seriesKeys(series, start, addDays(key, -1)).length : 0
 }
 
 /** First local day of the series. */
 export function seriesStartDate(series: SeriesInput): LocalDate {
-  return seriesShape(series.timing).startDate
+  const start = seriesShape(series.timing).startDate
+  const first = series.rdates?.[0]
+  if (first === undefined) return start
+  return series.rrule && start < first ? start : first
 }
 
 /** Last day of a series that ends, null if it goes on forever. */
 export function seriesLastDate(series: SeriesInput): LocalDate | null {
   const rule = seriesRule(series)
-  if (!rule) return seriesShape(series.timing).startDate
+  const lastChosen = series.rdates?.[series.rdates.length - 1]
+  if (!rule) return lastChosen ?? seriesShape(series.timing).startDate
   const parts = parseRRule(series.rrule ?? '')
   if (!parts || (parts.count === undefined && parts.until === undefined))
     return null
   const all = rule.all()
   const last = all[all.length - 1]
-  return last ? fromUtcMs(last.getTime()) : null
+  const ruled = last ? fromUtcMs(last.getTime()) : null
+  if (lastChosen === undefined) return ruled
+  return ruled === null || lastChosen > ruled ? lastChosen : ruled
 }

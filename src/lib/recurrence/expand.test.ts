@@ -5,6 +5,7 @@ import {
   expandSeries,
   hasOccurrenceOn,
   seriesLastDate,
+  seriesStartDate,
   type SeriesInput,
 } from './expand.ts'
 import { zonedToInstant } from './zoned.ts'
@@ -377,5 +378,69 @@ describe('order and helpers', () => {
       'FREQ=DAILY',
     )
     expect(countBefore(timedSeries, '2027-01-06')).toBe(2)
+  })
+})
+
+describe('expandSeries: chosen dates (RDATE)', () => {
+  const dates = ['2027-01-05', '2027-01-19', '2027-03-30']
+
+  it('without a rule: only the chosen dates, all day', () => {
+    const series = { ...allDay('2027-01-05', '2027-01-05'), rdates: dates }
+    expect(keys(series, '2027-01-01', '2027-12-31')).toEqual(dates)
+    expect(keys(series, '2027-01-06', '2027-01-31')).toEqual(['2027-01-19'])
+    expect(seriesStartDate(series)).toBe('2027-01-05')
+    expect(seriesLastDate(series)).toBe('2027-03-30')
+  })
+
+  it('timed: same wall-clock time on each date, also after the clock change', () => {
+    const series = {
+      ...timed(['2027-01-05', '06:00'], ['2027-01-05', '07:00']),
+      rdates: dates,
+    }
+    const list = expandSeries(series, [], '2027-01-01', '2027-12-31')
+    expect(list.map((o) => o.startAt!.toISOString())).toEqual([
+      '2027-01-05T05:00:00.000Z',
+      '2027-01-19T05:00:00.000Z',
+      // 30 March: summer time, 06:00 in Rome is 04:00 UTC
+      '2027-03-30T04:00:00.000Z',
+    ])
+  })
+
+  it('exceptions apply to chosen dates too', () => {
+    const series = { ...allDay('2027-01-05', '2027-01-05'), rdates: dates }
+    const list = expandSeries(
+      series,
+      [
+        { occurrenceKey: '2027-01-19', action: 'cancelled' },
+        {
+          occurrenceKey: '2027-03-30',
+          action: 'moved',
+          timing: { allDay: true, startDate: '2027-03-31', endDate: '2027-03-31' },
+        },
+      ],
+      '2027-01-01',
+      '2027-12-31',
+    )
+    expect(list.map((o) => [o.key, o.startDate, o.moved])).toEqual([
+      ['2027-01-05', '2027-01-05', false],
+      ['2027-03-30', '2027-03-31', true],
+    ])
+  })
+
+  it('with a rule: the rule days and the chosen ones, each day once', () => {
+    const series = {
+      ...allDay('2027-01-04', '2027-01-04', 'FREQ=WEEKLY;BYDAY=MO;COUNT=3'),
+      rdates: ['2027-01-11', '2027-01-13', '2027-02-10'],
+    }
+    expect(keys(series, '2027-01-01', '2027-12-31')).toEqual([
+      '2027-01-04',
+      '2027-01-11',
+      '2027-01-13',
+      '2027-01-18',
+      '2027-02-10',
+    ])
+    expect(countBefore(series, '2027-01-18')).toBe(3)
+    expect(seriesLastDate(series)).toBe('2027-02-10')
+    expect(hasOccurrenceOn(series, '2027-01-13')).toBe(true)
   })
 })

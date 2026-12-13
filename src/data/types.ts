@@ -119,6 +119,9 @@ export interface ListTemplate {
 
 export type CalendarVisibility = 'shared' | 'private'
 
+/** 'waste': the household's waste collection calendar (one, always shared). */
+export type CalendarKind = 'standard' | 'waste'
+
 export interface Calendar {
   id: string
   name: string
@@ -128,6 +131,8 @@ export interface Calendar {
   color: string
   position: number
   visibility: CalendarVisibility
+  /** Chosen by the database only. */
+  kind: CalendarKind
   /** Private calendars only: the only person who sees it. */
   ownerId: string | null
   /** "Eventi da spuntare": occurrences show a "done" box. */
@@ -148,6 +153,13 @@ export interface CalendarEvent {
   timing: Timing
   /** Repetition rule (src/lib/recurrence/rule.ts); null = once. */
   rrule: string | null
+  /** Chosen dates ('YYYY-MM-DD', in order); null = none. */
+  rdates: string[] | null
+  /**
+   * Waste calendar only: the type collected. Title and color are copied from
+   * the type by the database.
+   */
+  wasteTypeId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -178,6 +190,23 @@ export interface OccurrenceStatus {
   done: boolean
   doneBy: string | null
   doneAt: string | null
+  updatedAt: string
+}
+
+// ---------------------------------------------------------------------------
+// Waste collection (Fase 4)
+// ---------------------------------------------------------------------------
+
+export interface WasteType {
+  id: string
+  name: string
+  /** One emoji. */
+  icon: string
+  /** "#rrggbb", from the palette. */
+  color: string
+  /** What goes in it, how to put it out; null = none. */
+  instructions: string | null
+  position: number
   updatedAt: string
 }
 

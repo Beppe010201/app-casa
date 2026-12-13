@@ -8,6 +8,7 @@ import type {
   CalendarEvent,
   EventException,
   OccurrenceStatus,
+  WasteType,
 } from '@/data/types.ts'
 import { applyRowChange, mergeSnapshot } from '@/lib/shopping/sync.ts'
 
@@ -16,6 +17,7 @@ export interface CalendarData {
   events: CalendarEvent[]
   exceptions: EventException[]
   statuses: OccurrenceStatus[]
+  wasteTypes: WasteType[]
 }
 
 export interface CalendarState {
@@ -24,6 +26,7 @@ export interface CalendarState {
   events: CalendarEvent[] | null
   exceptions: EventException[] | null
   statuses: OccurrenceStatus[] | null
+  wasteTypes: WasteType[] | null
   /** Calendars hidden by the filter (account preference); null until read. */
   hidden: string[] | null
   realtime: 'connecting' | RealtimeStatus
@@ -35,6 +38,7 @@ export const initialCalendarState: CalendarState = {
   events: null,
   exceptions: null,
   statuses: null,
+  wasteTypes: null,
   hidden: null,
   realtime: 'connecting',
   loadError: null,
@@ -60,6 +64,7 @@ export function calendarReducer(
         events: mergeSnapshot(state.events, action.events),
         exceptions: mergeSnapshot(state.exceptions, action.exceptions),
         statuses: mergeSnapshot(state.statuses, action.statuses),
+        wasteTypes: mergeSnapshot(state.wasteTypes, action.wasteTypes),
         loadError: null,
       }
     case 'hiddenLoaded':
@@ -94,6 +99,10 @@ function applyChange(
       return state.statuses === null
         ? state
         : { ...state, statuses: applyRowChange(state.statuses, change) }
+    case 'wasteTypes':
+      return state.wasteTypes === null
+        ? state
+        : { ...state, wasteTypes: applyRowChange(state.wasteTypes, change) }
   }
 }
 
@@ -106,6 +115,7 @@ export function isReady(
     state.events !== null &&
     state.exceptions !== null &&
     state.statuses !== null &&
+    state.wasteTypes !== null &&
     state.hidden !== null
   )
 }

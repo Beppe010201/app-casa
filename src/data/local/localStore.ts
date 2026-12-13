@@ -25,6 +25,7 @@ import type {
   Profile,
   ShoppingCategory,
   ShoppingList,
+  WasteType,
 } from '../types.ts'
 import {
   localCalendarSchema,
@@ -38,6 +39,7 @@ import {
   localProductSchema,
   localSessionSchema,
   localTemplateSchema,
+  localWasteTypeSchema,
   parseAll,
 } from './localSchemas.ts'
 import {
@@ -74,6 +76,7 @@ class LocalDb extends Dexie {
   events!: Table<CalendarEvent, string>
   exceptions!: Table<EventException, string>
   statuses!: Table<OccurrenceStatus, string>
+  wasteTypes!: Table<WasteType, string>
   /** Changes waiting for the server, in order (seq given by the database). */
   outbox!: Table<QueuedOperation, number, Omit<QueuedOperation, 'seq'>>
 
@@ -95,6 +98,7 @@ class LocalDb extends Dexie {
       exceptions: 'id',
       statuses: 'id',
     })
+    this.version(4).stores({ wasteTypes: 'id' })
   }
 }
 
@@ -109,12 +113,13 @@ export interface ShoppingSnapshot {
   products: Product[]
 }
 
-/** What the Calendars section needs, as last read from the server. */
+/** What the Calendars and Differenziata sections need, as last read. */
 export interface CalendarSnapshot {
   calendars: Calendar[]
   events: CalendarEvent[]
   exceptions: EventException[]
   statuses: OccurrenceStatus[]
+  wasteTypes: WasteType[]
 }
 
 export function localDbName(userId: string): string {
@@ -135,6 +140,8 @@ const ORDER = {
     b.useCount - a.useCount || byText(a.name, b.name),
   templates: (a: ListTemplate, b: ListTemplate) => byText(a.name, b.name),
   calendars: (a: Calendar, b: Calendar) =>
+    a.position - b.position || byText(a.name, b.name),
+  wasteTypes: (a: WasteType, b: WasteType) =>
     a.position - b.position || byText(a.name, b.name),
   byId: (a: { id: string }, b: { id: string }) => byText(a.id, b.id),
 }
@@ -189,6 +196,7 @@ function storeFor(userId: string, db: LocalDb) {
     db.events,
     db.exceptions,
     db.statuses,
+    db.wasteTypes,
   ]
 
   /** Applies a change unless the stored row is newer (inside a transaction). */
@@ -308,8 +316,15 @@ function storeFor(userId: string, db: LocalDb) {
           await db.statuses.toArray(),
           ORDER.byId,
         )
-        if (!calendars || !events || !exceptions || !statuses) return null
-        return { calendars, events, exceptions, statuses }
+        // Copies saved before the Differenziata have no types yet: none
+        const wasteTypes = checked(
+          localWasteTypeSchema,
+          await db.wasteTypes.toArray(),
+          ORDER.wasteTypes,
+        )
+        if (!calendars || !events || !exceptions || !statuses || !wasteTypes)
+          return null
+        return { calendars, events, exceptions, statuses, wasteTypes }
       })
     },
 
@@ -320,6 +335,7 @@ function storeFor(userId: string, db: LocalDb) {
         await replaceRows(db.events, snapshot.events)
         await replaceRows(db.exceptions, snapshot.exceptions)
         await replaceRows(db.statuses, snapshot.statuses)
+        await replaceRows(db.wasteTypes, snapshot.wasteTypes)
         await db.meta.put({ key: CALENDARS_KEY, value: true })
       })
     },

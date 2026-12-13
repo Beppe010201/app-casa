@@ -18,6 +18,7 @@ import type {
   Profile,
   ShoppingCategory,
   ShoppingList,
+  WasteType,
 } from '../types.ts'
 
 const id = z.string().min(1)
@@ -86,6 +87,8 @@ export const localCalendarSchema = z.object({
   color: z.string(),
   position: z.number().int(),
   visibility: z.enum(['shared', 'private']),
+  // Missing in copies saved before the Differenziata: a standard calendar
+  kind: z.enum(['standard', 'waste']).default('standard'),
   ownerId: id.nullable(),
   trackDone: z.boolean(),
   updatedAt: timestamp,
@@ -116,6 +119,9 @@ export const localEventSchema = z.object({
   color: z.string().nullable().default(null),
   timing: timingSchema,
   rrule: z.string().nullable(),
+  // Missing in copies saved before the Differenziata: none
+  rdates: z.array(localDate).nullable().default(null),
+  wasteTypeId: id.nullable().default(null),
   createdAt: timestamp,
   updatedAt: timestamp,
 }) satisfies z.ZodType<CalendarEvent>
@@ -147,6 +153,16 @@ export const localStatusSchema = z.object({
   doneAt: timestamp.nullable(),
   updatedAt: timestamp,
 }) satisfies z.ZodType<OccurrenceStatus>
+
+export const localWasteTypeSchema = z.object({
+  id,
+  name: z.string(),
+  icon: z.string(),
+  color: z.string(),
+  instructions: z.string().nullable(),
+  position: z.number().int(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<WasteType>
 
 /** Calendars hidden by the filter, as last read from the account. */
 export const localHiddenSchema = z.array(id)

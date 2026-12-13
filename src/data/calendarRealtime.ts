@@ -14,6 +14,7 @@ import {
   eventRowSchema,
   exceptionRowSchema,
   statusRowSchema,
+  wasteTypeRowSchema,
 } from './calendarRows.ts'
 import type { RealtimeStatus } from './shoppingRealtime.ts'
 import { getSupabase } from './supabaseClient.ts'
@@ -22,6 +23,7 @@ import type {
   CalendarEvent,
   EventException,
   OccurrenceStatus,
+  WasteType,
 } from './types.ts'
 
 interface RowTypes {
@@ -29,6 +31,7 @@ interface RowTypes {
   events: CalendarEvent
   exceptions: EventException
   statuses: OccurrenceStatus
+  wasteTypes: WasteType
 }
 
 export type CalendarTable = keyof RowTypes
@@ -57,6 +60,7 @@ const SOURCES: {
     schema: exceptionRowSchema,
   },
   { table: 'statuses', dbTable: 'occurrence_status', schema: statusRowSchema },
+  { table: 'wasteTypes', dbTable: 'waste_types', schema: wasteTypeRowSchema },
 ]
 
 interface ChangePayload {

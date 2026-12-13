@@ -81,7 +81,12 @@ export function occurrencesBetween(
     const calendar = calendars.get(event.calendarId)
     if (!calendar) continue
     const occurrences = expandSeries(
-      { id: event.id, timing: event.timing, rrule: event.rrule },
+      {
+        id: event.id,
+        timing: event.timing,
+        rrule: event.rrule,
+        rdates: event.rdates,
+      },
       exceptionsOf.get(event.id) ?? [],
       from,
       to,

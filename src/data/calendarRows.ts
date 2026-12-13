@@ -10,17 +10,20 @@ import type {
   CalendarEvent,
   EventException,
   OccurrenceStatus,
+  WasteType,
 } from './types.ts'
 
 // Columns read by the app (never created_by: not needed on screen)
 export const CALENDAR_COLUMNS =
-  'id, name, icon, color, position, visibility, owner_id, track_done, updated_at'
+  'id, name, icon, color, position, visibility, kind, owner_id, track_done, updated_at'
 export const EVENT_COLUMNS =
-  'id, calendar_id, title, description, color, all_day, start_at, end_at, start_date, end_date, timezone, rrule, created_at, updated_at'
+  'id, calendar_id, title, description, color, all_day, start_at, end_at, start_date, end_date, timezone, rrule, rdates, waste_type_id, created_at, updated_at'
 export const EXCEPTION_COLUMNS =
   'id, event_id, occurrence_key, action, new_start_at, new_end_at, new_start_date, new_end_date, updated_at'
 export const STATUS_COLUMNS =
   'id, event_id, occurrence_key, done, done_by, done_at, updated_at'
+export const WASTE_TYPE_COLUMNS =
+  'id, name, icon, color, instructions, position, updated_at'
 
 const localDate = z.string().refine(isLocalDate)
 
@@ -32,6 +35,8 @@ export const calendarRowSchema = z
     color: z.string(),
     position: z.number().int(),
     visibility: z.enum(['shared', 'private']),
+    // A kind added later reads as a standard calendar
+    kind: z.string().transform((kind) => (kind === 'waste' ? 'waste' : 'standard')),
     owner_id: z.uuid().nullable(),
     track_done: z.boolean(),
     updated_at: isoTimestamp,
@@ -43,6 +48,7 @@ export const calendarRowSchema = z
     color: row.color,
     position: row.position,
     visibility: row.visibility,
+    kind: row.kind,
     ownerId: row.owner_id,
     trackDone: row.track_done,
     updatedAt: row.updated_at,
@@ -92,6 +98,8 @@ export const eventRowSchema = z
     end_date: localDate.nullable(),
     timezone: z.string(),
     rrule: z.string().nullable(),
+    rdates: z.array(localDate).nullable(),
+    waste_type_id: z.uuid().nullable(),
     created_at: isoTimestamp,
     updated_at: isoTimestamp,
   })
@@ -109,6 +117,8 @@ export const eventRowSchema = z
       color: row.color,
       timing,
       rrule: row.rrule,
+      rdates: row.rdates,
+      wasteTypeId: row.waste_type_id,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     }
@@ -171,6 +181,28 @@ export const statusRowSchema = z
     doneAt: row.done_at,
     updatedAt: row.updated_at,
   }))
+
+export const wasteTypeRowSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    icon: z.string(),
+    color: z.string(),
+    instructions: z.string().nullable(),
+    position: z.number().int(),
+    updated_at: isoTimestamp,
+  })
+  .transform(
+    (row): WasteType => ({
+      id: row.id,
+      name: row.name,
+      icon: row.icon,
+      color: row.color,
+      instructions: row.instructions,
+      position: row.position,
+      updatedAt: row.updated_at,
+    }),
+  )
 
 /** Column names of the database for start and end. */
 export function timingColumns(timing: Timing) {

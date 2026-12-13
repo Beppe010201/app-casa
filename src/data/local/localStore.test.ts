@@ -350,6 +350,7 @@ describe('local copy: calendars', () => {
     events: [weeklyEvent()],
     exceptions: [CANCELLED],
     statuses: [status('2027-01-04', true)],
+    wasteTypes: [],
   }
 
   it('is empty before the first save, then gives back everything', async () => {
@@ -438,6 +439,7 @@ describe('local copy: upgrade from version 2 (before the calendars)', () => {
       events: [],
       exceptions: [],
       statuses: [],
+      wasteTypes: [],
     })
     expect((await store.readCalendars())?.calendars).toEqual([calendar()])
   })

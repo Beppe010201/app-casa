@@ -59,6 +59,7 @@ const calendarRow = {
   color: '#0d9488',
   position: 0,
   visibility: 'shared',
+  kind: 'standard',
   owner_id: null,
   track_done: false,
   updated_at: T,
@@ -77,6 +78,8 @@ const timedRow = {
   end_date: null,
   timezone: 'Europe/Rome',
   rrule: null,
+  rdates: null,
+  waste_type_id: null,
   created_at: T,
   updated_at: T,
 }
@@ -110,6 +113,7 @@ describe('calendar rows', () => {
       color: '#0d9488',
       position: 0,
       visibility: 'shared',
+      kind: 'standard',
       ownerId: null,
       trackDone: false,
       updatedAt: TZ,
@@ -133,6 +137,30 @@ describe('calendar rows', () => {
       endDate: '2027-01-05',
     })
     expect(event.rrule).toBe('FREQ=WEEKLY;BYDAY=MO')
+  })
+
+  it('a waste calendar; an unknown kind reads as standard', () => {
+    expect(
+      calendarRowSchema.parse({ ...calendarRow, kind: 'waste' }).kind,
+    ).toBe('waste')
+    expect(
+      calendarRowSchema.parse({ ...calendarRow, kind: 'birthdays' }).kind,
+    ).toBe('standard')
+  })
+
+  it('a collection with chosen dates', () => {
+    const event = eventRowSchema.parse({
+      ...allDayRow,
+      rrule: null,
+      rdates: ['2027-01-04', '2027-01-18'],
+      waste_type_id: NEW_ID,
+    })
+    expect(event.rdates).toEqual(['2027-01-04', '2027-01-18'])
+    expect(event.wasteTypeId).toBe(NEW_ID)
+    expect(
+      eventRowSchema.safeParse({ ...allDayRow, rdates: ['2027-02-30'] })
+        .success,
+    ).toBe(false)
   })
 
   it('inconsistent times are refused', () => {
@@ -231,6 +259,8 @@ describe('eventsRepo: events', () => {
       color: null,
       description: null,
       rrule: null,
+      rdates: null,
+      wasteTypeId: null,
       timing: {
         allDay: false,
         startAt: '2027-03-28T07:00:00.000Z',
@@ -253,6 +283,8 @@ describe('eventsRepo: events', () => {
         end_date: null,
         timezone: 'Europe/Rome',
         rrule: null,
+        rdates: null,
+        waste_type_id: null,
       },
     ])
   })
