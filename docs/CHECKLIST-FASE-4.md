@@ -51,3 +51,11 @@ permessi del database (`rls_check`, 102 controlli).
 - [ ] Pagina Differenziata, pagina del tipo e modulo della regola leggibili su telefono, anche con il testo
       ingrandito dalle impostazioni del telefono
 - [ ] iPhone (se possibile): pagina Differenziata e aggiunta di una data scelta
+
+## Esito
+
+Provata dall'utente sull'anteprima il 2026-12-13: tutto ok, con un'osservazione. Nel giorno nuovo la scritta
+"· spostata" faceva sembrare che la raccolta non ci fosse più: tolta dalle righe (Differenziata e Calendari),
+resta solo nella pagina della raccolta. Verificato da Claude con i test e nel browser, senza nuova prova
+dell'utente (sua scelta). Migrazione 9 su `casa-prod` e unione su `main` il 2026-12-13; sull'app vera
+Differenziata presente con i 5 tipi, Spesa e Calendari invariati.

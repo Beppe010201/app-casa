@@ -2,7 +2,14 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 4 – Differenziata (in corso, ramo `fase-4`)
+## Fase 4 – Differenziata (completata il 2026-12-13)
+
+### Chiusura
+- Checklist provata dall'utente sull'anteprima (`docs/CHECKLIST-FASE-4.md`): tutto ok; corretta l'unica
+  osservazione (scritta "spostata" nelle righe, vedi Schermate). 792 test.
+- Migrazione 9 su `casa-prod` (catalogo identico a dev: 239 righe, stessa impronta; Advisor: solo i 4 avvisi
+  accettati). La casa reale ha ricevuto il calendario Differenziata e i 5 tipi di partenza.
+- Backup esteso a `waste_types` (backup manuale di verifica riuscito); unione su `main` il 2026-12-13.
 
 ### Inizio fase
 - Piano approvato il 2026-12-13. `npm audit` senza problemi; override di `glob` invariato;
