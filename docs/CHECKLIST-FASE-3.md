@@ -11,51 +11,52 @@ della serie"; "Questa e le successive" per modifica ed eliminazione; impaginazio
 
 ## 1. In due (PC e telefono)
 
-- [ ] Il calendario **Casa** 🏠 è già presente per entrambi
-- [ ] Un evento creato sul PC compare sul telefono **senza ricaricare**; lo stesso per una modifica e
+- [x] Il calendario **Casa** 🏠 è già presente per entrambi
+- [x] Un evento creato sul PC compare sul telefono **senza ricaricare**; lo stesso per una modifica e
       un'eliminazione
-- [ ] "Fatto" segnato sul telefono compare sul PC, con "Segnato da …" e l'ora giusta
-- [ ] Un calendario **Personale** creato sul telefono **non** si vede sul PC; il suo evento neppure
-- [ ] Rendendo personale un calendario condiviso compare l'avviso "L'altra persona non vedrà più…"; sul PC
+- [x] "Fatto" segnato sul telefono compare sul PC, con "Segnato da …" e l'ora giusta
+- [x] Un calendario **Personale** creato sul telefono **non** si vede sul PC; il suo evento neppure
+- [x] Rendendo personale un calendario condiviso compare l'avviso "L'altra persona non vedrà più…"; sul PC
       sparisce alla riapertura della pagina
 
 ## 2. Ripetizioni (sul telefono)
 
-- [ ] Un evento "ogni mese, l'ultimo venerdì" e uno "ogni anno" (es. un compleanno, tutto il giorno) cadono nei
+- [x] Un evento "ogni mese, l'ultimo venerdì" e uno "ogni anno" (es. un compleanno, tutto il giorno) cadono nei
       giorni giusti nella vista Mese
-- [ ] Un evento "per 5 volte" si ferma alla quinta; uno "fino al giorno X" si ferma a quel giorno
-- [ ] Modifica di una serie con **Tutte** cambiando l'orario: tutte le occorrenze si spostano, i "Fatto" restano
-- [ ] Cambiando la ripetizione, "Solo questa volta" **non** viene proposto
-- [ ] Un evento che passa la mezzanotte (es. 22:00–02:00) si vede su entrambi i giorni ("dalle 22:00", "fino
+- [x] Un evento "per 5 volte" si ferma alla quinta; uno "fino al giorno X" si ferma a quel giorno
+- [x] Modifica di una serie con **Tutte** cambiando l'orario: tutte le occorrenze si spostano, i "Fatto" restano
+- [x] Cambiando la ripetizione, "Solo questa volta" **non** viene proposto
+- [x] Un evento che passa la mezzanotte (es. 22:00–02:00) si vede su entrambi i giorni ("dalle 22:00", "fino
       alle 02:00")
 
 ## 3. Senza rete (telefono)
 
-- [ ] Con la modalità aereo i calendari si aprono (anche chiudendo e riaprendo l'app), con il filtro scelto
-- [ ] Senza rete si segna e si toglie "Fatto"; compare la riga "Senza connessione: 1 modifica salvata…"
-- [ ] Tornata la rete, il "Fatto" arriva sul PC; nessun doppione
-- [ ] Senza rete, Nuovo evento / Modifica / Elimina e le impostazioni dei calendari dicono che serve la
+- [x] Con la modalità aereo i calendari si aprono (anche chiudendo e riaprendo l'app), con il filtro scelto
+- [x] Senza rete si segna e si toglie "Fatto"; compare la riga "Senza connessione: 1 modifica salvata…"
+- [x] Tornata la rete, il "Fatto" arriva sul PC; nessun doppione
+- [x] Senza rete, Nuovo evento / Modifica / Elimina e le impostazioni dei calendari dicono che serve la
       connessione; il filtro è disattivato
-- [ ] Una spunta della **spesa** fatta senza rete parte anche se, al ritorno della rete, è aperta la sezione
+- [x] Una spunta della **spesa** fatta senza rete parte anche se, al ritorno della rete, è aperta la sezione
       Calendari
 
 ## 4. Telefono (aspetto e uso)
 
-- [ ] iPhone e Android: viste, pagina dell'evento e modulo leggibili, nessuno scorrimento di lato; campi data e
+- [x] (Android; iPhone non provato) iPhone e Android: viste, pagina dell'evento e modulo leggibili, nessuno scorrimento di lato; campi data e
       ora usabili con i selettori del telefono
-- [ ] Filtro: nascondere un calendario vale anche sull'altro dispositivo dello stesso account
+- [x] Filtro: nascondere un calendario vale anche sull'altro dispositivo dello stesso account
 
 ## 5. Aggiunte del 2026-12-13 (colore dell'evento e scelta rapida)
 
-- [ ] Un evento nuovo ha "Come il calendario"; scelto un colore (es. Rosso), il pallino è rosso in Agenda,
+- [x] Un evento nuovo ha "Come il calendario"; scelto un colore (es. Rosso), il pallino è rosso in Agenda,
       Settimana, Mese e nella pagina dell'evento; sull'altro dispositivo arriva senza ricaricare
-- [ ] Rimettendo "Come il calendario" l'evento torna al colore del calendario
-- [ ] Barra sopra il filtro: toccando un calendario si vedono solo i suoi eventi; "Tutti" li rimostra; il filtro
+- [x] Rimettendo "Come il calendario" l'evento torna al colore del calendario
+- [x] Barra sopra il filtro: toccando un calendario si vedono solo i suoi eventi; "Tutti" li rimostra; il filtro
       ("Calendari: …") non cambia e l'altro dispositivo non ne risente
-- [ ] Aprendo un evento e tornando indietro la scelta della barra resta
-- [ ] Telefono stretto e testo grande: la barra va a capo senza scorrimento di lato; la tavolozza del modulo è
+- [x] Aprendo un evento e tornando indietro la scelta della barra resta
+- [x] Telefono stretto e testo grande: la barra va a capo senza scorrimento di lato; la tavolozza del modulo è
       usabile
 
 ## Esito
 
-_(da compilare)_
+Provata dall'utente sull'anteprima: sezioni 1–4 il 2026-12-13 (iPhone non provato), sezione 5 il 2026-12-13,
+tutto ok. Migrazioni 7 e 8 su `casa-prod` il 2026-12-13.

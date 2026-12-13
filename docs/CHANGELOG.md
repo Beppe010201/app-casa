@@ -17,6 +17,8 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - `rls_check.sql`: 19 gruppi di controlli nuovi (84 in tutto). Advisor: solo i 4 avvisi già accettati.
 - Migrazione 8 `event_color` (2026-12-13, richiesta dell'utente dopo la prova): colore facoltativo per ogni evento
   (vuoto = quello del calendario). `rls_check`: 86 controlli. Advisor: solo i 4 avvisi già accettati.
+- 2026-12-13: migrazioni 7 e 8 applicate su `casa-prod` (verificate con `migration list`); catalogo identico a
+  dev (215 righe, stessa impronta); Advisor con i soli 4 avvisi già accettati.
 
 ### Motore delle ripetizioni
 - `src/lib/recurrence/`: ripetizioni giornaliere, settimanali, mensili (giorno del mese, "secondo martedì",
