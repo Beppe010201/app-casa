@@ -42,8 +42,15 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - Creare, modificare ed eliminare eventi e calendari, e cambiare il filtro, restano solo online.
 - I testi della coda sono in comune tra Spesa e Calendari.
 
+### Corretto
+- Date e orari non dipendono più dal fuso del dispositivo: l'ora doppia di fine ottobre e quella mancante di fine
+  marzo seguono regole esplicite (`DECISIONI.md`). La CI esegue i test con l'orologio in UTC, Europe/Rome e
+  America/New_York.
+- Con il testo grande le schede delle viste e il titolo del periodo vanno a capo; "Ogni quante settimane";
+  "Attendi…" sul pulsante premuto.
+
 ### Test
-- 177 test nuovi (713 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
+- 183 test nuovi (719 in tutto): motore delle ripetizioni, repository, azioni sulle serie, viste, pagine,
   impostazioni, copia locale e coda.
 
 ## Fase 2b – Lista spesa offline e passaggio a `casa-prod` (completata il 2026-12-10)

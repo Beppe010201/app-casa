@@ -1197,3 +1197,24 @@ Piano presentato e approvato il 2026-12-10, sul ramo `fase-3` senza sottofasi (m
 - **Evento eliminato nel frattempo.** Il database risponde "non permesso" (il controllo di accesso viene prima del vincolo sull'evento): per un "Fatto" lo si considera "non c'è più" e lo si scarta senza avvisi, come per le voci eliminate.
 - **Copia locale versione 3.** Aggiunge calendari, eventi, eccezioni, "fatto" e il filtro dei calendari. I dati delle versioni precedenti, coda compresa, restano.
 - Creare, modificare ed eliminare eventi e calendari, e cambiare il filtro, restano solo online, come deciso nel piano.
+## 2026-12-13 — Date e orari indipendenti dal fuso del dispositivo
+
+**Problema.** Sulla CI di GitHub (orologio del server in UTC) due test fallivano, sul PC (Europe/Rome) passavano. `@date-fns/tz`, nel passare da "ora dell'orologio" a istante esatto, usa l'orologio del sistema: la scelta tra le due 02:30 di fine ottobre cambiava a seconda del fuso del dispositivo. Un telefono con un fuso diverso (es. in viaggio) avrebbe potuto salvare un orario diverso da quello dell'altro dispositivo.
+
+**Decisione.** `src/lib/recurrence/zoned.ts` non usa più `@date-fns/tz`. Calcola tutto con `Intl` (il database dei fusi del browser), indicando **sempre il fuso in modo esplicito** (Europe/Rome per la casa). L'orologio del dispositivo non entra mai nel calcolo.
+- **Ora che non esiste** (fine marzo, 02:00–02:59 a Roma). Si sposta avanti della durata del salto: 02:30 → 03:30, 02:00 → 03:00. È come leggerla con lo scarto in vigore prima del cambio. È la stessa regola di molti calendari comuni.
+- **Ora che capita due volte** (fine ottobre, 02:00–02:59 a Roma). Si usa sempre **la prima**, ancora in ora legale: 02:30 → 00:30 UTC.
+- **Come si sceglie.** Si prendono gli scarti dall'UTC in vigore mezza giornata prima e mezza giornata dopo, e si tengono gli istanti che riletti danno proprio quell'orario:
+  - due istanti validi → il primo;
+  - nessuno → la regola del salto in avanti.
+
+**Verifiche.**
+- I test girano con l'orologio del sistema in **UTC, Europe/Rome e America/New_York**: in locale e nella CI, a ogni push.
+- Un test cambia il fuso del processo durante l'esecuzione (anche Asia/Tokyo).
+- Le stesse regole sono provate anche sul fuso di New York, che cambia ora in date diverse.
+
+**Alternative scartate.**
+- Impostare `TZ=Europe/Rome` nella CI. Avrebbe nascosto il problema, che resta sui dispositivi con un altro fuso.
+- La funzione `tzOffset` di `@date-fns/tz`. Funzionerebbe, ma la regola sulle ore doppie e su quelle mancanti resterebbe implicita, dentro la libreria.
+
+**Conseguenza.** `date-fns` e `@date-fns/tz` non sono più usati dal codice. Toglierli dalle dipendenze è da decidere con l'utente.
