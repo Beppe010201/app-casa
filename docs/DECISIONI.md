@@ -1240,3 +1240,17 @@ Dopo la prova della checklist sull'anteprima l'utente ha chiesto due aggiunte al
 - *Scartata:* salvare la scelta nell'account come il filtro. Sarebbero due impostazioni permanenti che fanno quasi la stessa cosa; la barra serve per uno sguardo veloce.
 
 **Nota per la Fase 7 (notifiche), chiesta dall'utente.** Promemoria **per evento**, scelti da ciascuna persona per sé, più un **promemoria predefinito per calendario** (es. "Manutenzioni: 1 settimana prima"), proposto per gli eventi nuovi di quel calendario. Da progettare nel piano della Fase 7; la tabella `reminders` dello schema in `CLAUDE.md` è il punto di partenza.
+
+## 2026-12-13 — Fase 4 – Differenziata: piano approvato
+
+Piano presentato e approvato il 2026-12-13, sul ramo `fase-4` senza sottofasi (metodo della regola 13). Nessuna dipendenza nuova.
+
+**Impostazione.** La Differenziata è un **calendario speciale** (`kind = 'waste'`, uno per casa, sempre condiviso); ogni tipo di rifiuto ha le sue **regole di raccolta**, che sono eventi di quel calendario. Si riusano motore delle ripetizioni, eccezioni, "Fatto" e uso senza rete della Fase 3.
+
+**Risposte dell'utente alle domande del piano:**
+1. **Tipi di partenza:** sì. Organico 🍂, Carta e cartone 📦, Plastica e metalli 🥫, Vetro 🍾, Secco indifferenziato 🗑️, modificabili ed eliminabili, senza date.
+2. **"Date scelte":** solo nella Differenziata per ora (il motore le gestisce per tutti gli eventi).
+3. **"Fatto" nel calendario Differenziata:** spento di partenza; si accende dalle impostazioni del calendario.
+4. **Home "Oggi" a riquadri:** rimandata alla Fase 8.
+
+**Non si fa ora:** promemoria (Fase 7), modelli e campi personalizzati (Fase 5), importazione dal sito o dal PDF del Comune, rifiniture estetiche (Fase 8).
