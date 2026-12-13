@@ -31,6 +31,7 @@ const calendar = (
   color: '#0d9488',
   position,
   visibility: 'shared',
+  kind: 'standard',
   ownerId: null,
   trackDone: false,
   updatedAt: T,
@@ -41,6 +42,7 @@ const START = [
   calendar('a', 'Casa', 0),
   calendar('b', 'Lavoro', 1, {
     visibility: 'private',
+    kind: 'standard',
     ownerId: 'u1',
     trackDone: true,
   }),
@@ -54,6 +56,8 @@ const event = (id: string, calendarId: string): CalendarEvent => ({
   description: null,
   timing: { allDay: true, startDate: '2027-01-04', endDate: '2027-01-04' },
   rrule: null,
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 })
@@ -117,6 +121,7 @@ describe('CalendarsScreen', () => {
       calendar('c', input.name, input.position, {
         icon: input.icon,
         visibility: input.visibility,
+        kind: 'standard',
         trackDone: input.trackDone,
       }),
     )
@@ -188,5 +193,26 @@ describe('CalendarsScreen', () => {
     )
     expect(repo.remove).toHaveBeenCalledWith('a')
     expect(names()).toEqual(['Lavoro'])
+  })
+  it('the Differenziata calendar: always shared, no delete', async () => {
+    render(
+      <CalendarsScreen
+        householdId={HOUSE}
+        calendars={[calendar('w', 'Differenziata', 0, { kind: 'waste' })]}
+        events={[]}
+        apply={() => {}}
+        reload={() => {}}
+      />,
+    )
+    expect(screen.getByText('Differenziata · Condiviso')).toBeTruthy()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Modifica Differenziata' }),
+    )
+    const form = screen.getByRole('form', { name: 'Modifica Differenziata' })
+    expect(within(form).queryByLabelText(/Personale/)).toBeNull()
+    expect(
+      within(form).queryByRole('button', { name: 'Elimina calendario' }),
+    ).toBeNull()
+    expect(within(form).getByLabelText(/Eventi da spuntare/)).toBeTruthy()
   })
 })

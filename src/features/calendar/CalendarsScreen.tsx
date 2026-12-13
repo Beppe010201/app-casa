@@ -28,6 +28,7 @@ const moveButton =
 /** Short description under the name: who sees it, and the "done" box. */
 function details(calendar: Calendar): string {
   const parts = [calendar.visibility === 'private' ? 'Personale' : 'Condiviso']
+  if (calendar.kind === 'waste') parts.unshift('Differenziata')
   if (calendar.trackDone) parts.push('eventi da spuntare')
   return parts.join(' · ')
 }

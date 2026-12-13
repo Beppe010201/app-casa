@@ -26,11 +26,18 @@ export const EVENT_TITLE_MAX_LENGTH = 100
 export const EVENT_DESCRIPTION_MAX_LENGTH = 2000
 /** Longest event, in days (database: at most 366). */
 export const EVENT_MAX_DAYS = 366
+/** Most chosen dates of one rule (database: at most 200). */
+export const MAX_CHOSEN_DATES = 200
 
 /** What the event form holds: texts as typed, plus a few choices. */
 export interface EventFormState {
   title: string
   calendarId: string
+  /**
+   * Waste calendar only: the type collected ('' for other events). The title
+   * and color are then those of the type.
+   */
+  wasteTypeId: string
   /** A palette color, or '' for the color of the calendar. */
   color: string
   description: string
@@ -39,7 +46,10 @@ export interface EventFormState {
   startTime: string
   endDate: string
   endTime: string
-  frequency: 'none' | Frequency
+  /** 'dates': only the chosen dates (dates), no rule */
+  frequency: 'none' | 'dates' | Frequency
+  /** Chosen dates ('YYYY-MM-DD'), for frequency 'dates' */
+  dates: string[]
   interval: string
   /** Weekly: Monday = 0 … Sunday = 6 */
   weekdays: number[]
@@ -51,6 +61,9 @@ export interface EventFormState {
 
 export interface EventFormValues {
   calendarId: string
+  /** Waste calendar only; null for other events */
+  wasteTypeId: string | null
+  /** Empty for a collection: the database writes the name of the type */
   title: string
   /** null = the color of the calendar */
   color: string | null
@@ -59,6 +72,8 @@ export interface EventFormValues {
   /** null = no repetition */
   repeat: Repeat | null
   rrule: string | null
+  /** Chosen dates, in order; null = none */
+  rdates: string[] | null
 }
 
 const positive = (max: number, message: string) =>
@@ -74,11 +89,13 @@ const formSchema = z
     title: z
       .string()
       .trim()
-      .min(1, { error: 'Inserisci il titolo' })
       .max(EVENT_TITLE_MAX_LENGTH, {
         error: `Il titolo può avere al massimo ${EVENT_TITLE_MAX_LENGTH} caratteri`,
       }),
     calendarId: z.uuid({ error: 'Scegli un calendario' }),
+    wasteTypeId: z.union([z.literal(''), z.uuid()], {
+      error: 'Scegli il tipo di rifiuto',
+    }),
     color: z
       .string()
       .refine(
@@ -99,7 +116,15 @@ const formSchema = z
     startTime: z.string(),
     endDate: z.string().refine(isLocalDate, { error: 'Data non valida' }),
     endTime: z.string(),
-    frequency: z.enum(['none', 'daily', 'weekly', 'monthly', 'yearly']),
+    frequency: z.enum([
+      'none',
+      'dates',
+      'daily',
+      'weekly',
+      'monthly',
+      'yearly',
+    ]),
+    dates: z.array(z.string()),
     interval: z.string(),
     weekdays: z.array(z.number().int().min(0).max(6)),
     monthlyMode: z.enum(['day', 'weekday', 'last-weekday', 'last-day']),
@@ -113,25 +138,46 @@ const formSchema = z
       return z.NEVER
     }
 
+    const waste = form.wasteTypeId !== ''
+    if (!waste && form.title === '') return fail('title', 'Inserisci il titolo')
+    const common = {
+      calendarId: form.calendarId,
+      wasteTypeId: waste ? form.wasteTypeId : null,
+      title: waste ? '' : form.title,
+      // A collection takes the color of its type
+      color: waste ? null : form.color,
+      description: form.description,
+    }
+
+    // Chosen dates: the event is on the first one, at the times of the form
+    let { startDate, endDate } = form
+    let rdates: string[] | null = null
+    if (form.frequency === 'dates') {
+      const days = [...new Set(form.dates)].sort()
+      if (days.length === 0) return fail('dates', 'Aggiungi almeno una data')
+      if (!days.every(isLocalDate)) return fail('dates', 'Data non valida')
+      if (days.length > MAX_CHOSEN_DATES) {
+        return fail('dates', `Al massimo ${MAX_CHOSEN_DATES} date`)
+      }
+      startDate = endDate = days[0]!
+      rdates = days
+    }
+
     let timing: Timing
     if (form.allDay) {
-      if (form.endDate < form.startDate) {
+      if (endDate < startDate) {
         return fail('endDate', 'La fine non può essere prima dell’inizio')
       }
-      if (daysBetween(form.startDate, form.endDate) > EVENT_MAX_DAYS) {
+      if (daysBetween(startDate, endDate) > EVENT_MAX_DAYS) {
         return fail('endDate', 'Un evento può durare al massimo un anno')
       }
-      timing = {
-        allDay: true,
-        startDate: form.startDate,
-        endDate: form.endDate,
-      }
+      timing = { allDay: true, startDate, endDate }
     } else {
       if (!isLocalTime(form.startTime))
         return fail('startTime', 'Ora non valida')
       if (!isLocalTime(form.endTime)) return fail('endTime', 'Ora non valida')
-      const start = zonedToInstant(form.startDate, form.startTime)
-      const end = zonedToInstant(form.endDate, form.endTime)
+      const start = zonedToInstant(startDate, form.startTime)
+      const end = zonedToInstant(endDate, form.endTime)
       if (end < start) {
         return fail('endTime', 'La fine non può essere prima dell’inizio')
       }
@@ -146,16 +192,8 @@ const formSchema = z
       }
     }
 
-    if (form.frequency === 'none') {
-      return {
-        calendarId: form.calendarId,
-        title: form.title,
-        color: form.color,
-        description: form.description,
-        timing,
-        repeat: null,
-        rrule: null,
-      }
+    if (form.frequency === 'none' || form.frequency === 'dates') {
+      return { ...common, timing, repeat: null, rrule: null, rdates }
     }
 
     const interval = positive(
@@ -196,13 +234,11 @@ const formSchema = z
       end,
     }
     return {
-      calendarId: form.calendarId,
-      title: form.title,
-      color: form.color,
-      description: form.description,
+      ...common,
       timing,
       repeat,
       rrule: buildRRule(repeat, form.startDate),
+      rdates: null,
     }
   })
 

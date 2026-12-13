@@ -71,6 +71,8 @@ export function CalendarEditor({
   const trackDoneId = useId()
   const trackDoneHintId = useId()
 
+  // The Differenziata calendar: always shared, never deleted from here
+  const waste = calendar?.kind === 'waste'
   const becomesPrivate =
     calendar?.visibility === 'shared' && form.visibility === 'private'
 
@@ -156,40 +158,51 @@ export function CalendarEditor({
         error={errors.color}
       />
 
-      <fieldset aria-labelledby={visibilityId} className="flex flex-col gap-2">
-        <legend id={visibilityId} className="text-sm font-medium">
-          Chi lo vede
-        </legend>
-        {VISIBILITY.map((option) => (
-          <label
-            key={option.value}
-            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-white"
-          >
-            <input
-              type="radio"
-              name={visibilityId}
-              value={option.value}
-              checked={form.visibility === option.value}
-              onChange={() =>
-                setForm((previous) => ({
-                  ...previous,
-                  visibility: option.value,
-                }))
-              }
-              className="mt-1 size-5 shrink-0 accent-teal-700"
-            />
-            <span className="flex min-w-0 flex-col">
-              <span>{option.label}</span>
-              <span className="text-sm text-slate-600">{option.hint}</span>
-            </span>
-          </label>
-        ))}
-        {becomesPrivate && (
-          <p role="status" className="text-sm text-amber-800">
-            L’altra persona non vedrà più questo calendario né i suoi eventi.
-          </p>
-        )}
-      </fieldset>
+      {waste ? (
+        <p className="text-sm text-slate-600">
+          Il calendario della raccolta differenziata: condiviso con tutta la
+          casa. I tipi di rifiuto e le date si gestiscono nella sezione
+          Differenziata.
+        </p>
+      ) : (
+        <fieldset
+          aria-labelledby={visibilityId}
+          className="flex flex-col gap-2"
+        >
+          <legend id={visibilityId} className="text-sm font-medium">
+            Chi lo vede
+          </legend>
+          {VISIBILITY.map((option) => (
+            <label
+              key={option.value}
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-white"
+            >
+              <input
+                type="radio"
+                name={visibilityId}
+                value={option.value}
+                checked={form.visibility === option.value}
+                onChange={() =>
+                  setForm((previous) => ({
+                    ...previous,
+                    visibility: option.value,
+                  }))
+                }
+                className="mt-1 size-5 shrink-0 accent-teal-700"
+              />
+              <span className="flex min-w-0 flex-col">
+                <span>{option.label}</span>
+                <span className="text-sm text-slate-600">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+          {becomesPrivate && (
+            <p role="status" className="text-sm text-amber-800">
+              L’altra persona non vedrà più questo calendario né i suoi eventi.
+            </p>
+          )}
+        </fieldset>
+      )}
 
       <label
         htmlFor={trackDoneId}
@@ -223,7 +236,7 @@ export function CalendarEditor({
         <Button variant="secondary" onClick={onClose} disabled={!!busy}>
           Annulla
         </Button>
-        {calendar && !confirmDelete && (
+        {calendar && !waste && !confirmDelete && (
           <Button
             variant="danger"
             className="ml-auto"

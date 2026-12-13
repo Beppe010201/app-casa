@@ -10,6 +10,14 @@ import type {
   OccurrenceStatus,
 } from '@/data/types.ts'
 import { EventPage, NewEventPage } from './EventPage.tsx'
+import { newWasteRuleForm } from './eventFormState.ts'
+import {
+  chosenDatesEvent,
+  GLASS_ID,
+  PAPER_ID,
+  wasteCalendar,
+  wasteType,
+} from './testing/fixtures.ts'
 import type { CalendarRows } from './occurrences.ts'
 
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }))
@@ -37,6 +45,7 @@ const chores: Calendar = {
   color: '#0d9488',
   position: 0,
   visibility: 'shared',
+  kind: 'standard',
   ownerId: null,
   trackDone: true,
   updatedAt: T,
@@ -56,6 +65,8 @@ const weekly: CalendarEvent = {
     timezone: 'Europe/Rome',
   },
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -68,6 +79,8 @@ const single: CalendarEvent = {
   description: null,
   timing: { allDay: true, startDate: '2027-01-07', endDate: '2027-01-07' },
   rrule: null,
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -156,6 +169,8 @@ describe('NewEventPage', () => {
         title: 'Pulizie',
         calendarId: CAL,
         rrule: 'FREQ=WEEKLY;BYDAY=MO',
+        rdates: null,
+        wasteTypeId: null,
       }),
     )
     expect(nav.navigate).toHaveBeenCalledWith(
@@ -352,6 +367,152 @@ describe('EventPage', () => {
     expect(nav.navigate).toHaveBeenCalledWith(
       { name: 'calendar', view: 'agenda', date: null },
       { replace: true },
+    )
+  })
+})
+
+describe('collections (Differenziata)', () => {
+  const types = [
+    wasteType(),
+    wasteType({ id: PAPER_ID, name: 'Carta', icon: '📦', position: 1 }),
+  ]
+  const routes = {
+    back: { name: 'wasteType', typeId: GLASS_ID } as const,
+    backLabel: 'Vetro',
+    event: (eventId: string, key: string | null) =>
+      ({ name: 'wasteEvent', eventId, key }) as const,
+  }
+
+  it('a new rule on chosen dates: the type instead of title, calendar and color', async () => {
+    actions.createEvent.mockResolvedValue([
+      {
+        table: 'events',
+        kind: 'upsert',
+        row: chosenDatesEvent(['2027-01-07'], { id: 'created' }),
+      },
+    ])
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date={null}
+        calendars={[chores, wasteCalendar()]}
+        apply={vi.fn()}
+        initialForm={newWasteRuleForm(
+          '2027-01-04',
+          wasteCalendar().id,
+          GLASS_ID,
+        )}
+        wasteTypes={types}
+        routes={routes}
+      />,
+    )
+    expect(screen.queryByLabelText('Titolo')).toBeNull()
+    expect(screen.queryByLabelText('Calendario')).toBeNull()
+    expect(screen.getByRole('link', { name: '‹ Vetro' })).toBeTruthy()
+    expect(
+      (screen.getByLabelText('Tipo di rifiuto') as HTMLSelectElement).value,
+    ).toBe(GLASS_ID)
+
+    await userEvent.selectOptions(screen.getByLabelText('Si ripete'), 'dates')
+    expect(screen.queryByLabelText('Inizio')).toBeNull()
+    await userEvent.type(
+      screen.getByLabelText('Aggiungi una data'),
+      '2027-02-04',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Togli lun 4 gen' }),
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Aggiungi regola' }),
+    )
+    expect(actions.createEvent).toHaveBeenCalledWith(
+      HOUSE,
+      expect.objectContaining({
+        calendarId: wasteCalendar().id,
+        wasteTypeId: GLASS_ID,
+        title: '',
+        color: null,
+        rrule: null,
+        rdates: ['2027-02-04'],
+      }),
+    )
+    expect(nav.navigate).toHaveBeenCalledWith(
+      { name: 'wasteEvent', eventId: 'created', key: null },
+      { replace: true },
+    )
+  })
+
+  it('"Date scelte" is not offered for ordinary events; the waste calendar is not among the calendars', () => {
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-01-04"
+        calendars={[chores, wasteCalendar()]}
+        apply={vi.fn()}
+      />,
+    )
+    const repeat = screen.getByLabelText('Si ripete') as HTMLSelectElement
+    expect([...repeat.options].map((o) => o.value)).not.toContain('dates')
+    const calendars = screen.getByLabelText('Calendario') as HTMLSelectElement
+    expect([...calendars.options].map((o) => o.value)).toEqual([CAL])
+  })
+
+  function openGlass(dates: string[], key: string) {
+    const glass = chosenDatesEvent(dates)
+    render(
+      <EventPage
+        householdId={HOUSE}
+        eventId={glass.id}
+        occurrenceKey={key}
+        rows={{
+          calendars: [wasteCalendar()],
+          events: [glass],
+          exceptions: [],
+          statuses: [],
+        }}
+        members={members}
+        apply={vi.fn()}
+        onToggleDone={vi.fn()}
+        wasteTypes={types}
+        routes={routes}
+      />,
+    )
+    return glass
+  }
+
+  it('one of several dates: deleted alone or all; no "following"', async () => {
+    const glass = openGlass(['2027-01-07', '2027-02-04'], '2027-01-07')
+    expect(screen.getByText('Date scelte')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Elimina' }))
+    expect(
+      screen.queryByRole('button', { name: 'Questa e le successive' }),
+    ).toBeNull()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Solo questa volta' }),
+    )
+    expect(actions.deleteEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ event: glass, scope: 'only' }),
+    )
+    expect(nav.navigate).toHaveBeenCalledWith(routes.back, { replace: true })
+  })
+
+  it('editing chosen dates saves the whole list, without asking', async () => {
+    openGlass(['2027-01-07', '2027-02-04'], '2027-01-07')
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
+    await userEvent.selectOptions(
+      screen.getByLabelText('Tipo di rifiuto'),
+      PAPER_ID,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(actions.saveEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: 'all',
+        values: expect.objectContaining({
+          wasteTypeId: PAPER_ID,
+          rdates: ['2027-01-07', '2027-02-04'],
+        }),
+      }),
     )
   })
 })

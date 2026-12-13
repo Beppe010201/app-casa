@@ -19,6 +19,11 @@ import type { EventFormState } from '@/lib/validation/eventForms.ts'
 const DEFAULT_START = '09:00'
 const DEFAULT_END = '10:00'
 
+/** Calendars where events are created freely (not the waste one). */
+export function standardCalendars(calendars: readonly Calendar[]): Calendar[] {
+  return sortCategories(calendars.filter((c) => c.kind === 'standard'))
+}
+
 /** Form for a new event on `day`, in the first calendar. */
 export function newEventForm(
   day: LocalDate,
@@ -26,7 +31,8 @@ export function newEventForm(
 ): EventFormState {
   return {
     title: '',
-    calendarId: sortCategories(calendars)[0]?.id ?? '',
+    calendarId: standardCalendars(calendars)[0]?.id ?? '',
+    wasteTypeId: '',
     color: '',
     description: '',
     allDay: false,
@@ -35,12 +41,31 @@ export function newEventForm(
     endDate: day,
     endTime: DEFAULT_END,
     frequency: 'none',
+    dates: [],
     interval: '1',
     weekdays: [weekdayOf(day)],
     monthlyMode: 'day',
     endKind: 'never',
     until: '',
     count: '10',
+  }
+}
+
+/**
+ * Form for a new collection rule of a waste type: all day, every week on the
+ * weekday of `day`.
+ */
+export function newWasteRuleForm(
+  day: LocalDate,
+  wasteCalendarId: string,
+  wasteTypeId: string,
+): EventFormState {
+  return {
+    ...newEventForm(day, []),
+    calendarId: wasteCalendarId,
+    wasteTypeId,
+    allDay: true,
+    frequency: 'weekly',
   }
 }
 
@@ -52,13 +77,15 @@ export function editEventForm(
   const times = timingFields(shown)
   const repeat = event.rrule ? repeatFromRRule(event.rrule) : null
   return {
-    title: event.title,
+    title: event.wasteTypeId ? '' : event.title,
     calendarId: event.calendarId,
-    color: event.color ?? '',
+    wasteTypeId: event.wasteTypeId ?? '',
+    color: event.wasteTypeId ? '' : (event.color ?? ''),
     description: event.description ?? '',
     allDay: shown.allDay,
     ...times,
-    frequency: repeat?.frequency ?? 'none',
+    frequency: event.rdates ? 'dates' : (repeat?.frequency ?? 'none'),
+    dates: event.rdates ?? [],
     interval: String(repeat?.interval ?? 1),
     weekdays: repeat?.weekdays.length
       ? repeat.weekdays
@@ -113,6 +140,16 @@ export function changeField<K extends keyof EventFormState>(
   value: EventFormState[K],
 ): EventFormState {
   const next = { ...form, [field]: value }
+
+  // The first chosen date: the day shown in the form
+  if (
+    field === 'frequency' &&
+    value === 'dates' &&
+    form.dates.length === 0 &&
+    isLocalDate(form.startDate)
+  ) {
+    next.dates = [form.startDate]
+  }
 
   if (
     field === 'startDate' &&

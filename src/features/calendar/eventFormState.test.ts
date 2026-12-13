@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Calendar, CalendarEvent } from '@/data/types.ts'
-import { changeField, editEventForm, newEventForm } from './eventFormState.ts'
+import {
+  changeField,
+  editEventForm,
+  newEventForm,
+  newWasteRuleForm,
+} from './eventFormState.ts'
+import { chosenDatesEvent, wasteCalendar } from './testing/fixtures.ts'
 
 const T = '2026-12-10T10:00:00.000Z'
 
@@ -12,6 +18,7 @@ const calendars: Calendar[] = [
     color: '#2563eb',
     position: 1,
     visibility: 'shared',
+    kind: 'standard',
     ownerId: null,
     trackDone: false,
     updatedAt: T,
@@ -23,6 +30,7 @@ const calendars: Calendar[] = [
     color: '#0d9488',
     position: 0,
     visibility: 'shared',
+    kind: 'standard',
     ownerId: null,
     trackDone: false,
     updatedAt: T,
@@ -63,6 +71,8 @@ describe('editEventForm', () => {
       timezone: 'Europe/Rome',
     },
     rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH;COUNT=5',
+    rdates: null,
+    wasteTypeId: null,
     createdAt: T,
     updatedAt: T,
   }
@@ -146,5 +156,52 @@ describe('changeField', () => {
   it('leaves the end time alone over several days', () => {
     const long = { ...base, endDate: '2027-03-16', endTime: '08:00' }
     expect(changeField(long, 'startTime', '20:00').endTime).toBe('08:00')
+  })
+})
+
+describe('collections', () => {
+  it('a new event never goes in the waste calendar, even if it comes first', () => {
+    const form = newEventForm('2027-03-15', [
+      wasteCalendar({ position: -1 }),
+      ...calendars,
+    ])
+    expect(form.calendarId).not.toBe(wasteCalendar().id)
+    expect(form.wasteTypeId).toBe('')
+  })
+
+  it('a new rule: the type, all day, every week on that weekday', () => {
+    const form = newWasteRuleForm('2027-03-16', 'waste-cal', 'glass')
+    expect(form).toMatchObject({
+      calendarId: 'waste-cal',
+      wasteTypeId: 'glass',
+      title: '',
+      allDay: true,
+      frequency: 'weekly',
+      weekdays: [1],
+      dates: [],
+    })
+  })
+
+  it('editing chosen dates: the list, no title or color of its own', () => {
+    const event = chosenDatesEvent(['2027-01-07', '2027-02-04'])
+    const form = editEventForm(event, event.timing)
+    expect(form).toMatchObject({
+      wasteTypeId: event.wasteTypeId,
+      title: '',
+      color: '',
+      frequency: 'dates',
+      dates: ['2027-01-07', '2027-02-04'],
+    })
+  })
+
+  it('switching to chosen dates starts from the day shown', () => {
+    const base = newWasteRuleForm('2027-03-16', 'waste-cal', 'glass')
+    expect(changeField(base, 'frequency', 'dates').dates).toEqual([
+      '2027-03-16',
+    ])
+    const withDates = { ...base, dates: ['2027-04-01'] }
+    expect(changeField(withDates, 'frequency', 'dates').dates).toEqual([
+      '2027-04-01',
+    ])
   })
 })

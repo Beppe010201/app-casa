@@ -99,3 +99,14 @@ export function occurrenceSpan(occurrence: ShownOccurrence): string {
   }
   return `da ${shortDay(occurrence.startDate)} ${clock(start)} a ${shortDay(occurrence.endDate)} ${clock(end)}`
 }
+
+/** "lun 4 gen, lun 18 gen e altre 3": the chosen dates from today on. */
+export function describeDates(
+  dates: readonly LocalDate[],
+  today: LocalDate,
+): string {
+  const next = dates.filter((day) => day >= today)
+  if (next.length === 0) return 'Nessuna data nei prossimi giorni'
+  const shown = next.slice(0, 6).map(shortDay).join(', ')
+  return next.length > 6 ? `${shown} e altre ${next.length - 6}` : shown
+}

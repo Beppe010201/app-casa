@@ -36,7 +36,9 @@ export const calendarRowSchema = z
     position: z.number().int(),
     visibility: z.enum(['shared', 'private']),
     // A kind added later reads as a standard calendar
-    kind: z.string().transform((kind) => (kind === 'waste' ? 'waste' : 'standard')),
+    kind: z
+      .string()
+      .transform((kind) => (kind === 'waste' ? 'waste' : 'standard')),
     owner_id: z.uuid().nullable(),
     track_done: z.boolean(),
     updated_at: isoTimestamp,
@@ -192,17 +194,15 @@ export const wasteTypeRowSchema = z
     position: z.number().int(),
     updated_at: isoTimestamp,
   })
-  .transform(
-    (row): WasteType => ({
-      id: row.id,
-      name: row.name,
-      icon: row.icon,
-      color: row.color,
-      instructions: row.instructions,
-      position: row.position,
-      updatedAt: row.updated_at,
-    }),
-  )
+  .transform((row): WasteType => ({
+    id: row.id,
+    name: row.name,
+    icon: row.icon,
+    color: row.color,
+    instructions: row.instructions,
+    position: row.position,
+    updatedAt: row.updated_at,
+  }))
 
 /** Column names of the database for start and end. */
 export function timingColumns(timing: Timing) {

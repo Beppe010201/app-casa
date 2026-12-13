@@ -24,6 +24,7 @@ const calendar = (
   color: '#0d9488',
   position,
   visibility: 'shared',
+  kind: 'standard',
   ownerId: null,
   trackDone,
   updatedAt: T,
@@ -43,6 +44,8 @@ const chores: CalendarEvent = {
     timezone: 'Europe/Rome',
   },
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -55,6 +58,8 @@ const party: CalendarEvent = {
   description: null,
   timing: { allDay: true, startDate: '2027-01-06', endDate: '2027-01-06' },
   rrule: null,
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }

@@ -5,6 +5,7 @@ import {
   expandSeries,
   hasOccurrenceOn,
   seriesLastDate,
+  firstOccurrenceKey,
   seriesStartDate,
   type SeriesInput,
 } from './expand.ts'
@@ -415,7 +416,11 @@ describe('expandSeries: chosen dates (RDATE)', () => {
         {
           occurrenceKey: '2027-03-30',
           action: 'moved',
-          timing: { allDay: true, startDate: '2027-03-31', endDate: '2027-03-31' },
+          timing: {
+            allDay: true,
+            startDate: '2027-03-31',
+            endDate: '2027-03-31',
+          },
         },
       ],
       '2027-01-01',
@@ -442,5 +447,41 @@ describe('expandSeries: chosen dates (RDATE)', () => {
     expect(countBefore(series, '2027-01-18')).toBe(3)
     expect(seriesLastDate(series)).toBe('2027-02-10')
     expect(hasOccurrenceOn(series, '2027-01-13')).toBe(true)
+  })
+})
+
+describe('firstOccurrenceKey', () => {
+  const sunday = {
+    id: 'ev',
+    timing: { allDay: true, startDate: '2026-12-13', endDate: '2026-12-13' },
+  } as const
+
+  it('a series starting on a day that is not one of its days: the first real one', () => {
+    expect(
+      firstOccurrenceKey({ ...sunday, rrule: 'FREQ=WEEKLY;BYDAY=TU' }),
+    ).toBe('2026-12-15')
+  })
+
+  it('the start day when it is an occurrence; the first chosen date', () => {
+    expect(firstOccurrenceKey({ ...sunday, rrule: 'FREQ=DAILY' })).toBe(
+      '2026-12-13',
+    )
+    expect(
+      firstOccurrenceKey({
+        ...sunday,
+        rrule: null,
+        rdates: ['2027-01-07', '2027-02-04'],
+      }),
+    ).toBe('2027-01-07')
+    expect(firstOccurrenceKey({ ...sunday, rrule: null })).toBe('2026-12-13')
+  })
+
+  it('a rare series far away: still found', () => {
+    expect(
+      firstOccurrenceKey({
+        ...sunday,
+        rrule: 'FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=30',
+      }),
+    ).toBe('2027-11-30')
   })
 })

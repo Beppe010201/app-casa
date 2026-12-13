@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { Button } from '@/components/Button.tsx'
 import { ColorPicker } from '@/components/ColorPicker.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import type { Calendar } from '@/data/types.ts'
+import type { Calendar, WasteType } from '@/data/types.ts'
 import {
   describeRRule,
   monthlyChoices,
@@ -14,7 +15,8 @@ import {
   parseEventForm,
   type EventFormState,
 } from '@/lib/validation/eventForms.ts'
-import { changeField } from './eventFormState.ts'
+import { changeField, standardCalendars } from './eventFormState.ts'
+import { shortDay } from './format.ts'
 
 interface EventFormProps {
   form: EventFormState
@@ -23,10 +25,13 @@ interface EventFormProps {
   calendars: readonly Calendar[]
   /** Hide the repetition (editing only one occurrence). */
   hideRepeat?: boolean
+  /** Types of waste: needed for a collection (form.wasteTypeId set). */
+  wasteTypes?: readonly WasteType[]
 }
 
 const FREQUENCIES: { value: EventFormState['frequency']; label: string }[] = [
   { value: 'none', label: 'Mai' },
+  { value: 'dates', label: 'Date scelte' },
   { value: 'daily', label: 'Ogni giorno' },
   { value: 'weekly', label: 'Ogni settimana' },
   { value: 'monthly', label: 'Ogni mese' },
@@ -64,9 +69,15 @@ export function EventForm({
   errors,
   calendars,
   hideRepeat = false,
+  wasteTypes = [],
 }: EventFormProps) {
+  // A collection of the waste calendar: its type instead of title,
+  // calendar and color, and the chosen dates among the repetitions
+  const waste = form.wasteTypeId !== ''
   const ids = {
     calendar: useId(),
+    wasteType: useId(),
+    wasteTypeError: useId(),
     allDay: useId(),
     frequency: useId(),
     weekdays: useId(),
@@ -83,7 +94,10 @@ export function EventForm({
   ) => onChange(changeField(form, field, value))
 
   // Live description of the repetition, e.g. "Ogni 2 settimane, lun e gio"
-  const parsed = form.frequency !== 'none' ? parseEventForm(form) : null
+  const parsed =
+    form.frequency !== 'none' && form.frequency !== 'dates'
+      ? parseEventForm(form)
+      : null
   const summary =
     parsed?.success && parsed.data.rrule
       ? describeRRule(parsed.data.rrule, form.startDate)
@@ -91,43 +105,71 @@ export function EventForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <TextField
-        label="Titolo"
-        value={form.title}
-        onChange={(value) => set('title', value)}
-        error={errors.title}
-        autoComplete="off"
-      />
+      {waste ? (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={ids.wasteType} className="text-sm font-medium">
+            Tipo di rifiuto
+          </label>
+          <select
+            id={ids.wasteType}
+            value={form.wasteTypeId}
+            onChange={(event) => set('wasteTypeId', event.target.value)}
+            aria-describedby={
+              errors.wasteTypeId ? ids.wasteTypeError : undefined
+            }
+            className={selectClass}
+          >
+            {sortCategories(wasteTypes).map((type) => (
+              <option key={type.id} value={type.id}>
+                {`${type.icon} ${type.name}`}
+              </option>
+            ))}
+          </select>
+          <FieldError id={ids.wasteTypeError} message={errors.wasteTypeId} />
+        </div>
+      ) : (
+        <TextField
+          label="Titolo"
+          value={form.title}
+          onChange={(value) => set('title', value)}
+          error={errors.title}
+          autoComplete="off"
+        />
+      )}
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor={ids.calendar} className="text-sm font-medium">
-          Calendario
-        </label>
-        <select
-          id={ids.calendar}
-          value={form.calendarId}
-          onChange={(event) => set('calendarId', event.target.value)}
-          aria-describedby={errors.calendarId ? ids.calendarError : undefined}
-          className={selectClass}
-        >
-          {sortCategories(calendars).map((calendar) => (
-            <option key={calendar.id} value={calendar.id}>
-              {`${calendar.icon} ${calendar.name}`}
-            </option>
-          ))}
-        </select>
-        <FieldError id={ids.calendarError} message={errors.calendarId} />
-      </div>
+      {!waste && (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={ids.calendar} className="text-sm font-medium">
+            Calendario
+          </label>
+          <select
+            id={ids.calendar}
+            value={form.calendarId}
+            onChange={(event) => set('calendarId', event.target.value)}
+            aria-describedby={errors.calendarId ? ids.calendarError : undefined}
+            className={selectClass}
+          >
+            {standardCalendars(calendars).map((calendar) => (
+              <option key={calendar.id} value={calendar.id}>
+                {`${calendar.icon} ${calendar.name}`}
+              </option>
+            ))}
+          </select>
+          <FieldError id={ids.calendarError} message={errors.calendarId} />
+        </div>
+      )}
 
-      <ColorPicker
-        value={form.color}
-        onChange={(color) => set('color', color)}
-        error={errors.color}
-        inherit={
-          calendars.find((calendar) => calendar.id === form.calendarId)
-            ?.color ?? ''
-        }
-      />
+      {!waste && (
+        <ColorPicker
+          value={form.color}
+          onChange={(color) => set('color', color)}
+          error={errors.color}
+          inherit={
+            calendars.find((calendar) => calendar.id === form.calendarId)
+              ?.color ?? ''
+          }
+        />
+      )}
 
       <label
         htmlFor={ids.allDay}
@@ -143,50 +185,77 @@ export function EventForm({
         Tutto il giorno
       </label>
 
-      <Row>
-        <div className="min-w-0 flex-[1_1_10rem]">
-          <TextField
-            label="Inizio"
-            type="date"
-            value={form.startDate}
-            onChange={(value) => set('startDate', value)}
-            error={errors.startDate}
-          />
-        </div>
-        {!form.allDay && (
-          <div className="min-w-0 flex-[1_1_7rem]">
-            <TextField
-              label="Ora di inizio"
-              type="time"
-              value={form.startTime}
-              onChange={(value) => set('startTime', value)}
-              error={errors.startTime}
-            />
-          </div>
-        )}
-      </Row>
-      <Row>
-        <div className="min-w-0 flex-[1_1_10rem]">
-          <TextField
-            label="Fine"
-            type="date"
-            value={form.endDate}
-            onChange={(value) => set('endDate', value)}
-            error={errors.endDate}
-          />
-        </div>
-        {!form.allDay && (
-          <div className="min-w-0 flex-[1_1_7rem]">
-            <TextField
-              label="Ora di fine"
-              type="time"
-              value={form.endTime}
-              onChange={(value) => set('endTime', value)}
-              error={errors.endTime}
-            />
-          </div>
-        )}
-      </Row>
+      {form.frequency === 'dates' && !hideRepeat ? (
+        !form.allDay && (
+          <Row>
+            <div className="min-w-0 flex-[1_1_7rem]">
+              <TextField
+                label="Ora di inizio"
+                type="time"
+                value={form.startTime}
+                onChange={(value) => set('startTime', value)}
+                error={errors.startTime}
+              />
+            </div>
+            <div className="min-w-0 flex-[1_1_7rem]">
+              <TextField
+                label="Ora di fine"
+                type="time"
+                value={form.endTime}
+                onChange={(value) => set('endTime', value)}
+                error={errors.endTime}
+              />
+            </div>
+          </Row>
+        )
+      ) : (
+        <>
+          <Row>
+            <div className="min-w-0 flex-[1_1_10rem]">
+              <TextField
+                label="Inizio"
+                type="date"
+                value={form.startDate}
+                onChange={(value) => set('startDate', value)}
+                error={errors.startDate}
+              />
+            </div>
+            {!form.allDay && (
+              <div className="min-w-0 flex-[1_1_7rem]">
+                <TextField
+                  label="Ora di inizio"
+                  type="time"
+                  value={form.startTime}
+                  onChange={(value) => set('startTime', value)}
+                  error={errors.startTime}
+                />
+              </div>
+            )}
+          </Row>
+          <Row>
+            <div className="min-w-0 flex-[1_1_10rem]">
+              <TextField
+                label="Fine"
+                type="date"
+                value={form.endDate}
+                onChange={(value) => set('endDate', value)}
+                error={errors.endDate}
+              />
+            </div>
+            {!form.allDay && (
+              <div className="min-w-0 flex-[1_1_7rem]">
+                <TextField
+                  label="Ora di fine"
+                  type="time"
+                  value={form.endTime}
+                  onChange={(value) => set('endTime', value)}
+                  error={errors.endTime}
+                />
+              </div>
+            )}
+          </Row>
+        </>
+      )}
 
       {!hideRepeat && (
         <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg p-3 ring-1 ring-slate-200">
@@ -207,14 +276,17 @@ export function EventForm({
                 }
                 className={selectClass}
               >
-                {FREQUENCIES.map((option) => (
+                {FREQUENCIES.filter(
+                  // Chosen dates: only for collections, for now
+                  (option) => option.value !== 'dates' || waste,
+                ).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
               </select>
             </div>
-            {form.frequency !== 'none' && (
+            {form.frequency !== 'none' && form.frequency !== 'dates' && (
               <div className="min-w-0 flex-[1_1_7rem]">
                 <TextField
                   label={INTERVAL_LABEL[form.frequency] ?? ''}
@@ -294,7 +366,15 @@ export function EventForm({
             </div>
           )}
 
-          {form.frequency !== 'none' && (
+          {form.frequency === 'dates' && (
+            <DatesField
+              dates={form.dates}
+              onChange={(dates) => set('dates', dates)}
+              error={errors.dates}
+            />
+          )}
+
+          {form.frequency !== 'none' && form.frequency !== 'dates' && (
             <Row>
               <div className="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">
                 <label htmlFor={ids.endKind} className="text-sm font-medium">
@@ -367,6 +447,75 @@ export function EventForm({
         />
         <FieldError id={ids.descriptionError} message={errors.description} />
       </div>
+    </div>
+  )
+}
+
+interface DatesFieldProps {
+  dates: readonly string[]
+  onChange: (dates: string[]) => void
+  error?: string
+}
+
+/** The chosen dates: a list in order, one more added with a date field. */
+function DatesField({ dates, onChange, error }: DatesFieldProps) {
+  const [day, setDay] = useState('')
+  const errorId = useId()
+  const shown = [...new Set(dates)].sort()
+  function add() {
+    if (!isLocalDate(day)) return
+    onChange([...new Set([...dates, day])].sort())
+    setDay('')
+  }
+  return (
+    <div
+      role="group"
+      aria-label="Date scelte"
+      aria-describedby={error ? errorId : undefined}
+      className="flex flex-col gap-2"
+    >
+      {shown.length > 0 ? (
+        <ul className="flex flex-col gap-1">
+          {shown.map((date) => (
+            <li
+              key={date}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+            >
+              <span className="min-w-0 wrap-break-word">
+                {isLocalDate(date) ? shortDay(date) : date}
+              </span>
+              <Button
+                variant="link"
+                aria-label={`Togli ${isLocalDate(date) ? shortDay(date) : date}`}
+                onClick={() => onChange(shown.filter((d) => d !== date))}
+              >
+                Togli
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-slate-600">Nessuna data scelta.</p>
+      )}
+      <Row>
+        <div className="min-w-0 flex-[1_1_10rem]">
+          <TextField
+            label="Aggiungi una data"
+            type="date"
+            value={day}
+            onChange={setDay}
+          />
+        </div>
+        <Button
+          variant="secondary"
+          className="self-end"
+          disabled={!isLocalDate(day)}
+          onClick={add}
+        >
+          Aggiungi
+        </Button>
+      </Row>
+      <FieldError id={errorId} message={error} />
     </div>
   )
 }

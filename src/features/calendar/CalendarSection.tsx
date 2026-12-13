@@ -99,6 +99,7 @@ export function CalendarSection({
           members={members}
           apply={apply}
           onToggleDone={toggleDone}
+          wasteTypes={state.wasteTypes}
         />
       )}
     </div>

@@ -32,6 +32,7 @@ function calendar(id: string, position: number): Calendar {
     color: '#0d9488',
     position,
     visibility: 'shared',
+    kind: 'standard',
     ownerId: null,
     trackDone: true,
     updatedAt: T,
@@ -52,6 +53,8 @@ const gym: CalendarEvent = {
     timezone: 'Europe/Rome',
   },
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -65,6 +68,8 @@ const trip: CalendarEvent = {
   description: null,
   timing: { allDay: true, startDate: '2027-01-11', endDate: '2027-01-12' },
   rrule: null,
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -264,6 +269,8 @@ describe('format', () => {
           ...gym,
           id: 'night',
           rrule: null,
+          rdates: null,
+          wasteTypeId: null,
           timing: {
             allDay: false,
             startAt: '2027-01-04T21:00:00.000Z',

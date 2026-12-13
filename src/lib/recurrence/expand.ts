@@ -207,7 +207,9 @@ function seriesKeys(
   const ruled = rule
     .between(floating(from), floating(to, '23:59'), true)
     .map((date) => fromUtcMs(date.getTime()).slice(0, 10))
-  return chosen.length === 0 ? ruled : [...new Set([...ruled, ...chosen])].sort()
+  return chosen.length === 0
+    ? ruled
+    : [...new Set([...ruled, ...chosen])].sort()
 }
 
 /** True when the series has an occurrence on that day. */
@@ -282,6 +284,19 @@ export function seriesStartDate(series: SeriesInput): LocalDate {
   const first = series.rdates?.[0]
   if (first === undefined) return start
   return series.rrule && start < first ? start : first
+}
+
+/**
+ * Key of the first occurrence: the start day is not always one (e.g. a
+ * series starting on Sunday that repeats on Tuesdays). Before exceptions.
+ */
+export function firstOccurrenceKey(series: SeriesInput): LocalDate {
+  const start = seriesStartDate(series)
+  for (const days of [31, 400, 4000]) {
+    const first = seriesKeys(series, start, addDays(start, days))[0]
+    if (first !== undefined) return first
+  }
+  return start
 }
 
 /** Last day of a series that ends, null if it goes on forever. */

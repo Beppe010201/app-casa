@@ -99,11 +99,13 @@ export async function createEvent(
   const saved = await eventsRepo.create({
     householdId,
     calendarId: values.calendarId,
+    wasteTypeId: values.wasteTypeId,
     title: values.title,
     color: values.color,
     description: values.description,
     timing: values.timing,
     rrule: values.rrule,
+    rdates: values.rdates,
   })
   return [upsertEvent(saved)]
 }
@@ -126,12 +128,19 @@ export function onlyTimingChanged(
   values: EventFormValues,
 ): boolean {
   return (
-    values.title === event.title &&
-    values.color === event.color &&
+    values.wasteTypeId === event.wasteTypeId &&
+    (values.wasteTypeId !== null || values.title === event.title) &&
+    (values.wasteTypeId !== null || values.color === event.color) &&
+    sameDates(values.rdates, event.rdates) &&
     values.description === event.description &&
     values.calendarId === event.calendarId &&
     values.rrule === event.rrule
   )
+}
+
+function sameDates(a: readonly string[] | null, b: readonly string[] | null) {
+  if (a === null || b === null) return a === b
+  return a.length === b.length && a.every((day, index) => day === b[index])
 }
 
 export async function saveEvent(input: SaveInput): Promise<CalendarChange[]> {
@@ -146,10 +155,20 @@ async function saveAll({
   event,
   opened,
   values,
+  exceptions,
 }: SaveInput): Promise<CalendarChange[]> {
   let timing = values.timing
   let rrule = values.rrule
-  if (event.rrule !== null) {
+  const changes: CalendarChange[] = []
+  if (event.rrule !== null && values.rdates !== null) {
+    // A series becomes a list of chosen dates: its moved and cancelled
+    // occurrences would land on the wrong dates
+    for (const exception of exceptions) {
+      if (exception.eventId !== event.id) continue
+      await eventsRepo.removeException(exception.id)
+      changes.push({ table: 'exceptions', kind: 'delete', id: exception.id })
+    }
+  } else if (event.rrule !== null) {
     // The form shows one occurrence: move the series start by the same days
     const shift = daysBetween(
       timingStartDate(opened.timing),
@@ -161,13 +180,15 @@ async function saveAll({
   }
   const saved = await eventsRepo.update(event.id, {
     calendarId: values.calendarId,
+    wasteTypeId: values.wasteTypeId,
     title: values.title,
     color: values.color,
     description: values.description,
     timing,
     rrule,
+    rdates: values.rdates,
   })
-  return [upsertEvent(saved)]
+  return [...changes, upsertEvent(saved)]
 }
 
 async function saveOnly({
@@ -190,11 +211,13 @@ async function saveOnly({
   const created = await eventsRepo.create({
     householdId,
     calendarId: values.calendarId,
+    wasteTypeId: values.wasteTypeId,
     title: values.title,
     color: values.color,
     description: values.description,
     timing: values.timing,
     rrule: null,
+    rdates: null,
   })
   const cancelled = await eventsRepo.setException(
     householdId,
@@ -233,11 +256,13 @@ async function saveFollowing(input: SaveInput): Promise<CalendarChange[]> {
     id: newEventId,
     householdId,
     calendarId: values.calendarId,
+    wasteTypeId: values.wasteTypeId,
     title: values.title,
     color: values.color,
     description: values.description,
     timing: values.timing,
     rrule,
+    rdates: null,
   })
   const ended = await eventsRepo.update(event.id, { rrule: split.before })
   const changes = [upsertEvent(created), upsertEvent(ended)]
@@ -287,6 +312,17 @@ export async function deleteEvent({
   opened,
   scope,
 }: DeleteInput): Promise<CalendarChange[]> {
+  if (event.rrule === null && event.rdates !== null && scope === 'only') {
+    // One chosen date goes; the event starts on the first one left
+    const rest = event.rdates.filter((day) => day !== opened.key)
+    if (rest.length > 0) {
+      const saved = await eventsRepo.update(event.id, {
+        rdates: rest,
+        timing: timingFrom(event.timing, rest[0]!),
+      })
+      return [upsertEvent(saved)]
+    }
+  }
   if (event.rrule === null || scope === 'all') {
     await eventsRepo.remove(event.id)
     return [{ table: 'events', kind: 'delete', id: event.id }]

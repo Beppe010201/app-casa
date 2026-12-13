@@ -41,6 +41,8 @@ const weekly: CalendarEvent = {
     timezone: 'Europe/Rome',
   },
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
+  rdates: null,
+  wasteTypeId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -71,6 +73,8 @@ function values(changes: Partial<EventFormValues> = {}): EventFormValues {
       end: { kind: 'never' },
     },
     rrule: 'FREQ=WEEKLY;BYDAY=MO',
+    rdates: null,
+    wasteTypeId: null,
     ...changes,
   }
 }
@@ -160,6 +164,8 @@ describe('saveEvent', () => {
       description: null,
       timing: opened.timing,
       rrule: null,
+      rdates: null,
+      wasteTypeId: null,
     })
   })
 
@@ -173,6 +179,8 @@ describe('saveEvent', () => {
         timing,
         repeat: { ...values().repeat!, weekdays: [1] },
         rrule: 'FREQ=WEEKLY;BYDAY=TU',
+        rdates: null,
+        wasteTypeId: null,
       }),
     })
     expect(repo.update).toHaveBeenCalledWith(
@@ -185,6 +193,8 @@ describe('saveEvent', () => {
           timezone: 'Europe/Rome',
         },
         rrule: 'FREQ=WEEKLY;BYDAY=TU',
+        rdates: null,
+        wasteTypeId: null,
       }),
     )
   })
@@ -300,6 +310,8 @@ describe('saveEvent', () => {
         id: 'new-event',
         title: 'Nuoto',
         rrule: 'FREQ=WEEKLY;BYDAY=MO',
+        rdates: null,
+        wasteTypeId: null,
       }),
     )
     expect(repo.update).toHaveBeenCalledWith('ev', {
@@ -330,6 +342,8 @@ describe('saveEvent', () => {
       values: values({
         title: 'Nuoto',
         rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=5',
+        rdates: null,
+        wasteTypeId: null,
       }),
     })
     expect(repo.create).toHaveBeenCalledWith(
@@ -393,5 +407,109 @@ describe('deleteEvent', () => {
       scope: 'all',
     })
     expect(repo.remove).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('collections on chosen dates', () => {
+  const allDay = (day: string) =>
+    ({ allDay: true, startDate: day, endDate: day }) as const
+  const glass: CalendarEvent = {
+    ...weekly,
+    id: 'glass',
+    title: 'Vetro',
+    wasteTypeId: 'type',
+    timing: allDay('2027-01-07'),
+    rrule: null,
+    rdates: ['2027-01-07', '2027-02-04', '2027-03-04'],
+  }
+
+  it('deleting one date takes it out of the list; the event starts on the first left', async () => {
+    const changes = await deleteEvent({
+      householdId: HOUSE,
+      event: glass,
+      opened: { key: '2027-01-07', timing: glass.timing },
+      scope: 'only',
+    })
+    expect(repo.update).toHaveBeenCalledWith('glass', {
+      rdates: ['2027-02-04', '2027-03-04'],
+      timing: allDay('2027-02-04'),
+    })
+    expect(repo.setException).not.toHaveBeenCalled()
+    expect(changes).toHaveLength(1)
+  })
+
+  it('deleting the last date left deletes the event', async () => {
+    const single = { ...glass, rdates: ['2027-01-07'] }
+    const changes = await deleteEvent({
+      householdId: HOUSE,
+      event: single,
+      opened: { key: '2027-01-07', timing: single.timing },
+      scope: 'only',
+    })
+    expect(repo.remove).toHaveBeenCalledWith('glass')
+    expect(changes).toEqual([{ table: 'events', kind: 'delete', id: 'glass' }])
+  })
+
+  it('a series that becomes chosen dates loses its exceptions', async () => {
+    const exception: EventException = {
+      id: 'exc',
+      eventId: 'ev',
+      occurrenceKey: '2027-01-25',
+      action: 'cancelled',
+      updatedAt: T,
+    }
+    const other = { ...exception, id: 'other', eventId: 'another-event' }
+    const changes = await saveEvent({
+      ...base,
+      exceptions: [exception, other],
+      scope: 'all',
+      values: values({
+        timing: allDay('2027-01-05'),
+        repeat: null,
+        rrule: null,
+        rdates: ['2027-01-05', '2027-01-19'],
+      }),
+    })
+    expect(repo.removeException).toHaveBeenCalledTimes(1)
+    expect(repo.removeException).toHaveBeenCalledWith('exc')
+    expect(repo.update).toHaveBeenCalledWith(
+      'ev',
+      expect.objectContaining({
+        timing: allDay('2027-01-05'),
+        rrule: null,
+        rdates: ['2027-01-05', '2027-01-19'],
+      }),
+    )
+    expect(changes[0]).toEqual({
+      table: 'exceptions',
+      kind: 'delete',
+      id: 'exc',
+    })
+  })
+
+  it('a collection is saved with its type, an empty title and no color', async () => {
+    await saveEvent({
+      ...base,
+      event: glass,
+      opened: { key: '2027-01-07', timing: glass.timing },
+      scope: 'all',
+      values: values({
+        wasteTypeId: 'type',
+        title: '',
+        timing: allDay('2027-01-07'),
+        repeat: null,
+        rrule: null,
+        rdates: ['2027-01-07', '2027-02-04'],
+      }),
+    })
+    expect(repo.update).toHaveBeenCalledWith(
+      'glass',
+      expect.objectContaining({
+        wasteTypeId: 'type',
+        title: '',
+        color: null,
+        rdates: ['2027-01-07', '2027-02-04'],
+      }),
+    )
   })
 })

@@ -11,6 +11,7 @@ import {
 } from '@/features/shopping/testing/fixtures.ts'
 import {
   calendar,
+  wasteType,
   CANCELLED,
   status,
   weeklyEvent,
@@ -403,6 +404,33 @@ describe('local copy: calendars', () => {
     const { color: _color, ...withoutColor } = weeklyEvent()
     await writeRaw(ME, 'events', withoutColor)
     expect((await store.readCalendars())?.events).toEqual([weeklyEvent()])
+  })
+
+  it('keeps the waste types, in order', async () => {
+    const store = localStore.forUser(ME)
+    const types = [
+      wasteType({ id: OTHER, name: 'Carta', position: 1 }),
+      wasteType(),
+    ]
+    await store.saveCalendars({ ...calendars, wasteTypes: types })
+    expect((await store.readCalendars())?.wasteTypes).toEqual([
+      types[1],
+      types[0],
+    ])
+  })
+
+  it('reads rows saved before the Differenziata as ordinary ones', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveCalendars(calendars)
+    const { rdates: _r, wasteTypeId: _w, ...oldEvent } = weeklyEvent()
+    const { kind: _k, ...oldCalendar } = calendar()
+    await writeRaw(ME, 'events', oldEvent)
+    await writeRaw(ME, 'calendars', oldCalendar)
+    const read = await store.readCalendars()
+    expect(read?.events).toEqual([weeklyEvent()])
+    expect(read?.calendars.find((c) => c.id === calendar().id)?.kind).toBe(
+      'standard',
+    )
   })
 
   it('keeps the calendar filter', async () => {

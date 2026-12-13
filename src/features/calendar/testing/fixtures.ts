@@ -5,6 +5,7 @@ import type {
   CalendarEvent,
   EventException,
   OccurrenceStatus,
+  WasteType,
 } from '@/data/types.ts'
 
 export const T = '2026-12-10T10:00:00.000Z'
@@ -19,6 +20,7 @@ export function calendar(changes: Partial<Calendar> = {}): Calendar {
     color: '#0d9488',
     position: 0,
     visibility: 'shared',
+    kind: 'standard',
     ownerId: null,
     trackDone: true,
     updatedAt: T,
@@ -43,6 +45,8 @@ export function weeklyEvent(
       timezone: 'Europe/Rome',
     },
     rrule: 'FREQ=WEEKLY;BYDAY=MO',
+    rdates: null,
+    wasteTypeId: null,
     createdAt: T,
     updatedAt: T,
     ...changes,
@@ -72,4 +76,53 @@ export function status(
     updatedAt: T,
     ...changes,
   }
+}
+
+export const WASTE_CAL_ID = '45454545-4545-4545-8545-454545454545'
+export const GLASS_ID = '46464646-4646-4646-8646-464646464646'
+export const PAPER_ID = '47474747-4747-4747-8747-474747474747'
+
+/** The waste calendar of the house. */
+export function wasteCalendar(changes: Partial<Calendar> = {}): Calendar {
+  return calendar({
+    id: WASTE_CAL_ID,
+    name: 'Differenziata',
+    icon: '♻️',
+    color: '#16a34a',
+    position: 1,
+    kind: 'waste',
+    trackDone: false,
+    ...changes,
+  })
+}
+
+export function wasteType(changes: Partial<WasteType> = {}): WasteType {
+  return {
+    id: GLASS_ID,
+    name: 'Vetro',
+    icon: '🍾',
+    color: '#16a34a',
+    instructions: 'Senza tappi',
+    position: 0,
+    updatedAt: T,
+    ...changes,
+  }
+}
+
+/** Glass collected on chosen days (all day). */
+export function chosenDatesEvent(
+  dates: string[],
+  changes: Partial<CalendarEvent> = {},
+): CalendarEvent {
+  return weeklyEvent({
+    id: '78787878-7878-4878-8878-787878787878',
+    calendarId: WASTE_CAL_ID,
+    wasteTypeId: GLASS_ID,
+    title: 'Vetro',
+    color: '#16a34a',
+    timing: { allDay: true, startDate: dates[0]!, endDate: dates[0]! },
+    rrule: null,
+    rdates: dates,
+    ...changes,
+  })
 }

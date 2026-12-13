@@ -7,6 +7,7 @@ const CAL = '44444444-4444-4444-8444-444444444444'
 const base: EventFormState = {
   title: '  Idraulico  ',
   calendarId: CAL,
+  wasteTypeId: '',
   color: '',
   description: '',
   allDay: false,
@@ -15,6 +16,7 @@ const base: EventFormState = {
   endDate: '2027-03-28',
   endTime: '10:30',
   frequency: 'none',
+  dates: [],
   interval: '1',
   weekdays: [],
   monthlyMode: 'day',
@@ -45,6 +47,8 @@ describe('parseEventForm', () => {
       },
       repeat: null,
       rrule: null,
+      rdates: null,
+      wasteTypeId: null,
     })
   })
 
@@ -155,5 +159,81 @@ describe('parseEventForm', () => {
     // Same rule as the database: lowercase, from the palette only
     expect(errorsOf({ ...base, color: '#DC2626' })).toHaveProperty('color')
     expect(errorsOf({ ...base, color: '#123456' })).toHaveProperty('color')
+  })
+})
+
+describe('parseEventForm: collections', () => {
+  const TYPE = '46464646-4646-4646-8646-464646464646'
+  const waste: EventFormState = {
+    ...base,
+    title: '',
+    wasteTypeId: TYPE,
+    color: '#2563eb',
+    allDay: true,
+  }
+
+  it('no title needed: the type gives it; no color of its own', () => {
+    const result = parseEventForm(waste)
+    expect(result.success && result.data).toMatchObject({
+      wasteTypeId: TYPE,
+      title: '',
+      color: null,
+      rdates: null,
+    })
+  })
+
+  it('an ordinary event still needs its title', () => {
+    expect(errorsOf({ ...base, title: '   ' })).toEqual({
+      title: 'Inserisci il titolo',
+    })
+  })
+
+  it('chosen dates: in order, without repeats, the event on the first one', () => {
+    const result = parseEventForm({
+      ...waste,
+      frequency: 'dates',
+      dates: ['2027-02-04', '2027-01-07', '2027-02-04'],
+      startDate: '2026-12-01',
+      endDate: '2026-12-01',
+    })
+    expect(result.success && result.data).toMatchObject({
+      timing: { allDay: true, startDate: '2027-01-07', endDate: '2027-01-07' },
+      repeat: null,
+      rrule: null,
+      rdates: ['2027-01-07', '2027-02-04'],
+    })
+  })
+
+  it('chosen dates: at least one, valid, at most 200', () => {
+    expect(errorsOf({ ...waste, frequency: 'dates', dates: [] })).toEqual({
+      dates: 'Aggiungi almeno una data',
+    })
+    expect(
+      errorsOf({ ...waste, frequency: 'dates', dates: ['2027-02-30'] }),
+    ).toEqual({ dates: 'Data non valida' })
+    const many = Array.from({ length: 201 }, (_, i) => {
+      const day = new Date(Date.UTC(2027, 0, 1 + i))
+      return day.toISOString().slice(0, 10)
+    })
+    expect(errorsOf({ ...waste, frequency: 'dates', dates: many })).toEqual({
+      dates: 'Al massimo 200 date',
+    })
+  })
+
+  it('chosen dates at a time: the times of the form on each date', () => {
+    const result = parseEventForm({
+      ...waste,
+      allDay: false,
+      startTime: '20:00',
+      endTime: '21:00',
+      frequency: 'dates',
+      dates: ['2027-01-07'],
+    })
+    expect(result.success && result.data.timing).toEqual({
+      allDay: false,
+      startAt: '2027-01-07T19:00:00.000Z',
+      endAt: '2027-01-07T20:00:00.000Z',
+      timezone: 'Europe/Rome',
+    })
   })
 })

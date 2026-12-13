@@ -6,10 +6,20 @@ import { colorBackground } from '@/components/colorClasses.ts'
 import { Notice } from '@/components/Notice.tsx'
 import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import type { CalendarChange } from '@/data/calendarRealtime.ts'
-import type { Calendar, CalendarEvent, Member } from '@/data/types.ts'
+import type {
+  Calendar,
+  CalendarEvent,
+  Member,
+  WasteType,
+} from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { describeRRule } from '@/lib/recurrence/describe.ts'
-import { seriesStartDate, type Timing } from '@/lib/recurrence/expand.ts'
+import {
+  firstOccurrenceKey,
+  seriesStartDate,
+  type SeriesInput,
+  type Timing,
+} from '@/lib/recurrence/expand.ts'
 import type { LocalDate } from '@/lib/recurrence/localDate.ts'
 import { instantToZoned, todayIn } from '@/lib/recurrence/zoned.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
@@ -28,23 +38,32 @@ import {
 } from './eventActions.ts'
 import { EventForm } from './EventForm.tsx'
 import { editEventForm, newEventForm } from './eventFormState.ts'
-import { occurrenceSpan, shortDay } from './format.ts'
-import { lastView } from './lastView.ts'
+import { calendarRoutes, type EventRoutes } from './eventRoutes.ts'
+import { describeDates, occurrenceSpan, shortDay } from './format.ts'
 import {
   findOccurrence,
   type CalendarRows,
   type ShownOccurrence,
 } from './occurrences.ts'
 
-function BackLink() {
+function BackLink({ routes }: { routes: EventRoutes }) {
   return (
     <a
-      href={hashOf(lastView())}
+      href={hashOf(routes.back)}
       className="self-start text-sm text-teal-800 underline underline-offset-2"
     >
-      ‹ Calendario
+      ‹ {routes.backLabel}
     </a>
   )
+}
+
+function seriesOf(event: CalendarEvent): SeriesInput {
+  return {
+    id: event.id,
+    timing: event.timing,
+    rrule: event.rrule,
+    rdates: event.rdates,
+  }
 }
 
 function NoCalendars() {
@@ -72,6 +91,10 @@ interface NewEventPageProps {
   date: LocalDate | null
   calendars: Calendar[]
   apply: (change: CalendarChange) => void
+  /** A collection rule: its starting form and the types of waste. */
+  initialForm?: EventFormState
+  wasteTypes?: readonly WasteType[]
+  routes?: EventRoutes
 }
 
 export function NewEventPage({
@@ -79,15 +102,21 @@ export function NewEventPage({
   date,
   calendars,
   apply,
+  initialForm,
+  wasteTypes,
+  routes = calendarRoutes(),
 }: NewEventPageProps) {
-  const [form, setForm] = useState(() =>
-    newEventForm(date ?? todayIn(), calendars),
+  const [form, setForm] = useState(
+    () => initialForm ?? newEventForm(date ?? todayIn(), calendars),
   )
+  const waste = form.wasteTypeId !== ''
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string>()
   const [busy, setBusy] = useState(false)
 
-  if (calendars.length === 0) return <NoCalendars />
+  if (!waste && !calendars.some((c) => c.kind === 'standard')) {
+    return <NoCalendars />
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -105,8 +134,8 @@ export function NewEventPage({
       const created = changes[0]
       navigate(
         created?.table === 'events' && created.kind === 'upsert'
-          ? { name: 'event', eventId: created.row.id, key: null }
-          : lastView(),
+          ? routes.event(created.row.id, null)
+          : routes.back,
         { replace: true },
       )
     } catch (caught) {
@@ -117,12 +146,12 @@ export function NewEventPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink />
-      <OnlineOnly what="creare eventi">
+      <BackLink routes={routes} />
+      <OnlineOnly what={waste ? 'aggiungere regole' : 'creare eventi'}>
         <form
           onSubmit={save}
           noValidate
-          aria-label="Nuovo evento"
+          aria-label={waste ? 'Nuova regola' : 'Nuovo evento'}
           className="flex flex-col gap-4"
         >
           <EventForm
@@ -130,16 +159,17 @@ export function NewEventPage({
             onChange={setForm}
             errors={errors}
             calendars={calendars}
+            wasteTypes={wasteTypes}
           />
           {failure && <Notice kind="error">{failure}</Notice>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" busy={busy}>
-              Aggiungi evento
+              {waste ? 'Aggiungi regola' : 'Aggiungi evento'}
             </Button>
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => navigate(lastView(), { replace: true })}
+              onClick={() => navigate(routes.back, { replace: true })}
             >
               Annulla
             </Button>
@@ -163,28 +193,29 @@ interface EventPageProps {
   members: readonly Member[]
   apply: (change: CalendarChange) => void
   onToggleDone: (occurrence: ShownOccurrence, done: boolean) => void
+  wasteTypes?: readonly WasteType[]
+  routes?: EventRoutes
 }
 
 export function EventPage(props: EventPageProps) {
+  const routes = props.routes ?? calendarRoutes()
   const event = props.rows.events.find((e) => e.id === props.eventId)
   if (!event) {
     return (
       <div className="flex flex-col gap-3">
-        <BackLink />
+        <BackLink routes={routes} />
         <p className="text-slate-600">
           Questo evento non esiste più: forse è stato eliminato.
         </p>
       </div>
     )
   }
-  const key =
-    props.occurrenceKey ??
-    seriesStartDate({ id: event.id, timing: event.timing, rrule: event.rrule })
+  const key = props.occurrenceKey ?? firstOccurrenceKey(seriesOf(event))
   const occurrence = findOccurrence(props.rows, event.id, key)
   if (!occurrence) {
     return (
       <div className="flex flex-col gap-3">
-        <BackLink />
+        <BackLink routes={routes} />
         <p className="text-slate-600">
           Questa ripetizione dell’evento non c’è più: forse è stata annullata o
           la serie è cambiata.
@@ -197,6 +228,7 @@ export function EventPage(props: EventPageProps) {
     <OccurrencePage
       key={`${event.id}/${key}`}
       {...props}
+      routes={routes}
       event={event}
       occurrence={occurrence}
     />
@@ -230,6 +262,7 @@ type Mode =
   | { kind: 'chooseDelete' }
 
 interface OccurrencePageProps extends EventPageProps {
+  routes: EventRoutes
   event: CalendarEvent
   occurrence: ShownOccurrence
 }
@@ -240,6 +273,8 @@ function OccurrencePage({
   members,
   apply,
   onToggleDone,
+  wasteTypes,
+  routes,
   event,
   occurrence,
 }: OccurrencePageProps) {
@@ -252,7 +287,10 @@ function OccurrencePage({
   const [failure, setFailure] = useState<string>()
   const [busy, setBusy] = useState(false)
   const { calendar } = occurrence
-  const repeating = event.rrule !== null
+  // A series (rule) asks which occurrences change; chosen dates are a list
+  // changed as a whole (one date can still be deleted alone)
+  const series = event.rrule !== null
+  const chosenDates = event.rrule === null && event.rdates !== null
   const opened = { key: occurrence.key, timing: shown }
 
   async function run(work: () => Promise<CalendarChange[]>, after: () => void) {
@@ -276,8 +314,9 @@ function OccurrencePage({
       return
     }
     setErrors({})
-    if (repeating) setMode({ kind: 'chooseSave', values: parsed.data })
-    else void save(parsed.data, 'all')
+    if (series && parsed.data.rdates === null) {
+      setMode({ kind: 'chooseSave', values: parsed.data })
+    } else void save(parsed.data, 'all')
   }
 
   function save(values: EventFormValues, scope: Scope) {
@@ -296,14 +335,17 @@ function OccurrencePage({
         // Same occurrence still there: stay on it; otherwise (new series,
         // new single event, series moved) back to the calendar
         const stays =
-          !repeating ||
+          (!series && !chosenDates && values.rdates === null) ||
+          (chosenDates &&
+            values.rdates !== null &&
+            values.rdates.includes(occurrence.key)) ||
           (scope === 'only' &&
             onlyTimingChanged(event, { ...values, rrule: event.rrule }))
         if (stays) {
           setMode({ kind: 'view' })
           setBusy(false)
         } else {
-          navigate(lastView(), { replace: true })
+          navigate(routes.back, { replace: true })
         }
       },
     )
@@ -312,7 +354,7 @@ function OccurrencePage({
   function remove(scope: Scope) {
     return run(
       () => deleteEvent({ householdId, event, opened, scope }),
-      () => navigate(lastView(), { replace: true }),
+      () => navigate(routes.back, { replace: true }),
     )
   }
 
@@ -328,7 +370,7 @@ function OccurrencePage({
       mode.kind === 'chooseSave' && mode.values.rrule !== event.rrule
     return (
       <div className="flex flex-col gap-4">
-        <BackLink />
+        <BackLink routes={routes} />
         <OnlineOnly what="modificare gli eventi">
           <form
             onSubmit={submit}
@@ -341,6 +383,7 @@ function OccurrencePage({
               onChange={setForm}
               errors={errors}
               calendars={rows.calendars}
+              wasteTypes={wasteTypes}
             />
             {failure && <Notice kind="error">{failure}</Notice>}
             {mode.kind === 'chooseSave' ? (
@@ -385,7 +428,7 @@ function OccurrencePage({
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink />
+      <BackLink routes={routes} />
       <div className="flex flex-col gap-1">
         <h2 className="text-xl font-semibold wrap-break-word">{event.title}</h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
@@ -412,15 +455,14 @@ function OccurrencePage({
           <div>
             <dt className="text-sm font-medium text-slate-600">Si ripete</dt>
             <dd>
-              {describeRRule(
-                event.rrule,
-                seriesStartDate({
-                  id: event.id,
-                  timing: event.timing,
-                  rrule: event.rrule,
-                }),
-              )}
+              {describeRRule(event.rrule, seriesStartDate(seriesOf(event)))}
             </dd>
+          </div>
+        )}
+        {chosenDates && (
+          <div>
+            <dt className="text-sm font-medium text-slate-600">Date scelte</dt>
+            <dd>{describeDates(event.rdates ?? [], todayIn())}</dd>
           </div>
         )}
         {occurrence.moved && (
@@ -464,10 +506,11 @@ function OccurrencePage({
 
       <OnlineOnly what="modificare o eliminare gli eventi">
         {mode.kind === 'chooseDelete' ? (
-          repeating ? (
+          series || (chosenDates && (event.rdates?.length ?? 0) > 1) ? (
             <ScopeChoice
               question="Quali ripetizioni vuoi eliminare?"
               allowOnly
+              allowFollowing={series}
               danger
               busy={busy}
               onChoose={(scope) => void remove(scope)}
@@ -536,6 +579,8 @@ interface ScopeChoiceProps {
   question: string
   /** "Solo questa volta" makes no sense when the repetition changed. */
   allowOnly: boolean
+  /** Not for chosen dates: they have no "following" to end. */
+  allowFollowing?: boolean
   danger?: boolean
   busy: boolean
   onChoose: (scope: Scope) => void
@@ -546,6 +591,7 @@ interface ScopeChoiceProps {
 function ScopeChoice({
   question,
   allowOnly,
+  allowFollowing = true,
   danger = false,
   busy,
   onChoose,
@@ -585,7 +631,7 @@ function ScopeChoice({
       )}
       <div className="flex flex-wrap gap-2">
         {allowOnly && button('only', 'Solo questa volta')}
-        {button('following', 'Questa e le successive')}
+        {allowFollowing && button('following', 'Questa e le successive')}
         {button('all', 'Tutte')}
         <Button variant="secondary" disabled={busy} onClick={onCancel}>
           Annulla
