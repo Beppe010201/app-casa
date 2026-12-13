@@ -112,6 +112,8 @@ export const localEventSchema = z.object({
   calendarId: id,
   title: z.string(),
   description: z.string().nullable(),
+  // Missing in copies saved before the event color: same as no color
+  color: z.string().nullable().default(null),
   timing: timingSchema,
   rrule: z.string().nullable(),
   createdAt: timestamp,

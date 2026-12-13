@@ -142,6 +142,8 @@ export interface CalendarEvent {
   calendarId: string
   title: string
   description: string | null
+  /** "#rrggbb" of this event only; null = the color of its calendar. */
+  color: string | null
   /** Start and end: days (all-day) or instants (timed). */
   timing: Timing
   /** Repetition rule (src/lib/recurrence/rule.ts); null = once. */

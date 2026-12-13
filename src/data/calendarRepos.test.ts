@@ -68,6 +68,7 @@ const timedRow = {
   id: EVENT,
   calendar_id: CAL,
   title: 'Idraulico',
+  color: null,
   description: null,
   all_day: false,
   start_at: '2027-03-28 07:00:00+00',
@@ -227,6 +228,7 @@ describe('eventsRepo: events', () => {
       householdId: HOUSE,
       calendarId: CAL,
       title: 'Idraulico',
+      color: null,
       description: null,
       rrule: null,
       timing: {
@@ -242,6 +244,7 @@ describe('eventsRepo: events', () => {
         household_id: HOUSE,
         calendar_id: CAL,
         title: 'Idraulico',
+        color: null,
         description: null,
         all_day: false,
         start_at: '2027-03-28T07:00:00.000Z',

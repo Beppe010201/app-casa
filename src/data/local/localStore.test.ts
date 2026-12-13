@@ -396,6 +396,14 @@ describe('local copy: calendars', () => {
     expect(await store.readCalendars()).toBeNull()
   })
 
+  it('reads events saved before the event color (they follow the calendar)', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveCalendars(calendars)
+    const { color: _color, ...withoutColor } = weeklyEvent()
+    await writeRaw(ME, 'events', withoutColor)
+    expect((await store.readCalendars())?.events).toEqual([weeklyEvent()])
+  })
+
   it('keeps the calendar filter', async () => {
     const store = localStore.forUser(ME)
     expect(await store.readHiddenCalendars()).toBeNull()

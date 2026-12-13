@@ -420,6 +420,24 @@ begin
     checks := checks + 1;
   end;
 
+  -- C8b. Event color (migration 8): optional, writable, only "#rrggbb"
+  if (select color from public.events where id = ev_a) is not null then
+    raise exception 'FAIL C8b: colore dell''evento non vuoto di partenza';
+  end if;
+  update public.events set color = '#2563eb' where id = ev_a;
+  if (select color from public.events where id = ev_a) <> '#2563eb' then
+    raise exception 'FAIL C8b: colore dell''evento non salvato';
+  end if;
+  update public.events set color = null where id = ev_a;
+  checks := checks + 1;
+  begin
+    update public.events set color = 'blue' where id = ev_a;
+    raise exception 'FAIL C8c: colore non valido accettato';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
   -- C9. Exceptions: one per occurrence; a moved one needs its new times
   insert into public.event_exceptions (household_id, event_id, occurrence_key, action)
   values (ha, ev_priv, '2027-01-04', 'cancelled');

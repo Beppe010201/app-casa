@@ -16,7 +16,7 @@ import type {
 export const CALENDAR_COLUMNS =
   'id, name, icon, color, position, visibility, owner_id, track_done, updated_at'
 export const EVENT_COLUMNS =
-  'id, calendar_id, title, description, all_day, start_at, end_at, start_date, end_date, timezone, rrule, created_at, updated_at'
+  'id, calendar_id, title, description, color, all_day, start_at, end_at, start_date, end_date, timezone, rrule, created_at, updated_at'
 export const EXCEPTION_COLUMNS =
   'id, event_id, occurrence_key, action, new_start_at, new_end_at, new_start_date, new_end_date, updated_at'
 export const STATUS_COLUMNS =
@@ -84,6 +84,7 @@ export const eventRowSchema = z
     calendar_id: z.uuid(),
     title: z.string(),
     description: z.string().nullable(),
+    color: z.string().nullable(),
     all_day: z.boolean(),
     start_at: isoTimestamp.nullable(),
     end_at: isoTimestamp.nullable(),
@@ -105,6 +106,7 @@ export const eventRowSchema = z
       calendarId: row.calendar_id,
       title: row.title,
       description: row.description,
+      color: row.color,
       timing,
       rrule: row.rrule,
       createdAt: row.created_at,

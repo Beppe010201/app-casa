@@ -23,6 +23,8 @@ export interface EventFields {
   calendarId: string
   title: string
   description: string | null
+  /** null = the color of the calendar. */
+  color: string | null
   timing: Timing
   rrule: string | null
 }
@@ -41,6 +43,7 @@ function toColumns(changes: EventChanges): Record<string, unknown> {
   if (changes.title !== undefined) columns.title = changes.title
   if (changes.description !== undefined)
     columns.description = changes.description
+  if (changes.color !== undefined) columns.color = changes.color
   if (changes.timing !== undefined)
     Object.assign(columns, timingColumns(changes.timing))
   if (changes.rrule !== undefined) columns.rrule = changes.rrule
