@@ -1,5 +1,5 @@
 -- Permission check (GRANT + RLS) for profiles, households, members, invites,
--- shopping list and calendars.
+-- shopping list, calendars and waste collection.
 --
 -- Run ONLY on casa-dev: npx supabase db query --remote -f supabase/tests/rls_check.sql
 -- Self-contained: it creates two temporary accounts (A and B) and needs no
@@ -40,6 +40,11 @@ declare
   ev_a uuid;
   ev_priv uuid;
   ev_tmp uuid;
+  -- waste collection
+  cal_w uuid;
+  wt_a uuid;
+  wt_tmp uuid;
+  ev_w uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -64,7 +69,7 @@ begin
   foreach t in array array[
     'profiles', 'households', 'household_members', 'household_invites',
     'shopping_categories', 'templates', 'lists', 'products', 'list_items', 'stores', 'product_prices',
-    'calendars', 'events', 'event_exceptions', 'occurrence_status'
+    'calendars', 'events', 'event_exceptions', 'occurrence_status', 'waste_types'
   ] loop
     begin
       execute format('select 1 from public.%I limit 1', t);
@@ -349,14 +354,14 @@ begin
   checks := checks + 1;
 
   -- ------------------------------------------------------------- calendars (A)
-  -- C1. Each new house got the shared "Casa" calendar; A sees only its own
+  -- C1. Each new house got the shared "Casa" and "Differenziata" calendars; A sees only its own
   select count(*) into n from public.calendars;
-  if n <> 1 then raise exception 'FAIL C1: A vede % calendari', n; end if;
+  if n <> 2 then raise exception 'FAIL C1: A vede % calendari', n; end if;
   select id into cal_a from public.calendars
-  where household_id = ha and name = 'Casa' and visibility = 'shared' and owner_id is null;
+  where household_id = ha and name = 'Casa' and kind = 'standard' and visibility = 'shared' and owner_id is null;
   if cal_a is null then raise exception 'FAIL C1: calendario "Casa" mancante'; end if;
   perform set_config('role', 'postgres', true);
-  select id into cal_b from public.calendars where household_id = hb;
+  select id into cal_b from public.calendars where household_id = hb and kind = 'standard';
   perform set_config('role', 'authenticated', true);
   if cal_b is null then raise exception 'FAIL C1: calendario di B mancante'; end if;
   checks := checks + 1;
@@ -507,6 +512,122 @@ begin
   if n <> 0 then raise exception 'FAIL C13: eventi rimasti senza calendario'; end if;
   checks := checks + 1;
 
+  -- ------------------------------------------------------------- waste collection (A)
+  -- W1. A's house got the shared waste calendar and the five starting types
+  select id into cal_w from public.calendars
+  where household_id = ha and kind = 'waste' and name = 'Differenziata'
+    and visibility = 'shared' and not track_done;
+  if cal_w is null then raise exception 'FAIL W1: calendario Differenziata mancante'; end if;
+  select count(*) into n from public.waste_types;
+  if n <> 5 then raise exception 'FAIL W1: A vede % tipi di rifiuto', n; end if;
+  select id into wt_a from public.waste_types where household_id = ha and name = 'Carta e cartone';
+  if wt_a is null then raise exception 'FAIL W1: tipo "Carta e cartone" mancante'; end if;
+  checks := checks + 1;
+
+  -- W2. The kind of a calendar is chosen only by the database
+  begin
+    update public.calendars set kind = 'standard' where id = cal_w;
+    raise exception 'FAIL W2: tipo del calendario modificabile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+  begin
+    insert into public.calendars (household_id, name, icon, color, kind)
+    values (ha, 'Seconda differenziata', '♻️', '#16a34a', 'waste');
+    raise exception 'FAIL W2: calendario Differenziata creato dall''app';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- W3. The waste calendar stays shared, and there is one per house
+  begin
+    update public.calendars set visibility = 'private' where id = cal_w;
+    raise exception 'FAIL W3: Differenziata resa personale';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  perform set_config('role', 'postgres', true);
+  begin
+    insert into public.calendars (household_id, name, icon, color, kind)
+    values (ha, 'Seconda differenziata', '♻️', '#16a34a', 'waste');
+    raise exception 'FAIL W3: due calendari Differenziata nella stessa casa';
+  exception when others then
+    if sqlstate <> '23505' then raise; end if;
+    checks := checks + 1;
+  end;
+  perform set_config('role', 'authenticated', true);
+
+  -- W4. A collection needs a type; a type outside the waste calendar is refused
+  begin
+    insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date)
+    values (ha, cal_w, 'Senza tipo', true, '2027-01-05', '2027-01-05');
+    raise exception 'FAIL W4: raccolta senza tipo accettata';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    insert into public.events (household_id, calendar_id, waste_type_id, title, start_at, end_at)
+    values (ha, cal_a, wt_a, 'Fuori posto', now(), now());
+    raise exception 'FAIL W4: tipo di rifiuto in un calendario normale';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- W5. Title and color of a collection come from its type; chosen dates kept
+  insert into public.events
+    (household_id, calendar_id, waste_type_id, title, all_day, start_date, end_date, rdates)
+  values (ha, cal_w, wt_a, 'x', true, '2027-01-05', '2027-01-05',
+          array['2027-01-05', '2027-01-19', '2027-02-02']::date[])
+  returning id into ev_w;
+  select count(*) into n from public.events
+  where id = ev_w and title = 'Carta e cartone' and color = '#2563eb' and cardinality(rdates) = 3;
+  if n <> 1 then raise exception 'FAIL W5: titolo, colore o date della raccolta sbagliati'; end if;
+  checks := checks + 1;
+
+  -- W6. Chosen dates: in order, no repeats, no empty list
+  foreach t in array array['{2027-01-19,2027-01-05}', '{2027-01-05,2027-01-05}', '{}', '{2027-01-05,NULL}'] loop
+    begin
+      update public.events set rdates = t::date[] where id = ev_w;
+      raise exception 'FAIL W6: date scelte non valide accettate (%)', t;
+    exception when others then
+      if sqlstate <> '23514' then raise; end if;
+      checks := checks + 1;
+    end;
+  end loop;
+
+  -- W7. A renamed or recolored type: its collections follow
+  update public.waste_types set name = 'Carta', color = '#0891b2' where id = wt_a;
+  select count(*) into n from public.events where id = ev_w and title = 'Carta' and color = '#0891b2';
+  if n <> 1 then raise exception 'FAIL W7: la raccolta non segue il tipo'; end if;
+  checks := checks + 1;
+
+  -- W8. Types: only allowed values; created_by not writable
+  begin
+    insert into public.waste_types (household_id, name, icon, color) values (ha, 'Verde', '🌿', 'green');
+    raise exception 'FAIL W8: colore del tipo non valido accettato';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    update public.waste_types set created_by = a where id = wt_a;
+    raise exception 'FAIL W8: created_by del tipo scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- W9. Deleting a type deletes its collections
+  insert into public.waste_types (household_id, name, icon, color)
+  values (ha, 'Ingombranti', '🛋️', '#9333ea') returning id into wt_tmp;
+  insert into public.events (household_id, calendar_id, waste_type_id, title, all_day, start_date, end_date)
+  values (ha, cal_w, wt_tmp, 'x', true, '2027-03-01', '2027-03-01');
+  delete from public.waste_types where id = wt_tmp;
+  select count(*) into n from public.events where waste_type_id = wt_tmp;
+  if n <> 0 then raise exception 'FAIL W9: raccolte rimaste senza tipo'; end if;
+  checks := checks + 1;
+
   -- S13. B (other house) sees nothing of A's shopping data and cannot touch it
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.lists where household_id = ha;
@@ -542,6 +663,23 @@ begin
   if n <> 0 then raise exception 'FAIL C14: B modifica un evento di A'; end if;
   checks := checks + 1;
 
+  -- W10. B (other house) sees nothing of A's waste types, cannot touch them
+  -- nor use them in its own waste calendar
+  select count(*) into n from public.waste_types where household_id = ha;
+  if n <> 0 then raise exception 'FAIL W10: B vede i tipi di rifiuto di A'; end if;
+  update public.waste_types set name = 'Preso da B' where id = wt_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL W10: B modifica un tipo di A'; end if;
+  begin
+    insert into public.events (household_id, calendar_id, waste_type_id, title, all_day, start_date, end_date)
+    select hb, c.id, wt_a, 'x', true, '2027-01-05', '2027-01-05'
+    from public.calendars c where c.household_id = hb and c.kind = 'waste';
+    raise exception 'FAIL W10: B usa un tipo di rifiuto di A';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+    checks := checks + 1;
+  end;
+
   -- S14. Shopping tables are published for realtime
   select count(*) into n from pg_catalog.pg_publication_tables
   where pubname = 'supabase_realtime' and schemaname = 'public'
@@ -554,6 +692,12 @@ begin
   where pubname = 'supabase_realtime' and schemaname = 'public'
     and tablename in ('calendars', 'events', 'event_exceptions', 'occurrence_status');
   if n <> 4 then raise exception 'FAIL C15: % tabelle dei calendari nel realtime', n; end if;
+  checks := checks + 1;
+
+  -- W11. Waste types are published for realtime
+  select count(*) into n from pg_catalog.pg_publication_tables
+  where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'waste_types';
+  if n <> 1 then raise exception 'FAIL W11: tipi di rifiuto non nel realtime'; end if;
   checks := checks + 1;
 
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
@@ -679,17 +823,27 @@ begin
   if n <> 1 then raise exception 'FAIL S15: spunta di B non registrata a suo nome'; end if;
   checks := checks + 1;
 
-  -- C16. B sees the shared calendar and its events, nothing of A's private one
+  -- C16. B sees the shared calendars and their events, nothing of A's private one
   select count(*) into n from public.calendars where household_id = ha;
-  if n <> 1 or not exists (select 1 from public.calendars where id = cal_a) then
+  if n <> 2 or not exists (select 1 from public.calendars where id = cal_a) then
     raise exception 'FAIL C16: B vede % calendari della casa', n;
   end if;
-  select count(*) into n from public.events where household_id = ha;
+  select count(*) into n from public.events where household_id = ha and waste_type_id is null;
   if n <> 1 or not exists (select 1 from public.events where id = ev_a) then
     raise exception 'FAIL C16: B vede % eventi della casa', n;
   end if;
   select count(*) into n from public.event_exceptions where event_id = ev_priv;
   if n <> 0 then raise exception 'FAIL C16: B vede le eccezioni del calendario personale di A'; end if;
+  checks := checks + 1;
+
+  -- W12. Now a housemate, B sees A's waste types and collections and can change them
+  select count(*) into n from public.waste_types where household_id = ha;
+  if n <> 5 then raise exception 'FAIL W12: B vede % tipi della casa', n; end if;
+  update public.waste_types set instructions = 'Piegare le scatole' where id = wt_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL W12: B non modifica un tipo della casa'; end if;
+  select count(*) into n from public.events where id = ev_w;
+  if n <> 1 then raise exception 'FAIL W12: B non vede le raccolte della casa'; end if;
   checks := checks + 1;
 
   -- C17. B cannot change, delete or write into A's private calendar
