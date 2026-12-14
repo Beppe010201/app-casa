@@ -45,6 +45,13 @@ declare
   wt_a uuid;
   wt_tmp uuid;
   ev_w uuid;
+  -- templates, custom fields, projects
+  fd_a uuid;
+  ev_p uuid;
+  ev_pp uuid;
+  sec_a uuid;
+  sec_tmp uuid;
+  si_a uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -69,7 +76,8 @@ begin
   foreach t in array array[
     'profiles', 'households', 'household_members', 'household_invites',
     'shopping_categories', 'templates', 'lists', 'products', 'list_items', 'stores', 'product_prices',
-    'calendars', 'events', 'event_exceptions', 'occurrence_status', 'waste_types'
+    'calendars', 'events', 'event_exceptions', 'occurrence_status', 'waste_types',
+    'field_definitions', 'project_sections', 'section_items'
   ] loop
     begin
       execute format('select 1 from public.%I limit 1', t);
@@ -296,11 +304,13 @@ begin
   if n <> 0 then raise exception 'FAIL S9: A elimina una categoria di B'; end if;
   checks := checks + 1;
 
-  -- S10. Templates: only target_type 'list'; content must be an object
+  -- S10. Templates: only lists, events and calendars (Fase 5); content must be an object
   insert into public.templates (household_id, target_type, name, payload)
   values (ha, 'list', 'Spesa settimanale', '{"items": []}') returning id into tpl_a;
+  insert into public.templates (household_id, target_type, name) values (ha, 'event', 'Evento');
+  insert into public.templates (household_id, target_type, name) values (ha, 'calendar', 'Calendario');
   begin
-    insert into public.templates (household_id, target_type, name) values (ha, 'event', 'Evento');
+    insert into public.templates (household_id, target_type, name) values (ha, 'recipe', 'Ricetta');
     raise exception 'FAIL S10: target_type non previsto accettato';
   exception when others then
     if sqlstate <> '23514' then raise; end if;
@@ -628,6 +638,207 @@ begin
   if n <> 0 then raise exception 'FAIL W9: raccolte rimaste senza tipo'; end if;
   checks := checks + 1;
 
+  -- ------------------------------------------------------------- templates, fields, projects (A)
+  -- F1. A's house got the four starting templates (two projects, two calendars)
+  select count(*) into n from public.templates
+  where household_id = ha and is_builtin
+    and ((target_type = 'event' and name in ('Trasloco', 'Vacanza'))
+      or (target_type = 'calendar' and name in ('Manutenzioni', 'Compleanni')));
+  if n <> 4 then raise exception 'FAIL F1: % modelli di partenza', n; end if;
+  checks := checks + 1;
+
+  -- F2. Fields of a calendar and of a list; one key per owner, exactly one owner
+  insert into public.field_definitions (household_id, calendar_id, key, label, field_type, options)
+  values (ha, cal_a, 'costo', 'Costo', 'number', '{"unit": "€"}') returning id into fd_a;
+  insert into public.field_definitions (household_id, list_id, key, label, field_type)
+  values (ha, list_a, 'marca', 'Marca', 'text');
+  begin
+    insert into public.field_definitions (household_id, calendar_id, key, label, field_type)
+    values (ha, cal_a, 'costo', 'Altro costo', 'number');
+    raise exception 'FAIL F2: chiave doppia nello stesso calendario';
+  exception when others then
+    if sqlstate <> '23505' then raise; end if;
+  end;
+  begin
+    insert into public.field_definitions (household_id, calendar_id, list_id, key, label, field_type)
+    values (ha, cal_a, list_a, 'doppio', 'Doppio', 'text');
+    raise exception 'FAIL F2: campo di un calendario e di una lista insieme';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    insert into public.field_definitions (household_id, key, label, field_type)
+    values (ha, 'orfano', 'Orfano', 'text');
+    raise exception 'FAIL F2: campo senza calendario né lista';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F3. No fields on the waste calendar; no unknown types
+  begin
+    insert into public.field_definitions (household_id, calendar_id, key, label, field_type)
+    values (ha, cal_w, 'peso', 'Peso', 'number');
+    raise exception 'FAIL F3: campo sulla Differenziata';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    insert into public.field_definitions (household_id, calendar_id, key, label, field_type)
+    values (ha, cal_a, 'foto', 'Foto', 'photo');
+    raise exception 'FAIL F3: tipo di campo non previsto';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F4. Label can change; key, type and owner cannot
+  update public.field_definitions set label = 'Spesa' where id = fd_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL F4: nome del campo non modificabile'; end if;
+  foreach t in array array[
+    'update public.field_definitions set key = ''altro'' where id = $1',
+    'update public.field_definitions set field_type = ''text'' where id = $1',
+    'update public.field_definitions set calendar_id = null where id = $1'
+  ] loop
+    begin
+      execute t using fd_a;
+      raise exception 'FAIL F4: colonna del campo scrivibile (%)', t;
+    exception when others then
+      if sqlstate <> '42501' then raise; end if;
+    end;
+  end loop;
+  checks := checks + 1;
+
+  -- F5. No fields in B's calendar or in B's house
+  begin
+    insert into public.field_definitions (household_id, calendar_id, key, label, field_type)
+    values (ha, cal_b, 'travaso', 'Travaso', 'text');
+    raise exception 'FAIL F5: campo di A nel calendario di B';
+  exception when others then
+    if sqlstate not in ('42501', '23503') then raise; end if;
+  end;
+  begin
+    insert into public.field_definitions (household_id, calendar_id, key, label, field_type)
+    values (hb, cal_b, 'travaso', 'Travaso', 'text');
+    raise exception 'FAIL F5: campo nella casa di B';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F6. A project happens once and is never a collection
+  begin
+    insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, rrule, is_project)
+    values (ha, cal_a, 'Progetto ripetuto', true, '2027-04-01', '2027-04-01', 'FREQ=DAILY', true);
+    raise exception 'FAIL F6: progetto che si ripete';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    update public.events set is_project = true where id = ev_w;
+    raise exception 'FAIL F6: raccolta trasformata in progetto';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F7. Sections only on projects; who checked an item is written by the database
+  begin
+    insert into public.project_sections (household_id, event_id, title, section_type)
+    values (ha, ev_a, 'Fuori posto', 'checklist');
+    raise exception 'FAIL F7: sezione su un evento che non è un progetto';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, is_project)
+  values (ha, cal_a, 'Trasloco', true, '2027-05-01', '2027-05-02', true) returning id into ev_p;
+  insert into public.project_sections (household_id, event_id, title, section_type)
+  values (ha, ev_p, 'Da fare', 'checklist') returning id into sec_a;
+  insert into public.section_items (household_id, section_id, text)
+  values (ha, sec_a, 'Scatoloni') returning id into si_a;
+  insert into public.section_items (household_id, section_id, text) values (ha, sec_a, 'Nastro');
+  update public.section_items set checked = true where id = si_a;
+  select count(*) into n from public.section_items
+  where id = si_a and checked_by = a and checked_at is not null;
+  if n <> 1 then raise exception 'FAIL F7: spunta senza autore o data'; end if;
+  checks := checks + 1;
+  begin
+    update public.section_items set checked_by = b where id = si_a;
+    raise exception 'FAIL F7: checked_by scrivibile';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F8. A project with sections stays a project and does not start repeating
+  begin
+    update public.events set is_project = false where id = ev_p;
+    raise exception 'FAIL F8: progetto con sezioni non più progetto';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    update public.events set rrule = 'FREQ=WEEKLY' where id = ev_p;
+    raise exception 'FAIL F8: progetto con ripetizione';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F9. Events and calendars link to a template of their own house only
+  update public.events set template_id = tpl_a where id = ev_p;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL F9: evento non collegato al modello'; end if;
+  update public.calendars set template_id = tpl_a where id = cal_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL F9: calendario non collegato al modello'; end if;
+  begin
+    update public.events set template_id = tpl_b where id = ev_p;
+    raise exception 'FAIL F9: evento collegato a un modello di B';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+  end;
+  begin
+    update public.calendars set template_id = tpl_b where id = cal_a;
+    raise exception 'FAIL F9: calendario collegato a un modello di B';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F10. Values of the custom fields: at most 16 KB
+  update public.events set custom_fields = '{"costo": 120}' where id = ev_a;
+  begin
+    update public.events set custom_fields = jsonb_build_object('x', repeat('a', 17000)) where id = ev_a;
+    raise exception 'FAIL F10: valori troppo grandi accettati';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F11. Fields and a project in A's private calendar (checked later with B)
+  insert into public.field_definitions (household_id, calendar_id, key, label, field_type)
+  values (ha, cal_priv, 'dose', 'Dose', 'text');
+  insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, is_project)
+  values (ha, cal_priv, 'Sorpresa', true, '2027-06-01', '2027-06-01', true) returning id into ev_pp;
+  insert into public.project_sections (household_id, event_id, title, section_type)
+  values (ha, ev_pp, 'Idee', 'checklist');
+  checks := checks + 1;
+
+  -- F12. Deleting a project deletes its sections and items
+  insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, is_project)
+  values (ha, cal_a, 'Da eliminare', true, '2027-07-01', '2027-07-01', true) returning id into ev_tmp;
+  insert into public.project_sections (household_id, event_id, title, section_type)
+  values (ha, ev_tmp, 'Elenco', 'list') returning id into sec_tmp;
+  insert into public.section_items (household_id, section_id, text) values (ha, sec_tmp, 'Sparisce');
+  delete from public.events where id = ev_tmp;
+  select count(*) into n from public.section_items where section_id = sec_tmp;
+  if n <> 0 then raise exception 'FAIL F12: voci rimaste senza progetto'; end if;
+  select count(*) into n from public.project_sections where id = sec_tmp;
+  if n <> 0 then raise exception 'FAIL F12: sezione rimasta senza progetto'; end if;
+  checks := checks + 1;
+
   -- S13. B (other house) sees nothing of A's shopping data and cannot touch it
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.lists where household_id = ha;
@@ -679,6 +890,32 @@ begin
     if sqlstate <> '23503' then raise; end if;
     checks := checks + 1;
   end;
+
+  -- F13. B (other house) sees nothing of A's fields and projects and cannot touch them
+  select count(*) into n from public.field_definitions where household_id = ha;
+  if n <> 0 then raise exception 'FAIL F13: B vede i campi di A'; end if;
+  select count(*) into n from public.project_sections where household_id = ha;
+  if n <> 0 then raise exception 'FAIL F13: B vede le sezioni di A'; end if;
+  select count(*) into n from public.section_items where household_id = ha;
+  if n <> 0 then raise exception 'FAIL F13: B vede le voci delle sezioni di A'; end if;
+  update public.section_items set checked = false where id = si_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL F13: B spunta una voce di A'; end if;
+  begin
+    insert into public.project_sections (household_id, event_id, title, section_type)
+    values (hb, ev_p, 'Intrusa', 'text');
+    raise exception 'FAIL F13: B aggiunge una sezione a un progetto di A';
+  exception when others then
+    if sqlstate not in ('42501', '23503') then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- F14. The new tables are published for realtime
+  select count(*) into n from pg_catalog.pg_publication_tables
+  where pubname = 'supabase_realtime' and schemaname = 'public'
+    and tablename in ('field_definitions', 'project_sections', 'section_items');
+  if n <> 3 then raise exception 'FAIL F14: % tabelle nuove nel realtime', n; end if;
+  checks := checks + 1;
 
   -- S14. Shopping tables are published for realtime
   select count(*) into n from pg_catalog.pg_publication_tables
@@ -828,7 +1065,8 @@ begin
   if n <> 2 or not exists (select 1 from public.calendars where id = cal_a) then
     raise exception 'FAIL C16: B vede % calendari della casa', n;
   end if;
-  select count(*) into n from public.events where household_id = ha and waste_type_id is null;
+  select count(*) into n from public.events
+  where household_id = ha and waste_type_id is null and not is_project;
   if n <> 1 or not exists (select 1 from public.events where id = ev_a) then
     raise exception 'FAIL C16: B vede % eventi della casa', n;
   end if;
@@ -881,6 +1119,33 @@ begin
   select count(*) into n from public.occurrence_status where event_id = ev_a and done_by = b;
   if n <> 1 then raise exception 'FAIL C18: fatto di B non registrato a suo nome'; end if;
   checks := checks + 1;
+
+  -- F15. B sees the fields of the shared calendar and of the list, not those of
+  -- A's private calendar; sees the shared project, not the private one
+  select count(*) into n from public.field_definitions where household_id = ha;
+  if n <> 2 or not exists (select 1 from public.field_definitions where id = fd_a) then
+    raise exception 'FAIL F15: B vede % campi della casa', n;
+  end if;
+  select count(*) into n from public.project_sections where household_id = ha;
+  if n <> 1 or not exists (select 1 from public.project_sections where id = sec_a) then
+    raise exception 'FAIL F15: B vede % sezioni della casa', n;
+  end if;
+  checks := checks + 1;
+
+  -- F16. B checks an item of the shared project, in its own name; cannot write
+  -- into A's private project
+  update public.section_items set checked = true where section_id = sec_a and text = 'Nastro';
+  select count(*) into n from public.section_items
+  where section_id = sec_a and text = 'Nastro' and checked_by = b;
+  if n <> 1 then raise exception 'FAIL F16: spunta di B non registrata a suo nome'; end if;
+  begin
+    insert into public.project_sections (household_id, event_id, title, section_type)
+    values (ha, ev_pp, 'Intrusa', 'text');
+    raise exception 'FAIL F16: B scrive nel progetto personale di A';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
 
   -- C19. A makes its private calendar shared: B sees it; B makes it private: it becomes B's
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
