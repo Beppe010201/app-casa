@@ -3,7 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DataError } from '@/data/errors.ts'
-import type { ListItem } from '@/data/types.ts'
+import type { FieldDefinition, ListItem } from '@/data/types.ts'
+import { field as calendarField } from '@/features/calendar/testing/fixtures.ts'
 import { ItemEditor } from './ItemEditor.tsx'
 import {
   BREAD,
@@ -23,11 +24,12 @@ const MILK = item('i1', 'Latte', {
 let actions = fakeActions()
 const onClose = vi.fn()
 
-function show(start: ListItem = MILK) {
+function show(start: ListItem = MILK, fields: FieldDefinition[] = []) {
   render(
     <ItemEditor
       item={start}
       categories={[BREAD, DAIRY]}
+      fields={fields}
       actions={actions}
       onClose={onClose}
     />,
@@ -69,6 +71,7 @@ describe('ItemEditor', () => {
       unit: 'l',
       categoryId: null,
       note: null,
+      customFields: {},
     })
     expect(onClose).toHaveBeenCalled()
   })
@@ -111,5 +114,51 @@ describe('ItemEditor', () => {
       (screen.getByRole('button', { name: 'Salva' }) as HTMLButtonElement)
         .disabled,
     ).toBe(false)
+  })
+
+  describe('custom fields of the list', () => {
+    const BRAND = calendarField({
+      calendarId: null,
+      listId: MILK.listId,
+      key: 'marca',
+      label: 'Marca',
+      type: 'text',
+      options: {},
+      required: true,
+    })
+    const ORGANIC = calendarField({
+      id: '7d7d7d7d-7d7d-4d7d-8d7d-7d7d7d7d7d7d',
+      calendarId: null,
+      listId: MILK.listId,
+      key: 'bio',
+      label: 'Bio',
+      type: 'boolean',
+      options: {},
+      position: 1,
+    })
+
+    it('shows the saved values and saves the new ones with the item', async () => {
+      show({ ...MILK, customFields: { marca: 'Granarolo', vecchio: 1 } }, [
+        BRAND,
+        ORGANIC,
+      ])
+      expect(field('Marca (obbligatorio)').value).toBe('Granarolo')
+      await userEvent.click(screen.getByLabelText('Bio'))
+      await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+      // The unknown key of a field deleted meanwhile goes away
+      expect(actions.updateItem).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          customFields: { marca: 'Granarolo', bio: true },
+        }),
+      )
+    })
+
+    it('a required field left empty stops the save', async () => {
+      show(MILK, [BRAND])
+      await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+      expect(screen.getByRole('alert').textContent).toBe('Campo obbligatorio')
+      expect(actions.updateItem).not.toHaveBeenCalled()
+    })
   })
 })

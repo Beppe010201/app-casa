@@ -23,6 +23,7 @@ const base: EventFormState = {
   endKind: 'never',
   until: '',
   count: '10',
+  fields: {},
 }
 
 function errorsOf(form: EventFormState) {
@@ -49,6 +50,7 @@ describe('parseEventForm', () => {
       rrule: null,
       rdates: null,
       wasteTypeId: null,
+      customFields: {},
     })
   })
 

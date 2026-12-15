@@ -6,6 +6,7 @@ import { listsRepo } from '@/data/listsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import { templatesRepo } from '@/data/templatesRepo.ts'
 import type {
+  FieldDefinition,
   ListItem,
   ListTemplate,
   ShoppingCategory,
@@ -22,6 +23,8 @@ interface ListTemplateActionsProps {
   list: ShoppingList
   items: readonly ListItem[]
   categories: readonly ShoppingCategory[]
+  /** Custom fields of the list: they go into the template with the values. */
+  fields?: readonly FieldDefinition[]
   apply: (change: ShoppingChange) => void
 }
 
@@ -35,6 +38,7 @@ export function ListTemplateActions({
   list,
   items,
   categories,
+  fields = [],
   apply,
 }: ListTemplateActionsProps) {
   const { templates, loadError, reload, put } = useListTemplates(householdId)
@@ -62,7 +66,7 @@ export function ListTemplateActions({
     ? templates.find((template) => template.id === list.templateId)
     : undefined
   const empty = items.length === 0
-  const content = () => templateFromItems(items, categories)
+  const content = () => templateFromItems(items, categories, fields)
 
   function finished(template: ListTemplate, message: string) {
     put(template)

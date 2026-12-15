@@ -30,6 +30,21 @@ describe('changedFields', () => {
       quantity: null,
     })
   })
+
+  it('custom fields: the whole set, only when different (any key order)', () => {
+    const item = { ...MILK, customFields: { marca: 'A', bio: true } }
+    expect(
+      changedFields(item, {
+        ...FIELDS,
+        customFields: { bio: true, marca: 'A' },
+      }),
+    ).toEqual({})
+    expect(
+      changedFields(item, { ...FIELDS, customFields: { marca: 'B' } }),
+    ).toEqual({ customFields: { marca: 'B' } })
+    // Not given: unchanged
+    expect(changedFields(item, FIELDS)).toEqual({})
+  })
 })
 
 describe('shopping actions', () => {

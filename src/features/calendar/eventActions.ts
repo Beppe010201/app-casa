@@ -16,6 +16,7 @@ import type {
   EventException,
   OccurrenceStatus,
 } from '@/data/types.ts'
+import { readValues, sameValues, type FieldSpec } from '@/lib/fields/fields.ts'
 import { newId } from '@/lib/ids.ts'
 import type { Timing } from '@/lib/recurrence/expand.ts'
 import {
@@ -106,6 +107,7 @@ export async function createEvent(
     timing: values.timing,
     rrule: values.rrule,
     rdates: values.rdates,
+    customFields: values.customFields,
   })
   return [upsertEvent(saved)]
 }
@@ -120,12 +122,19 @@ interface SaveInput {
   /** Exceptions and statuses of this event (copied when splitting). */
   exceptions: readonly EventException[]
   statuses: readonly OccurrenceStatus[]
+  /** Custom fields of the calendar of the event (to tell what changed). */
+  fields?: readonly FieldSpec[]
 }
 
-/** True when only date or time changed (an occurrence can just be moved). */
+/**
+ * True when only date or time changed (an occurrence can just be moved).
+ * `fields`: the custom fields of the event's calendar; values of fields no
+ * longer there do not count.
+ */
 export function onlyTimingChanged(
   event: CalendarEvent,
   values: EventFormValues,
+  fields: readonly FieldSpec[] = [],
 ): boolean {
   return (
     values.wasteTypeId === event.wasteTypeId &&
@@ -134,7 +143,8 @@ export function onlyTimingChanged(
     sameDates(values.rdates, event.rdates) &&
     values.description === event.description &&
     values.calendarId === event.calendarId &&
-    values.rrule === event.rrule
+    values.rrule === event.rrule &&
+    sameValues(values.customFields, readValues(fields, event.customFields))
   )
 }
 
@@ -187,6 +197,7 @@ async function saveAll({
     timing,
     rrule,
     rdates: values.rdates,
+    customFields: values.customFields,
   })
   return [...changes, upsertEvent(saved)]
 }
@@ -196,8 +207,9 @@ async function saveOnly({
   event,
   opened,
   values,
+  fields,
 }: SaveInput): Promise<CalendarChange[]> {
-  if (onlyTimingChanged(event, { ...values, rrule: event.rrule })) {
+  if (onlyTimingChanged(event, { ...values, rrule: event.rrule }, fields)) {
     if (sameTiming(opened.timing, values.timing)) return []
     const moved = await eventsRepo.setException(
       householdId,
@@ -218,6 +230,7 @@ async function saveOnly({
     timing: values.timing,
     rrule: null,
     rdates: null,
+    customFields: values.customFields,
   })
   const cancelled = await eventsRepo.setException(
     householdId,
@@ -263,6 +276,7 @@ async function saveFollowing(input: SaveInput): Promise<CalendarChange[]> {
     timing: values.timing,
     rrule,
     rdates: null,
+    customFields: values.customFields,
   })
   const ended = await eventsRepo.update(event.id, { rrule: split.before })
   const changes = [upsertEvent(created), upsertEvent(ended)]

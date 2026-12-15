@@ -2,7 +2,9 @@ import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { ColorPicker } from '@/components/ColorPicker.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import type { Calendar, WasteType } from '@/data/types.ts'
+import type { Calendar, FieldDefinition, WasteType } from '@/data/types.ts'
+import { CustomFieldInputs } from '@/features/fields/CustomFieldInputs.tsx'
+import { calendarFields } from '@/features/fields/fieldsOf.ts'
 import {
   describeRRule,
   monthlyChoices,
@@ -12,6 +14,7 @@ import {
 import { isLocalDate } from '@/lib/recurrence/localDate.ts'
 import { sortCategories } from '@/lib/shopping/grouping.ts'
 import {
+  customFieldErrorKey,
   parseEventForm,
   type EventFormState,
 } from '@/lib/validation/eventForms.ts'
@@ -27,6 +30,8 @@ interface EventFormProps {
   hideRepeat?: boolean
   /** Types of waste: needed for a collection (form.wasteTypeId set). */
   wasteTypes?: readonly WasteType[]
+  /** Custom fields of all the calendars: those of the chosen one are shown. */
+  fields?: readonly FieldDefinition[]
 }
 
 const FREQUENCIES: { value: EventFormState['frequency']; label: string }[] = [
@@ -70,6 +75,7 @@ export function EventForm({
   calendars,
   hideRepeat = false,
   wasteTypes = [],
+  fields = [],
 }: EventFormProps) {
   // A collection of the waste calendar: its type instead of title,
   // calendar and color, and the chosen dates among the repetitions
@@ -102,6 +108,13 @@ export function EventForm({
     parsed?.success && parsed.data.rrule
       ? describeRRule(parsed.data.rrule, form.startDate)
       : null
+  const customFields = waste ? [] : calendarFields(fields, form.calendarId)
+  const customErrors = Object.fromEntries(
+    customFields.map((field) => [
+      field.key,
+      errors[customFieldErrorKey(field.key)],
+    ]),
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -447,6 +460,13 @@ export function EventForm({
         />
         <FieldError id={ids.descriptionError} message={errors.description} />
       </div>
+
+      <CustomFieldInputs
+        fields={customFields}
+        inputs={form.fields}
+        onChange={(inputs) => set('fields', inputs)}
+        errors={customErrors}
+      />
     </div>
   )
 }

@@ -3,10 +3,16 @@ import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { NeedsConnection, OnlineOnly } from '@/components/OnlineOnly.tsx'
 import { TextField } from '@/components/TextField.tsx'
+import { hashOf } from '@/app/routes.ts'
 import { navigate } from '@/app/useRoute.ts'
 import { listsRepo, type ListChanges } from '@/data/listsRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
-import type { ListItem, ShoppingCategory, ShoppingList } from '@/data/types.ts'
+import type {
+  FieldDefinition,
+  ListItem,
+  ShoppingCategory,
+  ShoppingList,
+} from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { useOnline } from '@/lib/useOnline.ts'
 import { listNameSchema } from '@/lib/validation/shoppingForms.ts'
@@ -18,6 +24,8 @@ interface ListSettingsProps {
   list: ShoppingList
   items: readonly ListItem[]
   categories: readonly ShoppingCategory[]
+  /** Custom fields of the list, in order. */
+  fields?: readonly FieldDefinition[]
   apply: (change: ShoppingChange) => void
   /** Rename and archive also work without a connection (queue). */
   actions: ShoppingActions
@@ -33,6 +41,7 @@ export function ListSettings({
   list,
   items,
   categories,
+  fields = [],
   apply,
   actions,
   onClose,
@@ -122,6 +131,15 @@ export function ListSettings({
       </div>
       {!confirmDelete && <NeedsConnection what="eliminare la lista" />}
 
+      <a
+        href={hashOf({ name: 'listFields', listId: list.id })}
+        className="self-start text-teal-800 underline underline-offset-2"
+      >
+        {fields.length === 0
+          ? 'Campi delle voci'
+          : `Campi delle voci (${fields.length})`}
+      </a>
+
       {confirmDelete && (
         <div
           role="group"
@@ -160,6 +178,7 @@ export function ListSettings({
           list={list}
           items={items}
           categories={categories}
+          fields={fields}
           apply={apply}
         />
       </OnlineOnly>

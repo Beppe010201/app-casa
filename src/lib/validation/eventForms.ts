@@ -2,6 +2,12 @@
 // timing (days or exact instants in Europe/Rome) and the repetition rule.
 // Same limits as the database CHECKs (migration calendars).
 
+import {
+  parseFieldInputs,
+  type FieldInputs,
+  type FieldSpec,
+  type FieldValues,
+} from '@/lib/fields/fields.ts'
 import type { Timing } from '@/lib/recurrence/expand.ts'
 import {
   daysBetween,
@@ -57,6 +63,11 @@ export interface EventFormState {
   endKind: RepeatEnd['kind']
   until: string
   count: string
+  /**
+   * Custom fields, as typed, by key. Inputs of fields of another calendar
+   * stay while the form is open: choosing that calendar again finds them.
+   */
+  fields: FieldInputs
 }
 
 export interface EventFormValues {
@@ -74,7 +85,11 @@ export interface EventFormValues {
   rrule: string | null
   /** Chosen dates, in order; null = none */
   rdates: string[] | null
+  /** Values of the custom fields of the chosen calendar (empty ones left out). */
+  customFields: FieldValues
 }
+
+type BaseValues = Omit<EventFormValues, 'customFields'>
 
 const positive = (max: number, message: string) =>
   z
@@ -132,7 +147,7 @@ const formSchema = z
     until: z.string(),
     count: z.string(),
   })
-  .transform((form, ctx): EventFormValues => {
+  .transform((form, ctx): BaseValues => {
     const fail = (path: string, message: string) => {
       ctx.addIssue({ code: 'custom', path: [path], message })
       return z.NEVER
@@ -242,7 +257,36 @@ const formSchema = z
     }
   })
 
-/** Checks the form; the errors come one per field (fieldErrors). */
-export function parseEventForm(form: EventFormState) {
-  return formSchema.safeParse(form)
+/** Key of the error of a custom field, e.g. "field:costo". */
+export function customFieldErrorKey(key: string): string {
+  return `field:${key}`
+}
+
+/**
+ * Checks the form, with the custom fields of the chosen calendar (none for a
+ * collection); the errors come one per field (fieldErrors).
+ */
+export function parseEventForm(
+  form: EventFormState,
+  fields: readonly FieldSpec[] = [],
+) {
+  return formSchema
+    .transform((values, ctx): EventFormValues => {
+      const custom = parseFieldInputs(
+        values.wasteTypeId === null ? fields : [],
+        form.fields,
+      )
+      if (!custom.ok) {
+        for (const [key, message] of Object.entries(custom.errors)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [customFieldErrorKey(key)],
+            message,
+          })
+        }
+        return z.NEVER
+      }
+      return { ...values, customFields: custom.values }
+    })
+    .safeParse(form)
 }

@@ -2,6 +2,7 @@
 // while typing (pure functions, tested without a screen).
 
 import type { Calendar, CalendarEvent } from '@/data/types.ts'
+import { inputsFromValues, type FieldSpec } from '@/lib/fields/fields.ts'
 import type { Timing } from '@/lib/recurrence/expand.ts'
 import { monthlyChoices } from '@/lib/recurrence/describe.ts'
 import {
@@ -48,6 +49,7 @@ export function newEventForm(
     endKind: 'never',
     until: '',
     count: '10',
+    fields: {},
   }
 }
 
@@ -69,10 +71,14 @@ export function newWasteRuleForm(
   }
 }
 
-/** Form for an existing event, showing the occurrence opened. */
+/**
+ * Form for an existing event, showing the occurrence opened; `fields`: the
+ * custom fields of its calendar.
+ */
 export function editEventForm(
   event: CalendarEvent,
   shown: Timing,
+  fields: readonly FieldSpec[] = [],
 ): EventFormState {
   const times = timingFields(shown)
   const repeat = event.rrule ? repeatFromRRule(event.rrule) : null
@@ -94,6 +100,7 @@ export function editEventForm(
     endKind: repeat?.end.kind ?? 'never',
     until: repeat?.end.kind === 'until' ? repeat.end.date : '',
     count: repeat?.end.kind === 'count' ? String(repeat.end.count) : '10',
+    fields: inputsFromValues(fields, event.customFields),
   }
 }
 

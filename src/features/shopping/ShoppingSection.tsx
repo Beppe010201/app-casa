@@ -1,5 +1,7 @@
 import { hashOf } from '@/app/routes.ts'
 import { OnlineOnly } from '@/components/OnlineOnly.tsx'
+import { FieldsEditor } from '@/features/fields/FieldsEditor.tsx'
+import { listFields } from '@/features/fields/fieldsOf.ts'
 import { CategoriesScreen } from './CategoriesScreen.tsx'
 import { itemsOf } from './shoppingState.ts'
 import { ShoppingLoading, ShoppingStatus } from './ShoppingStatus.tsx'
@@ -34,26 +36,25 @@ interface SectionProps {
 interface ShoppingSectionProps extends SectionProps {
   /** The open list, or null for the list of lists. */
   listId: string | null
+  /** Its custom fields instead of its items. */
+  fieldsPage?: boolean
 }
 
 /** The Shopping section: all the lists, or one list. */
-export function ShoppingSection({
-  userId,
-  householdId,
-  listId,
-}: ShoppingSectionProps) {
+export function ShoppingSection(props: ShoppingSectionProps) {
   return (
-    <ShoppingUser value={userId}>
-      <ShoppingPages
-        userId={userId}
-        householdId={householdId}
-        listId={listId}
-      />
+    <ShoppingUser value={props.userId}>
+      <ShoppingPages {...props} />
     </ShoppingUser>
   )
 }
 
-function ShoppingPages({ userId, householdId, listId }: ShoppingSectionProps) {
+function ShoppingPages({
+  userId,
+  householdId,
+  listId,
+  fieldsPage = false,
+}: ShoppingSectionProps) {
   const shopping = useShopping(userId, householdId, listId)
   const { state, apply, actions } = shopping
   const status = <Status shopping={shopping} />
@@ -100,6 +101,40 @@ function ShoppingPages({ userId, householdId, listId }: ShoppingSectionProps) {
     )
   }
 
+  const fields = listFields(state.fields ?? [], list.id)
+
+  if (fieldsPage) {
+    return (
+      <div className="flex flex-col gap-4">
+        <a
+          href={hashOf({ name: 'list', listId: list.id })}
+          className="self-start text-sm text-teal-800 underline underline-offset-2"
+        >
+          ‹ {list.name}
+        </a>
+        {status}
+        <p className="text-sm text-slate-600">
+          Campi in più per le voci di “{list.name}” (per esempio Marca o
+          Negozio): li trovi modificando una voce.
+        </p>
+        {state.fields === null ? (
+          <ShoppingLoading state={state} />
+        ) : (
+          <OnlineOnly what="modificare i campi">
+            <FieldsEditor
+              householdId={householdId}
+              owner={{ listId: list.id }}
+              fields={fields}
+              valuesOf="nelle voci"
+              apply={apply}
+              reload={shopping.reload}
+            />
+          </OnlineOnly>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {status}
@@ -111,6 +146,7 @@ function ShoppingPages({ userId, householdId, listId }: ShoppingSectionProps) {
         categories={state.categories}
         products={state.products ?? []}
         items={itemsOf(state, list.id)}
+        fields={fields}
         apply={apply}
         actions={actions}
       />

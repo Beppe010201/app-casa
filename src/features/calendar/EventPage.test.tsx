@@ -13,6 +13,7 @@ import { EventPage, NewEventPage } from './EventPage.tsx'
 import { newWasteRuleForm } from './eventFormState.ts'
 import {
   chosenDatesEvent,
+  field,
   GLASS_ID,
   PAPER_ID,
   wasteCalendar,
@@ -521,5 +522,81 @@ describe('collections (Differenziata)', () => {
         }),
       }),
     )
+  })
+})
+
+describe('custom fields of the calendar', () => {
+  const COST = field({ calendarId: CAL, required: true })
+  const SITE = field({
+    id: '81818181-8181-4181-8181-818181818181',
+    calendarId: CAL,
+    key: 'sito',
+    label: 'Sito',
+    type: 'link',
+    options: {},
+    position: 1,
+  })
+  const OTHER_CAL = field({
+    id: '82828282-8282-4282-8282-828282828282',
+    calendarId: '45454545-4545-4545-8545-454545454545',
+    key: 'altro',
+    label: 'Di un altro calendario',
+    type: 'text',
+    options: {},
+  })
+
+  it('a new event: the fields of the chosen calendar, required ones checked', async () => {
+    actions.createEvent.mockResolvedValue([])
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-01-04"
+        calendars={[chores]}
+        fields={[COST, SITE, OTHER_CAL]}
+        apply={vi.fn()}
+      />,
+    )
+    expect(screen.queryByLabelText('Di un altro calendario')).toBeNull()
+    await userEvent.type(screen.getByLabelText('Titolo'), 'Caldaia')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Aggiungi evento' }),
+    )
+    expect(screen.getByText('Campo obbligatorio')).toBeTruthy()
+    expect(actions.createEvent).not.toHaveBeenCalled()
+
+    await userEvent.type(
+      screen.getByLabelText('Costo (€, obbligatorio)'),
+      '120,50',
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Aggiungi evento' }),
+    )
+    expect(actions.createEvent).toHaveBeenCalledWith(
+      HOUSE,
+      expect.objectContaining({ customFields: { costo: 120.5 } }),
+    )
+  })
+
+  it('the event page shows the filled-in values', () => {
+    const withValues = {
+      ...single,
+      customFields: { costo: 80, sito: 'https://example.com' },
+    }
+    render(
+      <EventPage
+        householdId={HOUSE}
+        eventId="one"
+        occurrenceKey={null}
+        rows={{ ...rows, events: [withValues] }}
+        fields={[COST, SITE]}
+        members={members}
+        apply={vi.fn()}
+        onToggleDone={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('80 €')).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: 'https://example.com' }),
+    ).toBeTruthy()
   })
 })

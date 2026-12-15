@@ -35,6 +35,8 @@ const ALL_ROUTES: Route[] = [
   { name: 'wasteEvent', eventId: EVENT, key: null },
   { name: 'wasteEvent', eventId: EVENT, key: '2027-01-11' },
   { name: 'wasteTypes' },
+  { name: 'listFields', listId: LIST },
+  { name: 'calendarFields', calendarId: EVENT },
 ]
 
 describe('parseHash', () => {
@@ -76,6 +78,15 @@ describe('parseHash', () => {
       { name: 'wasteEvent', eventId: EVENT, key: '2027-01-11' },
     ],
     ['#/impostazioni/differenziata', { name: 'wasteTypes' }],
+    [`#/spesa/${LIST}/campi`, { name: 'listFields', listId: LIST }],
+    [
+      `#/impostazioni/calendari/${EVENT.toUpperCase()}/campi`,
+      { name: 'calendarFields', calendarId: EVENT },
+    ],
+    [`#/spesa/${LIST}/altro`, HOME_ROUTE],
+    ['#/spesa/x/campi', HOME_ROUTE],
+    ['#/impostazioni/calendari/x/campi', HOME_ROUTE],
+    [`#/impostazioni/calendari/${EVENT}`, HOME_ROUTE],
   ])('%s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route)
   })
@@ -140,6 +151,8 @@ describe('hashOf, sectionOf, titleOf', () => {
       'waste',
       'waste',
       'settings',
+      'shopping',
+      'settings',
     ])
     expect(ALL_ROUTES.map(titleOf)).toEqual([
       'Spesa',
@@ -165,6 +178,8 @@ describe('hashOf, sectionOf, titleOf', () => {
       'Raccolta',
       'Raccolta',
       'Differenziata',
+      'Campi delle voci',
+      'Campi degli eventi',
     ])
   })
 })

@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary.tsx'
 import { OnlineOnly } from '@/components/OnlineOnly.tsx'
 import type { AuthUser, HouseholdWithMembers, Profile } from '@/data/types.ts'
 import {
+  CalendarFieldsSection,
   CalendarSection,
   CalendarsSettingsSection,
 } from '@/features/calendar/CalendarSection.tsx'
@@ -108,11 +109,14 @@ export function AppShell({
           <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4 lg:p-6">
             {/* An error in a page leaves the menu usable; another page tries again */}
             <ErrorBoundary resetKey={address}>
-              {(route.name === 'lists' || route.name === 'list') && (
+              {(route.name === 'lists' ||
+                route.name === 'list' ||
+                route.name === 'listFields') && (
                 <ShoppingSection
                   userId={user.id}
                   householdId={household.household.id}
-                  listId={route.name === 'list' ? route.listId : null}
+                  listId={route.name === 'lists' ? null : route.listId}
+                  fieldsPage={route.name === 'listFields'}
                 />
               )}
               {(route.name === 'calendar' ||
@@ -201,6 +205,13 @@ export function AppShell({
                     householdId={household.household.id}
                   />
                 </>
+              )}
+              {route.name === 'calendarFields' && (
+                <CalendarFieldsSection
+                  userId={user.id}
+                  householdId={household.household.id}
+                  calendarId={route.calendarId}
+                />
               )}
               {route.name === 'wasteTypes' && (
                 <>

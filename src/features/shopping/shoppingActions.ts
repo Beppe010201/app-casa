@@ -6,6 +6,7 @@ import type { ItemFields } from '@/data/listItemsRepo.ts'
 import type { ListChanges } from '@/data/listsRepo.ts'
 import type { PendingOperation } from '@/data/sync/operations.ts'
 import type { ListItem, ShoppingList } from '@/data/types.ts'
+import { sameValues } from '@/lib/fields/fields.ts'
 import { newId } from '@/lib/ids.ts'
 
 export interface ShoppingActions {
@@ -33,6 +34,13 @@ export function changedFields(
     if (fields[field] !== item[field]) {
       Object.assign(changes, { [field]: fields[field] })
     }
+  }
+  // Custom fields: the whole set, when given and different
+  if (
+    fields.customFields !== undefined &&
+    !sameValues(fields.customFields, item.customFields)
+  ) {
+    changes.customFields = fields.customFields
   }
   return changes
 }

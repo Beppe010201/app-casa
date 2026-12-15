@@ -4,6 +4,7 @@ import { Notice } from '@/components/Notice.tsx'
 import { hashOf } from '@/app/routes.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type {
+  FieldDefinition,
   ListItem,
   Product,
   ShoppingCategory,
@@ -30,6 +31,8 @@ interface ListScreenProps {
   products: Product[]
   /** null while being read. */
   items: ListItem[] | null
+  /** Custom fields of this list, in order. */
+  fields?: FieldDefinition[]
   apply: (change: ShoppingChange) => void
   /** Changes that also work without a connection (queue). */
   actions: ShoppingActions
@@ -41,6 +44,7 @@ export function ListScreen({
   categories,
   products,
   items,
+  fields = [],
   apply,
   actions,
 }: ListScreenProps) {
@@ -113,6 +117,7 @@ export function ListScreen({
           list={list}
           items={items ?? []}
           categories={categories}
+          fields={fields}
           apply={apply}
           actions={actions}
           onClose={() => setSettingsOpen(false)}
@@ -167,12 +172,14 @@ export function ListScreen({
                         <ItemEditor
                           item={item}
                           categories={ordered}
+                          fields={fields}
                           actions={actions}
                           onClose={() => setEditingId(undefined)}
                         />
                       ) : (
                         <ItemRow
                           item={item}
+                          fields={fields}
                           onToggle={() => void toggle(item)}
                           onEdit={() => setEditingId(item.id)}
                         />

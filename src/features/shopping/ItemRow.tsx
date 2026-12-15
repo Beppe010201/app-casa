@@ -1,11 +1,14 @@
 import { useId } from 'react'
 import { IconButton } from '@/components/IconButton.tsx'
 import { PencilIcon } from '@/components/icons.tsx'
-import type { ListItem } from '@/data/types.ts'
+import type { FieldDefinition, ListItem } from '@/data/types.ts'
+import { customFieldsLine } from '@/features/fields/customFieldsLine.ts'
 import { formatAmount } from '@/lib/shopping/quantity.ts'
 
 interface ItemRowProps {
   item: ListItem
+  /** Custom fields of the list: the filled-in ones go in a small line. */
+  fields?: readonly FieldDefinition[]
   onToggle: () => void
   onEdit: () => void
 }
@@ -15,8 +18,9 @@ interface ItemRowProps {
  * screen readers work); the pencil opens the editor. A checked item has all
  * its text struck through.
  */
-export function ItemRow({ item, onToggle, onEdit }: ItemRowProps) {
+export function ItemRow({ item, fields = [], onToggle, onEdit }: ItemRowProps) {
   const id = useId()
+  const extra = customFieldsLine(fields, item.customFields)
   const amount = formatAmount(item.quantity, item.unit)
   const struck = item.checked ? 'text-slate-400 line-through' : ''
 
@@ -48,6 +52,13 @@ export function ItemRow({ item, onToggle, onEdit }: ItemRowProps) {
               className={`text-sm wrap-break-word ${item.checked ? '' : 'text-slate-500'}`}
             >
               {item.note}
+            </span>
+          )}
+          {extra && (
+            <span
+              className={`text-sm wrap-break-word ${item.checked ? '' : 'text-slate-500'}`}
+            >
+              {extra}
             </span>
           )}
         </span>

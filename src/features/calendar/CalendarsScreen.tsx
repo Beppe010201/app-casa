@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { hashOf } from '@/app/routes.ts'
 import { Button } from '@/components/Button.tsx'
 import { colorBackground } from '@/components/colorClasses.ts'
 import { IconButton } from '@/components/IconButton.tsx'
@@ -6,7 +7,7 @@ import { PencilIcon } from '@/components/icons.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import type { CalendarChange } from '@/data/calendarRealtime.ts'
 import { calendarsRepo } from '@/data/calendarsRepo.ts'
-import type { Calendar, CalendarEvent } from '@/data/types.ts'
+import type { Calendar, CalendarEvent, FieldDefinition } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { sortCategories } from '@/lib/shopping/grouping.ts'
 import { moveRow } from '@/lib/shopping/ordering.ts'
@@ -16,6 +17,8 @@ interface CalendarsScreenProps {
   householdId: string
   calendars: Calendar[]
   events: CalendarEvent[]
+  /** Custom fields of all the calendars. */
+  fields?: readonly FieldDefinition[]
   apply: (change: CalendarChange) => void
   reload: () => void
 }
@@ -38,6 +41,7 @@ export function CalendarsScreen({
   householdId,
   calendars,
   events,
+  fields = [],
   apply,
   reload,
 }: CalendarsScreenProps) {
@@ -54,6 +58,8 @@ export function CalendarsScreen({
   const ordered = sortCategories(calendars)
   const eventCount = (id: string) =>
     events.filter((event) => event.calendarId === id).length
+  const fieldCount = (id: string) =>
+    fields.filter((field) => field.calendarId === id).length
 
   // After a move keep the focus on the arrow of the moved row
   useEffect(() => {
@@ -142,6 +148,19 @@ export function CalendarsScreen({
                     <span className="text-sm text-slate-600">
                       {details(calendar)}
                     </span>
+                    {calendar.kind !== 'waste' && (
+                      <a
+                        href={hashOf({
+                          name: 'calendarFields',
+                          calendarId: calendar.id,
+                        })}
+                        className="self-start py-1 text-sm text-teal-800 underline underline-offset-2"
+                      >
+                        {fieldCount(calendar.id) === 0
+                          ? 'Campi degli eventi'
+                          : `Campi degli eventi (${fieldCount(calendar.id)})`}
+                      </a>
+                    )}
                   </span>
                 </span>
                 <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end">

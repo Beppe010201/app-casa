@@ -184,6 +184,20 @@ export function readValues(
   return result
 }
 
+/**
+ * True when two sets of values are the same, whatever the order of the keys
+ * (the database keeps them in its own order).
+ */
+export function sameValues(
+  a: Readonly<Record<string, unknown>>,
+  b: Readonly<Record<string, unknown>>,
+): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every(
+    (key) => JSON.stringify(a[key]) === JSON.stringify(b[key]),
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Form inputs: what the person types or chooses
 // ---------------------------------------------------------------------------

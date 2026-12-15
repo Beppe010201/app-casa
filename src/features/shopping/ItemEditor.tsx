@@ -2,8 +2,18 @@ import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import type { ListItem, ShoppingCategory } from '@/data/types.ts'
+import type {
+  FieldDefinition,
+  ListItem,
+  ShoppingCategory,
+} from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
+import { CustomFieldInputs } from '@/features/fields/CustomFieldInputs.tsx'
+import {
+  inputsFromValues,
+  parseFieldInputs,
+  type FieldInputs,
+} from '@/lib/fields/fields.ts'
 import { formatQuantity, UNIT_SUGGESTIONS } from '@/lib/shopping/quantity.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
 import {
@@ -16,6 +26,8 @@ interface ItemEditorProps {
   item: ListItem
   /** Already in the household's order. */
   categories: ShoppingCategory[]
+  /** Custom fields of the list, in order. */
+  fields?: readonly FieldDefinition[]
   actions: ShoppingActions
   onClose: () => void
 }
@@ -24,6 +36,7 @@ interface ItemEditorProps {
 export function ItemEditor({
   item,
   categories,
+  fields = [],
   actions,
   onClose,
 }: ItemEditorProps) {
@@ -37,7 +50,11 @@ export function ItemEditor({
     categoryId: known && item.categoryId ? item.categoryId : '',
     note: item.note ?? '',
   })
+  const [fieldInputs, setFieldInputs] = useState<FieldInputs>(() =>
+    inputsFromValues(fields, item.customFields),
+  )
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [customErrors, setCustomErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string>()
   const [busy, setBusy] = useState<'save' | 'delete'>()
 
@@ -48,14 +65,16 @@ export function ItemEditor({
     event.preventDefault()
     setFailure(undefined)
     const parsed = itemFormSchema.safeParse(form)
-    if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error))
-      return
-    }
-    setErrors({})
+    const custom = parseFieldInputs(fields, fieldInputs)
+    setErrors(parsed.success ? {} : fieldErrors(parsed.error))
+    setCustomErrors(custom.ok ? {} : custom.errors)
+    if (!parsed.success || !custom.ok) return
     setBusy('save')
     try {
-      await actions.updateItem(item, parsed.data)
+      await actions.updateItem(item, {
+        ...parsed.data,
+        customFields: custom.values,
+      })
       onClose()
     } catch (caught) {
       setFailure(errorMessage(caught))
@@ -136,6 +155,12 @@ export function ItemEditor({
         onChange={set('note')}
         error={errors.note}
         autoComplete="off"
+      />
+      <CustomFieldInputs
+        fields={fields}
+        inputs={fieldInputs}
+        onChange={setFieldInputs}
+        errors={customErrors}
       />
       {failure && <Notice kind="error">{failure}</Notice>}
       <div className="flex flex-wrap gap-2">

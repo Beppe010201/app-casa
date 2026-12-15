@@ -10,6 +10,8 @@ export type CalendarView = 'agenda' | 'month' | 'week'
 export type Route =
   | { name: 'lists' }
   | { name: 'list'; listId: string }
+  /** Custom fields of the items of a list */
+  | { name: 'listFields'; listId: string }
   | { name: 'settings' }
   | { name: 'profile' }
   | { name: 'house' }
@@ -18,6 +20,8 @@ export type Route =
   | { name: 'products' }
   | { name: 'templates' }
   | { name: 'calendars' }
+  /** Custom fields of the events of a calendar */
+  | { name: 'calendarFields'; calendarId: string }
   /** date: the day shown (null = today) */
   | { name: 'calendar'; view: CalendarView; date: LocalDate | null }
   /** key: the occurrence opened (null = the first one) */
@@ -119,6 +123,22 @@ export function parseHash(hash: string): Route {
   const [section, page, ...rest] = parts
   if (section === 'calendari') return parseCalendar(parts.slice(1))
   if (section === 'differenziata') return parseWaste(parts.slice(1))
+  // "#/spesa/<id>/campi" and "#/impostazioni/calendari/<id>/campi"
+  if (section === 'spesa' && rest.length === 1 && rest[0] === 'campi') {
+    return page !== undefined && UUID.test(page)
+      ? { name: 'listFields', listId: page.toLowerCase() }
+      : HOME_ROUTE
+  }
+  if (
+    section === 'impostazioni' &&
+    page === 'calendari' &&
+    rest.length === 2 &&
+    rest[1] === 'campi'
+  ) {
+    return UUID.test(rest[0]!)
+      ? { name: 'calendarFields', calendarId: rest[0]!.toLowerCase() }
+      : HOME_ROUTE
+  }
   if (rest.length > 0) return HOME_ROUTE
   switch (section) {
     case 'spesa':
@@ -143,6 +163,8 @@ export function hashOf(route: Route): string {
       return '#/spesa'
     case 'list':
       return `#/spesa/${route.listId}`
+    case 'listFields':
+      return `#/spesa/${route.listId}/campi`
     case 'settings':
       return '#/impostazioni'
     case 'profile':
@@ -159,6 +181,8 @@ export function hashOf(route: Route): string {
       return '#/impostazioni/modelli'
     case 'calendars':
       return '#/impostazioni/calendari'
+    case 'calendarFields':
+      return `#/impostazioni/calendari/${route.calendarId}/campi`
     case 'calendar': {
       const base = `#/calendari/${SLUG_OF_VIEW[route.view]}`
       if (route.date !== null) return `${base}/${route.date}`
@@ -194,6 +218,7 @@ export function sectionOf(route: Route): Section {
   switch (route.name) {
     case 'lists':
     case 'list':
+    case 'listFields':
       return 'shopping'
     case 'calendar':
     case 'event':
@@ -213,6 +238,7 @@ export function sectionOf(route: Route): Section {
     case 'products':
     case 'templates':
     case 'calendars':
+    case 'calendarFields':
       return 'settings'
   }
 }
@@ -223,6 +249,10 @@ export function titleOf(route: Route): string {
     case 'lists':
     case 'list':
       return 'Spesa'
+    case 'listFields':
+      return 'Campi delle voci'
+    case 'calendarFields':
+      return 'Campi degli eventi'
     case 'settings':
       return 'Impostazioni'
     case 'profile':

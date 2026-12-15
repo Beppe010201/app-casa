@@ -9,10 +9,13 @@ import type { CalendarChange } from '@/data/calendarRealtime.ts'
 import type {
   Calendar,
   CalendarEvent,
+  FieldDefinition,
   Member,
   WasteType,
 } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
+import { CustomFieldRows } from '@/features/fields/CustomFieldValues.tsx'
+import { calendarFields } from '@/features/fields/fieldsOf.ts'
 import { describeRRule } from '@/lib/recurrence/describe.ts'
 import {
   firstOccurrenceKey,
@@ -94,6 +97,8 @@ interface NewEventPageProps {
   /** A collection rule: its starting form and the types of waste. */
   initialForm?: EventFormState
   wasteTypes?: readonly WasteType[]
+  /** Custom fields of all the calendars. */
+  fields?: readonly FieldDefinition[]
   routes?: EventRoutes
 }
 
@@ -104,6 +109,7 @@ export function NewEventPage({
   apply,
   initialForm,
   wasteTypes,
+  fields = [],
   routes = calendarRoutes(),
 }: NewEventPageProps) {
   const [form, setForm] = useState(
@@ -121,7 +127,7 @@ export function NewEventPage({
   async function save(event: FormEvent) {
     event.preventDefault()
     setFailure(undefined)
-    const parsed = parseEventForm(form)
+    const parsed = parseEventForm(form, calendarFields(fields, form.calendarId))
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error))
       return
@@ -160,6 +166,7 @@ export function NewEventPage({
             errors={errors}
             calendars={calendars}
             wasteTypes={wasteTypes}
+            fields={fields}
           />
           {failure && <Notice kind="error">{failure}</Notice>}
           <div className="flex flex-wrap gap-2">
@@ -194,6 +201,8 @@ interface EventPageProps {
   apply: (change: CalendarChange) => void
   onToggleDone: (occurrence: ShownOccurrence, done: boolean) => void
   wasteTypes?: readonly WasteType[]
+  /** Custom fields of all the calendars. */
+  fields?: readonly FieldDefinition[]
   routes?: EventRoutes
 }
 
@@ -274,14 +283,17 @@ function OccurrencePage({
   apply,
   onToggleDone,
   wasteTypes,
+  fields = [],
   routes,
   event,
   occurrence,
 }: OccurrencePageProps) {
   const [mode, setMode] = useState<Mode>({ kind: 'view' })
   const shown = occurrenceTiming(occurrence)
+  // Fields of the calendar of the event (now), and of the one in the form
+  const eventFields = calendarFields(fields, event.calendarId)
   const [form, setForm] = useState<EventFormState>(() =>
-    editEventForm(event, shown),
+    editEventForm(event, shown, eventFields),
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string>()
@@ -308,7 +320,7 @@ function OccurrencePage({
 
   function submit(submitted: FormEvent) {
     submitted.preventDefault()
-    const parsed = parseEventForm(form)
+    const parsed = parseEventForm(form, calendarFields(fields, form.calendarId))
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error))
       return
@@ -330,6 +342,7 @@ function OccurrencePage({
           scope,
           exceptions: rows.exceptions,
           statuses: rows.statuses,
+          fields: eventFields,
         }),
       () => {
         // Same occurrence still there: stay on it; otherwise (new series,
@@ -340,7 +353,11 @@ function OccurrencePage({
             values.rdates !== null &&
             values.rdates.includes(occurrence.key)) ||
           (scope === 'only' &&
-            onlyTimingChanged(event, { ...values, rrule: event.rrule }))
+            onlyTimingChanged(
+              event,
+              { ...values, rrule: event.rrule },
+              eventFields,
+            ))
         if (stays) {
           setMode({ kind: 'view' })
           setBusy(false)
@@ -384,6 +401,7 @@ function OccurrencePage({
               errors={errors}
               calendars={rows.calendars}
               wasteTypes={wasteTypes}
+              fields={fields}
             />
             {failure && <Notice kind="error">{failure}</Notice>}
             {mode.kind === 'chooseSave' ? (
@@ -403,7 +421,7 @@ function OccurrencePage({
                   variant="secondary"
                   disabled={busy}
                   onClick={() => {
-                    setForm(editEventForm(event, shown))
+                    setForm(editEventForm(event, shown, eventFields))
                     setErrors({})
                     setMode({ kind: 'view' })
                   }}
@@ -479,6 +497,7 @@ function OccurrencePage({
             </dd>
           </div>
         )}
+        <CustomFieldRows fields={eventFields} values={event.customFields} />
       </dl>
 
       {calendar.trackDone && (

@@ -67,6 +67,7 @@ function values(changes: Partial<EventFormValues> = {}): EventFormValues {
     title: 'Palestra',
     color: null,
     description: null,
+    customFields: {},
     timing: opened.timing,
     repeat: {
       frequency: 'weekly',
@@ -169,6 +170,7 @@ describe('saveEvent', () => {
       rrule: null,
       rdates: null,
       wasteTypeId: null,
+      customFields: {},
     })
   })
 
