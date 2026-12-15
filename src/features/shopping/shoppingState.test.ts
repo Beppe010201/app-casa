@@ -50,6 +50,7 @@ const item = (id: string, over: Partial<ListItem> = {}): ListItem => ({
   checkedBy: null,
   checkedAt: null,
   position: 0,
+  customFields: {},
   createdAt: T0,
   updatedAt: T0,
   ...over,
@@ -72,6 +73,7 @@ function loadedState(): ShoppingState {
     categories: [category],
     lists: [list],
     products: [product],
+    fields: [],
   })
   state = shoppingReducer(state, {
     type: 'itemsLoaded',
@@ -196,6 +198,7 @@ describe('shoppingReducer', () => {
       categories: [],
       lists: [],
       products: [],
+      fields: [],
     })
     expect(state.loadError).toBeNull()
   })

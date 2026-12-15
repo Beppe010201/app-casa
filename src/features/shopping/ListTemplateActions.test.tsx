@@ -59,6 +59,7 @@ const item = (id: string, name: string, checked: boolean): ListItem => ({
   checkedBy: null,
   checkedAt: checked ? T : null,
   position: 0,
+  customFields: {},
   createdAt: T,
   updatedAt: T,
 })
@@ -79,6 +80,7 @@ const SAVED_CONTENT = {
       categoryId: DAIRY.id,
       categoryName: 'Latticini',
       note: null,
+      customFields: {},
     },
     {
       name: 'Pane',
@@ -87,15 +89,17 @@ const SAVED_CONTENT = {
       categoryId: DAIRY.id,
       categoryName: 'Latticini',
       note: null,
+      customFields: {},
     },
   ],
+  fields: [],
 }
 
 const template = (name: string, id = TEMPLATE): ListTemplate => ({
   id,
   name,
   description: null,
-  content: { items: [] },
+  content: { items: [], fields: [] },
   updatedAt: T,
 })
 

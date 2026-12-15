@@ -16,13 +16,21 @@ import {
   statusRowSchema,
   wasteTypeRowSchema,
 } from './calendarRows.ts'
+import {
+  fieldRowSchema,
+  sectionItemRowSchema,
+  sectionRowSchema,
+} from './projectRows.ts'
 import type { RealtimeStatus } from './shoppingRealtime.ts'
 import { getSupabase } from './supabaseClient.ts'
 import type {
   Calendar,
   CalendarEvent,
   EventException,
+  FieldDefinition,
   OccurrenceStatus,
+  ProjectSection,
+  SectionItem,
   WasteType,
 } from './types.ts'
 
@@ -32,6 +40,10 @@ interface RowTypes {
   exceptions: EventException
   statuses: OccurrenceStatus
   wasteTypes: WasteType
+  /** All custom fields (the calendars use those of the calendars). */
+  fields: FieldDefinition
+  sections: ProjectSection
+  sectionItems: SectionItem
 }
 
 export type CalendarTable = keyof RowTypes
@@ -61,6 +73,13 @@ const SOURCES: {
   },
   { table: 'statuses', dbTable: 'occurrence_status', schema: statusRowSchema },
   { table: 'wasteTypes', dbTable: 'waste_types', schema: wasteTypeRowSchema },
+  { table: 'fields', dbTable: 'field_definitions', schema: fieldRowSchema },
+  { table: 'sections', dbTable: 'project_sections', schema: sectionRowSchema },
+  {
+    table: 'sectionItems',
+    dbTable: 'section_items',
+    schema: sectionItemRowSchema,
+  },
 ]
 
 interface ChangePayload {

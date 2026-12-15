@@ -58,6 +58,9 @@ function state(changes: Partial<CalendarState> = {}): CalendarState {
         position: 2,
       }),
     ],
+    fields: [],
+    sections: [],
+    sectionItems: [],
     // The filter of the Calendars section does not hide collections here
     hidden: [wasteCalendar().id],
     realtime: 'live',

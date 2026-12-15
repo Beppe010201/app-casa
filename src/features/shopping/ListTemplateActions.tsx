@@ -12,7 +12,7 @@ import type {
   ShoppingList,
 } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
-import { templateFromItems } from '@/lib/shopping/templatePayload.ts'
+import { templateFromItems } from '@/lib/templates/listTemplate.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
 import { templateFormSchema } from '@/lib/validation/shoppingForms.ts'
 import { itemCount, useListTemplates } from './useListTemplates.ts'

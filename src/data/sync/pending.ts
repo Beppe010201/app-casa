@@ -3,7 +3,12 @@
 // queue is the "setpoint", the server data the "actual value", and the screen
 // shows the setpoint until the server confirms it.
 
-import type { ListItem, OccurrenceStatus, ShoppingList } from '../types.ts'
+import type {
+  ListItem,
+  OccurrenceStatus,
+  SectionItem,
+  ShoppingList,
+} from '../types.ts'
 import type { QueuedOperation } from './operations.ts'
 
 /** Items of one list as they will be once the queue is sent. */
@@ -38,6 +43,7 @@ export function itemsWithPending(
           checkedBy: null,
           checkedAt: null,
           position: 0,
+          customFields: item.customFields ?? {},
           createdAt: queuedAt,
           updatedAt: queuedAt,
         })
@@ -73,8 +79,34 @@ export function itemsWithPending(
       case 'list.create':
       case 'list.update':
       case 'occurrence.done':
+      case 'sectionItem.check':
         break
     }
+  }
+  return items
+}
+
+/** Items of the project sections as they will be once the queue is sent. */
+export function sectionItemsWithPending(
+  rows: readonly SectionItem[],
+  queue: readonly QueuedOperation[],
+  userId: string,
+): SectionItem[] {
+  let items = [...rows]
+  for (const { operation, queuedAt } of queue) {
+    if (operation.kind !== 'sectionItem.check') continue
+    // An item deleted meanwhile stays deleted
+    items = items.map((item) =>
+      item.id !== operation.id || item.checked === operation.checked
+        ? item
+        : {
+            ...item,
+            checked: operation.checked,
+            checkedBy: operation.checked ? userId : null,
+            // The real time is written by the server when it arrives
+            checkedAt: operation.checked ? queuedAt : null,
+          },
+    )
   }
   return items
 }

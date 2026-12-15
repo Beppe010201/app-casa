@@ -1,7 +1,8 @@
+import { fieldDefinitionsRepo } from '@/data/fieldDefinitionsRepo.ts'
 import { listItemsRepo } from '@/data/listItemsRepo.ts'
 import { listsRepo } from '@/data/listsRepo.ts'
-import type { ListTemplatePayload } from '@/lib/shopping/templatePayload.ts'
-import { itemsFromTemplate } from '@/lib/shopping/templatePayload.ts'
+import type { ListTemplatePayload } from '@/lib/templates/listTemplate.ts'
+import { itemsFromTemplate } from '@/lib/templates/listTemplate.ts'
 import type { ShoppingCategory, ShoppingList } from '@/data/types.ts'
 
 interface ListFromTemplateInput {
@@ -13,9 +14,10 @@ interface ListFromTemplateInput {
 }
 
 /**
- * "Nuova lista da modello": the list, then all its items in one request. If
- * the items cannot be saved, the list just made is deleted again, so no empty
- * "half" list is left behind; the error is passed on.
+ * "Nuova lista da modello": the list, then the fields of the template, then
+ * all its items, one request each. If the fields or the items cannot be
+ * saved, the list just made is deleted again (with its fields), so no "half"
+ * list is left behind; the error is passed on.
  */
 export async function createListFromTemplate(
   input: ListFromTemplateInput,
@@ -27,6 +29,14 @@ export async function createListFromTemplate(
     position: 0,
   })
   try {
+    await fieldDefinitionsRepo.createMany(
+      input.content.fields.map((spec, position) => ({
+        householdId: input.householdId,
+        owner: { listId: list.id },
+        spec,
+        position,
+      })),
+    )
     await listItemsRepo.addMany(
       itemsFromTemplate(input.content, input.categories).map((item) => ({
         ...item,
@@ -35,7 +45,7 @@ export async function createListFromTemplate(
       })),
     )
   } catch (caught) {
-    // Best effort: if this fails too, an empty list is left (it can be deleted)
+    // Best effort: if this fails too, a list is left (it can be deleted)
     await listsRepo.remove(list.id).catch(() => undefined)
     throw caught
   }

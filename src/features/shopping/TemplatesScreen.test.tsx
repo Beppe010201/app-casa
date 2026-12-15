@@ -42,6 +42,7 @@ const WEEK: ListTemplate = {
         categoryId: DAIRY.id,
         categoryName: 'Latticini',
         note: 'Senza lattosio',
+        customFields: {},
       },
       {
         name: 'Pane',
@@ -50,8 +51,10 @@ const WEEK: ListTemplate = {
         categoryId: null,
         categoryName: null,
         note: null,
+        customFields: {},
       },
     ],
+    fields: [],
   },
   updatedAt: T,
 }
@@ -60,7 +63,7 @@ const BBQ: ListTemplate = {
   id: 't-bbq',
   name: 'Grigliata',
   description: null,
-  content: { items: [] },
+  content: { items: [], fields: [] },
   updatedAt: T,
 }
 

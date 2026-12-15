@@ -7,6 +7,7 @@ import { DataError } from '../errors.ts'
 import { eventsRepo } from '../eventsRepo.ts'
 import { listItemsRepo, type ItemChanges } from '../listItemsRepo.ts'
 import { listsRepo } from '../listsRepo.ts'
+import { projectSectionsRepo } from '../projectSectionsRepo.ts'
 import type { ShoppingChange } from '../shoppingRealtime.ts'
 import type { PendingOperation } from './operations.ts'
 
@@ -19,6 +20,10 @@ const CALENDAR_TABLES: ReadonlySet<string> = new Set<CalendarChange['table']>([
   'exceptions',
   'statuses',
   'wasteTypes',
+  // Custom fields arrive from both sections; no queued change gives them back
+  'fields',
+  'sections',
+  'sectionItems',
 ])
 
 export function isCalendarChange(
@@ -133,6 +138,13 @@ async function send(operation: PendingOperation): Promise<SyncedChange | null> {
       })
       return { table: 'statuses', kind: 'upsert', row }
     }
+    case 'sectionItem.check': {
+      const row = await projectSectionsRepo.setItemChecked(
+        operation.id,
+        operation.checked,
+      )
+      return { table: 'sectionItems', kind: 'upsert', row }
+    }
   }
 }
 
@@ -161,7 +173,10 @@ export function classifyError(
     case 'not_allowed':
       // An event deleted (or made personal by the other person) meanwhile:
       // the database refuses the row before checking the event exists
-      if (operation.kind === 'occurrence.done') {
+      if (
+        operation.kind === 'occurrence.done' ||
+        operation.kind === 'sectionItem.check'
+      ) {
         return { kind: 'discard', reason: 'gone' }
       }
       return { kind: 'discard', reason: 'refused' }

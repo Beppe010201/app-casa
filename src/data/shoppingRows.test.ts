@@ -58,6 +58,7 @@ describe('itemRowSchema', () => {
       checkedBy: null,
       checkedAt: null,
       position: 0,
+      customFields: {},
       createdAt: '2026-12-08T10:00:00.000Z',
       updatedAt: '2026-12-08T10:00:00.500Z',
     })
@@ -108,11 +109,17 @@ describe('templateRowSchema', () => {
     updated_at: '2026-12-08T10:00:00Z',
   }
 
-  it('reads valid content', () => {
+  it('reads valid content of version 1 (without fields) and 2', () => {
     const payload = { items: [] }
-    expect(templateRowSchema.parse({ ...base, payload }).content).toEqual(
-      payload,
-    )
+    expect(templateRowSchema.parse({ ...base, payload }).content).toEqual({
+      items: [],
+      fields: [],
+    })
+    const v2 = { items: [], fields: [] }
+    expect(
+      templateRowSchema.parse({ ...base, payload: v2, schema_version: 2 })
+        .content,
+    ).toEqual(v2)
   })
 
   it('a damaged or newer template is kept, with unreadable content', () => {
@@ -122,8 +129,8 @@ describe('templateRowSchema', () => {
     expect(
       templateRowSchema.parse({
         ...base,
-        payload: { items: [] },
-        schema_version: 2,
+        payload: { items: [], fields: [] },
+        schema_version: 3,
       }).content,
     ).toBeNull()
   })

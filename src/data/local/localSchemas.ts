@@ -3,15 +3,20 @@
 // what is read back is checked like any other incoming data, and a record
 // that does not match makes the whole part count as "not saved yet".
 
-import { listTemplatePayloadSchema } from '@/lib/shopping/templatePayload.ts'
+import { FIELD_TYPES, fieldOptionsSchema } from '@/lib/fields/fields.ts'
+import { SECTION_TYPES } from '@/lib/projects/sections.ts'
+import { listTemplatePayloadSchema } from '@/lib/templates/listTemplate.ts'
 import { z } from '@/lib/zod.ts'
 import type {
   Calendar,
   CalendarEvent,
   EventException,
+  FieldDefinition,
   HouseholdWithMembers,
   ListItem,
   OccurrenceStatus,
+  ProjectSection,
+  SectionItem,
   Timing,
   ListTemplate,
   Product,
@@ -23,6 +28,8 @@ import type {
 
 const id = z.string().min(1)
 const timestamp = z.string().min(1)
+/** Custom field values; missing in copies saved before Fase 5: none. */
+const customFields = z.record(z.string(), z.unknown()).default({})
 
 export const localCategorySchema = z.object({
   id,
@@ -57,6 +64,7 @@ export const localItemSchema = z.object({
   checkedBy: id.nullable(),
   checkedAt: timestamp.nullable(),
   position: z.number().int(),
+  customFields,
   createdAt: timestamp,
   updatedAt: timestamp,
 }) satisfies z.ZodType<ListItem>
@@ -91,6 +99,8 @@ export const localCalendarSchema = z.object({
   kind: z.enum(['standard', 'waste']).default('standard'),
   ownerId: id.nullable(),
   trackDone: z.boolean(),
+  // Missing in copies saved before Fase 5: no template
+  templateId: id.nullable().default(null),
   updatedAt: timestamp,
 }) satisfies z.ZodType<Calendar>
 
@@ -122,6 +132,10 @@ export const localEventSchema = z.object({
   // Missing in copies saved before the Differenziata: none
   rdates: z.array(localDate).nullable().default(null),
   wasteTypeId: id.nullable().default(null),
+  // Missing in copies saved before Fase 5: an ordinary event
+  isProject: z.boolean().default(false),
+  customFields,
+  templateId: id.nullable().default(null),
   createdAt: timestamp,
   updatedAt: timestamp,
 }) satisfies z.ZodType<CalendarEvent>
@@ -163,6 +177,43 @@ export const localWasteTypeSchema = z.object({
   position: z.number().int(),
   updatedAt: timestamp,
 }) satisfies z.ZodType<WasteType>
+
+export const localFieldSchema = z.object({
+  id,
+  calendarId: id.nullable(),
+  listId: id.nullable(),
+  key: z.string().min(1),
+  label: z.string(),
+  type: z.enum(FIELD_TYPES),
+  options: fieldOptionsSchema,
+  required: z.boolean(),
+  position: z.number().int(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<FieldDefinition>
+
+export const localSectionSchema = z.object({
+  id,
+  eventId: id,
+  title: z.string(),
+  type: z.enum(SECTION_TYPES),
+  body: z.string().nullable(),
+  position: z.number().int(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<ProjectSection>
+
+export const localSectionItemSchema = z.object({
+  id,
+  sectionId: id,
+  text: z.string(),
+  quantity: z.number().nullable(),
+  unit: z.string().nullable(),
+  checked: z.boolean(),
+  checkedBy: id.nullable(),
+  checkedAt: timestamp.nullable(),
+  position: z.number().int(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+}) satisfies z.ZodType<SectionItem>
 
 /** Calendars hidden by the filter, as last read from the account. */
 export const localHiddenSchema = z.array(id)

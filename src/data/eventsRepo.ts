@@ -34,6 +34,12 @@ export interface EventFields {
    * name and color into the title and color.
    */
   wasteTypeId: string | null
+  /** A project (never repeats). Left out = unchanged (or false when new). */
+  isProject?: boolean
+  /** Values of the custom fields. Left out = unchanged (or none when new). */
+  customFields?: Record<string, unknown>
+  /** The template it is linked to. Left out = unchanged (or none when new). */
+  templateId?: string | null
 }
 
 export interface NewEvent extends EventFields {
@@ -57,6 +63,10 @@ function toColumns(changes: EventChanges): Record<string, unknown> {
   if (changes.rdates !== undefined) columns.rdates = changes.rdates
   if (changes.wasteTypeId !== undefined)
     columns.waste_type_id = changes.wasteTypeId
+  if (changes.isProject !== undefined) columns.is_project = changes.isProject
+  if (changes.customFields !== undefined)
+    columns.custom_fields = changes.customFields
+  if (changes.templateId !== undefined) columns.template_id = changes.templateId
   return columns
 }
 

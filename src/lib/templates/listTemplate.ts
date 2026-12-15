@@ -1,12 +1,18 @@
 // Content of a list template (templates.payload, target_type 'list').
-// Versioned: schema_version 1. Checked when saved and when read back, because
-// the database stores it as free JSON.
+// Checked when saved and when read back, because the database stores it as
+// free JSON.
+//
+// Version 2 (Fase 5) adds the custom fields of the list and the values of
+// each item. Version 1 (Fase 2) is still read: no fields, no values.
 
+import { readValues, fieldSpecSchema, MAX_FIELDS } from '../fields/fields.ts'
+import type { FieldSpec, FieldValues } from '../fields/fields.ts'
+import { productKey } from '../shopping/suggestions.ts'
+import { QUANTITY_MAX, UNIT_MAX_LENGTH } from '../shopping/quantity.ts'
 import { z } from '../zod.ts'
-import { productKey } from './suggestions.ts'
-import { QUANTITY_MAX, UNIT_MAX_LENGTH } from './quantity.ts'
+import { uniqueFieldKeys, type TemplateReadResult } from './common.ts'
 
-export const LIST_TEMPLATE_SCHEMA_VERSION = 1
+export const LIST_TEMPLATE_SCHEMA_VERSION = 2
 export const LIST_TEMPLATE_MAX_ITEMS = 300
 
 const templateItemSchema = z.object({
@@ -17,25 +23,29 @@ const templateItemSchema = z.object({
   // Kept too: if the category is deleted and created again, it is found by name
   categoryName: z.string().trim().min(1).max(40).nullable(),
   note: z.string().trim().min(1).max(500).nullable(),
+  // Version 2; checked against the fields when used
+  customFields: z.record(z.string(), z.unknown()).default({}),
 })
 
 export const listTemplatePayloadSchema = z.object({
+  // Version 2
+  fields: z
+    .array(fieldSpecSchema)
+    .max(MAX_FIELDS)
+    .refine(uniqueFieldKeys)
+    .default([]),
   items: z.array(templateItemSchema).max(LIST_TEMPLATE_MAX_ITEMS),
 })
 
 export type ListTemplateItem = z.infer<typeof templateItemSchema>
 export type ListTemplatePayload = z.infer<typeof listTemplatePayloadSchema>
 
-export type TemplateReadResult =
-  | { ok: true; payload: ListTemplatePayload }
-  | { ok: false; error: 'unsupported_version' | 'invalid_content' }
-
-/** Reads a stored payload; never trusts it. */
+/** Reads a stored payload (version 1 or 2); never trusts it. */
 export function readListTemplate(
   schemaVersion: number,
   payload: unknown,
-): TemplateReadResult {
-  if (schemaVersion !== LIST_TEMPLATE_SCHEMA_VERSION) {
+): TemplateReadResult<ListTemplatePayload> {
+  if (schemaVersion !== 1 && schemaVersion !== LIST_TEMPLATE_SCHEMA_VERSION) {
     return { ok: false, error: 'unsupported_version' }
   }
   const parsed = listTemplatePayloadSchema.safeParse(payload)
@@ -50,6 +60,7 @@ interface SourceItem {
   unit: string | null
   categoryId: string | null
   note: string | null
+  customFields?: unknown
 }
 
 interface CategoryRef {
@@ -59,11 +70,13 @@ interface CategoryRef {
 
 /**
  * "Salva come modello": all the items of the list (checked or not), without
- * their state. A product that appears twice is saved once.
+ * their state, and the fields of the list. A product that appears twice is
+ * saved once. Only the values that match the fields are kept.
  */
 export function templateFromItems(
   items: readonly SourceItem[],
   categories: readonly CategoryRef[],
+  fields: readonly FieldSpec[] = [],
 ): ListTemplatePayload {
   const names = new Map(categories.map((c) => [c.id, c.name]))
   const seen = new Set<string>()
@@ -82,9 +95,11 @@ export function templateFromItems(
       categoryId: categoryName ? item.categoryId : null,
       categoryName,
       note: item.note,
+      customFields: readValues(fields, item.customFields),
     })
   }
   return listTemplatePayloadSchema.parse({
+    fields: fields.slice(0, MAX_FIELDS),
     items: result.slice(0, LIST_TEMPLATE_MAX_ITEMS),
   })
 }
@@ -95,11 +110,13 @@ export interface NewItemDraft {
   unit: string | null
   categoryId: string | null
   note: string | null
+  customFields: FieldValues
 }
 
 /**
  * "Nuova lista da modello": the items to create. The category is found by id,
  * or else by name (same name, any case); otherwise the item has no category.
+ * The values are those that match the template's fields.
  */
 export function itemsFromTemplate(
   payload: ListTemplatePayload,
@@ -119,6 +136,7 @@ export function itemsFromTemplate(
       unit: item.unit,
       categoryId,
       note: item.note,
+      customFields: readValues(payload.fields, item.customFields),
     }
   })
 }

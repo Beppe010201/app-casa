@@ -13,10 +13,15 @@ import {
 import { calendarsRepo } from '@/data/calendarsRepo.ts'
 import { DataError } from '@/data/errors.ts'
 import { eventsRepo } from '@/data/eventsRepo.ts'
+import { fieldDefinitionsRepo } from '@/data/fieldDefinitionsRepo.ts'
 import { localStore } from '@/data/local/localStore.ts'
 import { profileRepo } from '@/data/profileRepo.ts'
+import { projectSectionsRepo } from '@/data/projectSectionsRepo.ts'
 import { wasteTypesRepo } from '@/data/wasteTypesRepo.ts'
-import { statusesWithPending } from '@/data/sync/pending.ts'
+import {
+  sectionItemsWithPending,
+  statusesWithPending,
+} from '@/data/sync/pending.ts'
 import { isCalendarChange } from '@/data/sync/sendOperation.ts'
 import {
   createSyncEngine,
@@ -128,15 +133,35 @@ export function useCalendars(userId: string, householdId: string) {
       }
       let fresh
       try {
-        const [calendars, events, exceptions, statuses, wasteTypes] =
-          await Promise.all([
-            calendarsRepo.listAll(householdId),
-            eventsRepo.listAll(householdId),
-            eventsRepo.listExceptions(householdId),
-            eventsRepo.listStatuses(householdId),
-            wasteTypesRepo.listAll(householdId),
-          ])
-        fresh = { calendars, events, exceptions, statuses, wasteTypes }
+        const [
+          calendars,
+          events,
+          exceptions,
+          statuses,
+          wasteTypes,
+          fields,
+          sections,
+          sectionItems,
+        ] = await Promise.all([
+          calendarsRepo.listAll(householdId),
+          eventsRepo.listAll(householdId),
+          eventsRepo.listExceptions(householdId),
+          eventsRepo.listStatuses(householdId),
+          wasteTypesRepo.listAll(householdId),
+          fieldDefinitionsRepo.listAll(householdId),
+          projectSectionsRepo.listSections(householdId),
+          projectSectionsRepo.listItems(householdId),
+        ])
+        fresh = {
+          calendars,
+          events,
+          exceptions,
+          statuses,
+          wasteTypes,
+          fields,
+          sections,
+          sectionItems,
+        }
       } catch (error) {
         if (cancelled) return
         // Without a connection the copy on the device stays, without errors
@@ -192,13 +217,16 @@ export function useCalendars(userId: string, householdId: string) {
     [local],
   )
 
-  // On screen: the server data with the queued "done" on top
+  // On screen: the server data with the queued "done" and checks on top
   const view = useMemo<CalendarState>(
     () => ({
       ...state,
       statuses:
         state.statuses &&
         statusesWithPending(state.statuses, sync.pending, userId),
+      sectionItems:
+        state.sectionItems &&
+        sectionItemsWithPending(state.sectionItems, sync.pending, userId),
     }),
     [state, sync.pending, userId],
   )
@@ -230,6 +258,17 @@ export function useCalendars(userId: string, householdId: string) {
     [engine, householdId],
   )
 
+  /**
+   * Checks or unchecks an item of a project section: into the queue (shown
+   * at once), then to the server, which writes who and when.
+   */
+  const setItemChecked = useCallback(
+    async (id: string, checked: boolean) => {
+      await engine.enqueue({ kind: 'sectionItem.check', id, checked })
+    },
+    [engine],
+  )
+
   const dismissDiscarded = useCallback(() => setDiscarded([]), [])
 
   return {
@@ -238,6 +277,7 @@ export function useCalendars(userId: string, householdId: string) {
     reload,
     setHidden,
     setDone,
+    setItemChecked,
     sync,
     discarded,
     dismissDiscarded,

@@ -1,8 +1,12 @@
 // The app's own data types: plain objects, independent of the backend.
 // Repositories in src/data/ convert backend rows into these.
 
+import type { FieldSpec } from '@/lib/fields/fields.ts'
+import type { SectionType } from '@/lib/projects/sections.ts'
 import type { Timing } from '@/lib/recurrence/expand.ts'
-import type { ListTemplatePayload } from '@/lib/shopping/templatePayload.ts'
+import type { CalendarTemplatePayload } from '@/lib/templates/calendarTemplate.ts'
+import type { EventTemplatePayload } from '@/lib/templates/eventTemplate.ts'
+import type { ListTemplatePayload } from '@/lib/templates/listTemplate.ts'
 
 export interface AuthUser {
   id: string
@@ -88,6 +92,8 @@ export interface ListItem {
   checkedBy: string | null
   checkedAt: string | null
   position: number
+  /** Values of the list's custom fields, as stored (read with lib/fields). */
+  customFields: Record<string, unknown>
   createdAt: string
   updatedAt: string
 }
@@ -104,12 +110,57 @@ export interface Product {
   updatedAt: string
 }
 
-export interface ListTemplate {
+/** A template of any kind (Settings → Modelli). */
+export interface TemplateOf<P> {
   id: string
   name: string
   description: string | null
   /** Null when the saved content cannot be read (newer version or damaged). */
-  content: ListTemplatePayload | null
+  content: P | null
+  updatedAt: string
+}
+
+export type ListTemplate = TemplateOf<ListTemplatePayload>
+export type EventTemplate = TemplateOf<EventTemplatePayload>
+export type CalendarTemplate = TemplateOf<CalendarTemplatePayload>
+
+// ---------------------------------------------------------------------------
+// Custom fields and projects (Fase 5)
+// ---------------------------------------------------------------------------
+
+/** A custom field of a calendar (for its events) or of a list (its items). */
+export interface FieldDefinition extends FieldSpec {
+  id: string
+  /** Exactly one of the two is set. */
+  calendarId: string | null
+  listId: string | null
+  position: number
+  updatedAt: string
+}
+
+export interface ProjectSection {
+  id: string
+  /** The project (an event with isProject). */
+  eventId: string
+  title: string
+  type: SectionType
+  /** Text sections only; null = empty. */
+  body: string | null
+  position: number
+  updatedAt: string
+}
+
+export interface SectionItem {
+  id: string
+  sectionId: string
+  text: string
+  quantity: number | null
+  unit: string | null
+  checked: boolean
+  checkedBy: string | null
+  checkedAt: string | null
+  position: number
+  createdAt: string
   updatedAt: string
 }
 
@@ -137,6 +188,8 @@ export interface Calendar {
   ownerId: string | null
   /** "Eventi da spuntare": occurrences show a "done" box. */
   trackDone: boolean
+  /** The template it was made from or saved as ("Aggiorna il modello"). */
+  templateId: string | null
   updatedAt: string
 }
 
@@ -160,6 +213,12 @@ export interface CalendarEvent {
    * the type by the database.
    */
   wasteTypeId: string | null
+  /** A project: happens once, has sections (Progetti). */
+  isProject: boolean
+  /** Values of the calendar's custom fields, as stored (read with lib/fields). */
+  customFields: Record<string, unknown>
+  /** The template it was made from or saved as ("Aggiorna il modello"). */
+  templateId: string | null
   createdAt: string
   updatedAt: string
 }

@@ -3,6 +3,7 @@
 
 import type { RealtimeStatus, ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type {
+  FieldDefinition,
   ListItem,
   Product,
   ShoppingCategory,
@@ -16,6 +17,8 @@ export interface ShoppingState {
   lists: ShoppingList[] | null
   /** Catalog of products already used (suggestions). */
   products: Product[] | null
+  /** All custom fields: those of the lists are used here. */
+  fields: FieldDefinition[] | null
   /** Items of the open list only; null until read. */
   items: { listId: string; rows: ListItem[] } | null
   realtime: 'connecting' | RealtimeStatus
@@ -26,6 +29,7 @@ export const initialShoppingState: ShoppingState = {
   categories: null,
   lists: null,
   products: null,
+  fields: null,
   items: null,
   realtime: 'connecting',
   loadError: null,
@@ -37,6 +41,7 @@ export type ShoppingAction =
       categories: ShoppingCategory[]
       lists: ShoppingList[]
       products: Product[]
+      fields: FieldDefinition[]
     }
   | { type: 'itemsLoaded'; listId: string; items: ListItem[] }
   | { type: 'loadFailed'; message: string }
@@ -55,6 +60,7 @@ export function shoppingReducer(
         categories: mergeSnapshot(state.categories, action.categories),
         lists: mergeSnapshot(state.lists, action.lists),
         products: mergeSnapshot(state.products, action.products),
+        fields: mergeSnapshot(state.fields, action.fields),
         loadError: null,
       }
     case 'itemsLoaded': {
@@ -107,6 +113,10 @@ function applyChange(
       return state.products === null
         ? state
         : { ...state, products: applyRowChange(state.products, change) }
+    case 'fields':
+      return state.fields === null
+        ? state
+        : { ...state, fields: applyRowChange(state.fields, change) }
   }
 }
 

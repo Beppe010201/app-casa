@@ -7,6 +7,10 @@ const lists = vi.hoisted(() => ({ create: vi.fn(), remove: vi.fn() }))
 const items = vi.hoisted(() => ({ addMany: vi.fn() }))
 vi.mock('@/data/listsRepo.ts', () => ({ listsRepo: lists }))
 vi.mock('@/data/listItemsRepo.ts', () => ({ listItemsRepo: items }))
+const fields = vi.hoisted(() => ({ createMany: vi.fn() }))
+vi.mock('@/data/fieldDefinitionsRepo.ts', () => ({
+  fieldDefinitionsRepo: fields,
+}))
 
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 const TEMPLATE = '88888888-8888-4888-8888-888888888888'
@@ -43,8 +47,10 @@ const content = {
       categoryId: OLD_CAT,
       categoryName: 'latticini',
       note: null,
+      customFields: {},
     },
   ],
+  fields: [],
 }
 
 const input = {
@@ -80,6 +86,7 @@ describe('createListFromTemplate', () => {
         unit: 'l',
         categoryId: DAIRY.id,
         note: null,
+        customFields: {},
       },
     ])
     expect(lists.remove).not.toHaveBeenCalled()

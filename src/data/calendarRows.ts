@@ -4,7 +4,7 @@
 import type { Timing } from '@/lib/recurrence/expand.ts'
 import { isLocalDate } from '@/lib/recurrence/localDate.ts'
 import { z } from '@/lib/zod.ts'
-import { isoTimestamp } from './shoppingRows.ts'
+import { isoTimestamp, jsonObject } from './shoppingRows.ts'
 import type {
   Calendar,
   CalendarEvent,
@@ -15,9 +15,9 @@ import type {
 
 // Columns read by the app (never created_by: not needed on screen)
 export const CALENDAR_COLUMNS =
-  'id, name, icon, color, position, visibility, kind, owner_id, track_done, updated_at'
+  'id, name, icon, color, position, visibility, kind, owner_id, track_done, template_id, updated_at'
 export const EVENT_COLUMNS =
-  'id, calendar_id, title, description, color, all_day, start_at, end_at, start_date, end_date, timezone, rrule, rdates, waste_type_id, created_at, updated_at'
+  'id, calendar_id, title, description, color, all_day, start_at, end_at, start_date, end_date, timezone, rrule, rdates, waste_type_id, is_project, custom_fields, template_id, created_at, updated_at'
 export const EXCEPTION_COLUMNS =
   'id, event_id, occurrence_key, action, new_start_at, new_end_at, new_start_date, new_end_date, updated_at'
 export const STATUS_COLUMNS =
@@ -41,6 +41,7 @@ export const calendarRowSchema = z
       .transform((kind) => (kind === 'waste' ? 'waste' : 'standard')),
     owner_id: z.uuid().nullable(),
     track_done: z.boolean(),
+    template_id: z.uuid().nullable(),
     updated_at: isoTimestamp,
   })
   .transform((row): Calendar => ({
@@ -53,6 +54,7 @@ export const calendarRowSchema = z
     kind: row.kind,
     ownerId: row.owner_id,
     trackDone: row.track_done,
+    templateId: row.template_id,
     updatedAt: row.updated_at,
   }))
 
@@ -102,6 +104,9 @@ export const eventRowSchema = z
     rrule: z.string().nullable(),
     rdates: z.array(localDate).nullable(),
     waste_type_id: z.uuid().nullable(),
+    is_project: z.boolean(),
+    custom_fields: jsonObject,
+    template_id: z.uuid().nullable(),
     created_at: isoTimestamp,
     updated_at: isoTimestamp,
   })
@@ -121,6 +126,9 @@ export const eventRowSchema = z
       rrule: row.rrule,
       rdates: row.rdates,
       wasteTypeId: row.waste_type_id,
+      isProject: row.is_project,
+      customFields: row.custom_fields,
+      templateId: row.template_id,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     }

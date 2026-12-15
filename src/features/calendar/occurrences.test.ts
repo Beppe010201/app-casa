@@ -35,6 +35,7 @@ function calendar(id: string, position: number): Calendar {
     kind: 'standard',
     ownerId: null,
     trackDone: true,
+    templateId: null,
     updatedAt: T,
   }
 }
@@ -55,6 +56,9 @@ const gym: CalendarEvent = {
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
   rdates: null,
   wasteTypeId: null,
+  isProject: false,
+  customFields: {},
+  templateId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -70,6 +74,9 @@ const trip: CalendarEvent = {
   rrule: null,
   rdates: null,
   wasteTypeId: null,
+  isProject: false,
+  customFields: {},
+  templateId: null,
   createdAt: T,
   updatedAt: T,
 }

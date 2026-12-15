@@ -4,7 +4,10 @@ import type {
   Calendar,
   CalendarEvent,
   EventException,
+  FieldDefinition,
   OccurrenceStatus,
+  ProjectSection,
+  SectionItem,
   WasteType,
 } from '@/data/types.ts'
 
@@ -23,6 +26,7 @@ export function calendar(changes: Partial<Calendar> = {}): Calendar {
     kind: 'standard',
     ownerId: null,
     trackDone: true,
+    templateId: null,
     updatedAt: T,
     ...changes,
   }
@@ -47,6 +51,9 @@ export function weeklyEvent(
     rrule: 'FREQ=WEEKLY;BYDAY=MO',
     rdates: null,
     wasteTypeId: null,
+    isProject: false,
+    customFields: {},
+    templateId: null,
     createdAt: T,
     updatedAt: T,
     ...changes,
@@ -104,6 +111,72 @@ export function wasteType(changes: Partial<WasteType> = {}): WasteType {
     color: '#16a34a',
     instructions: 'Senza tappi',
     position: 0,
+    updatedAt: T,
+    ...changes,
+  }
+}
+
+export const PROJECT_ID = '7c7c7c7c-7c7c-4c7c-8c7c-7c7c7c7c7c7c'
+export const SECTION_ID = '7a7a7a7a-7a7a-4a7a-8a7a-7a7a7a7a7a7a'
+
+/** A custom field of the calendar Casa. */
+export function field(changes: Partial<FieldDefinition> = {}): FieldDefinition {
+  return {
+    id: '7b7b7b7b-7b7b-4b7b-8b7b-7b7b7b7b7b7b',
+    calendarId: CAL_ID,
+    listId: null,
+    key: 'costo',
+    label: 'Costo',
+    type: 'number',
+    options: { unit: '€' },
+    required: false,
+    position: 0,
+    updatedAt: T,
+    ...changes,
+  }
+}
+
+/** A single all-day project, 1–3 March 2027. */
+export function project(changes: Partial<CalendarEvent> = {}): CalendarEvent {
+  return weeklyEvent({
+    id: PROJECT_ID,
+    title: 'Trasloco',
+    timing: { allDay: true, startDate: '2027-03-01', endDate: '2027-03-03' },
+    rrule: null,
+    isProject: true,
+    ...changes,
+  })
+}
+
+export function section(changes: Partial<ProjectSection> = {}): ProjectSection {
+  return {
+    id: SECTION_ID,
+    eventId: PROJECT_ID,
+    title: 'Da fare',
+    type: 'checklist',
+    body: null,
+    position: 0,
+    updatedAt: T,
+    ...changes,
+  }
+}
+
+export function sectionItem(
+  id: string,
+  text: string,
+  changes: Partial<SectionItem> = {},
+): SectionItem {
+  return {
+    id,
+    sectionId: SECTION_ID,
+    text,
+    quantity: null,
+    unit: null,
+    checked: false,
+    checkedBy: null,
+    checkedAt: null,
+    position: 0,
+    createdAt: T,
     updatedAt: T,
     ...changes,
   }

@@ -1,5 +1,6 @@
-// State of the Calendars section, as a pure function (same input events, same
-// result; easy to test without a screen), like shoppingState.ts.
+// State of the Calendars section (and of Differenziata and Progetti), as a
+// pure function (same input events, same result; easy to test without a
+// screen), like shoppingState.ts.
 
 import type { CalendarChange } from '@/data/calendarRealtime.ts'
 import type { RealtimeStatus } from '@/data/shoppingRealtime.ts'
@@ -7,7 +8,10 @@ import type {
   Calendar,
   CalendarEvent,
   EventException,
+  FieldDefinition,
   OccurrenceStatus,
+  ProjectSection,
+  SectionItem,
   WasteType,
 } from '@/data/types.ts'
 import { applyRowChange, mergeSnapshot } from '@/lib/shopping/sync.ts'
@@ -18,15 +22,18 @@ export interface CalendarData {
   exceptions: EventException[]
   statuses: OccurrenceStatus[]
   wasteTypes: WasteType[]
+  /** All custom fields: those of the calendars are used here. */
+  fields: FieldDefinition[]
+  sections: ProjectSection[]
+  sectionItems: SectionItem[]
 }
 
-export interface CalendarState {
+type Tables = keyof CalendarData
+
+export type CalendarState = {
   /** null until the first read. */
-  calendars: Calendar[] | null
-  events: CalendarEvent[] | null
-  exceptions: EventException[] | null
-  statuses: OccurrenceStatus[] | null
-  wasteTypes: WasteType[] | null
+  [T in Tables]: CalendarData[T] | null
+} & {
   /** Calendars hidden by the filter (account preference); null until read. */
   hidden: string[] | null
   realtime: 'connecting' | RealtimeStatus
@@ -39,6 +46,9 @@ export const initialCalendarState: CalendarState = {
   exceptions: null,
   statuses: null,
   wasteTypes: null,
+  fields: null,
+  sections: null,
+  sectionItems: null,
   hidden: null,
   realtime: 'connecting',
   loadError: null,
@@ -65,6 +75,9 @@ export function calendarReducer(
         exceptions: mergeSnapshot(state.exceptions, action.exceptions),
         statuses: mergeSnapshot(state.statuses, action.statuses),
         wasteTypes: mergeSnapshot(state.wasteTypes, action.wasteTypes),
+        fields: mergeSnapshot(state.fields, action.fields),
+        sections: mergeSnapshot(state.sections, action.sections),
+        sectionItems: mergeSnapshot(state.sectionItems, action.sectionItems),
         loadError: null,
       }
     case 'hiddenLoaded':
@@ -82,27 +95,15 @@ function applyChange(
   state: CalendarState,
   change: CalendarChange,
 ): CalendarState {
-  switch (change.table) {
-    case 'calendars':
-      return state.calendars === null
-        ? state
-        : { ...state, calendars: applyRowChange(state.calendars, change) }
-    case 'events':
-      return state.events === null
-        ? state
-        : { ...state, events: applyRowChange(state.events, change) }
-    case 'exceptions':
-      return state.exceptions === null
-        ? state
-        : { ...state, exceptions: applyRowChange(state.exceptions, change) }
-    case 'statuses':
-      return state.statuses === null
-        ? state
-        : { ...state, statuses: applyRowChange(state.statuses, change) }
-    case 'wasteTypes':
-      return state.wasteTypes === null
-        ? state
-        : { ...state, wasteTypes: applyRowChange(state.wasteTypes, change) }
+  const rows = state[change.table]
+  if (rows === null) return state
+  // Same rule for every table: an older version never replaces a newer one
+  return {
+    ...state,
+    [change.table]: applyRowChange(
+      rows as { id: string; updatedAt: string }[],
+      change as Parameters<typeof applyRowChange>[1],
+    ),
   }
 }
 
@@ -116,6 +117,9 @@ export function isReady(
     state.exceptions !== null &&
     state.statuses !== null &&
     state.wasteTypes !== null &&
+    state.fields !== null &&
+    state.sections !== null &&
+    state.sectionItems !== null &&
     state.hidden !== null
   )
 }

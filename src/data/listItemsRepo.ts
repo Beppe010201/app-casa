@@ -12,6 +12,8 @@ export interface ItemFields {
   unit: string | null
   categoryId: string | null
   note: string | null
+  /** Values of the list's custom fields. Left out = unchanged (or none). */
+  customFields?: Record<string, unknown>
 }
 
 export interface NewItem extends ItemFields {
@@ -31,6 +33,8 @@ function toColumns(changes: ItemChanges): Record<string, unknown> {
   if (changes.unit !== undefined) columns.unit = changes.unit
   if (changes.categoryId !== undefined) columns.category_id = changes.categoryId
   if (changes.note !== undefined) columns.note = changes.note
+  if (changes.customFields !== undefined)
+    columns.custom_fields = changes.customFields
   return columns
 }
 

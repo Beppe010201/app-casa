@@ -21,6 +21,7 @@ const calendars: Calendar[] = [
     kind: 'standard',
     ownerId: null,
     trackDone: false,
+    templateId: null,
     updatedAt: T,
   },
   {
@@ -33,6 +34,7 @@ const calendars: Calendar[] = [
     kind: 'standard',
     ownerId: null,
     trackDone: false,
+    templateId: null,
     updatedAt: T,
   },
 ]
@@ -73,6 +75,9 @@ describe('editEventForm', () => {
     rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH;COUNT=5',
     rdates: null,
     wasteTypeId: null,
+    isProject: false,
+    customFields: {},
+    templateId: null,
     createdAt: T,
     updatedAt: T,
   }

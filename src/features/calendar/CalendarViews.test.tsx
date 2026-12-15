@@ -27,6 +27,7 @@ const calendar = (
   kind: 'standard',
   ownerId: null,
   trackDone,
+  templateId: null,
   updatedAt: T,
 })
 
@@ -46,6 +47,9 @@ const chores: CalendarEvent = {
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
   rdates: null,
   wasteTypeId: null,
+  isProject: false,
+  customFields: {},
+  templateId: null,
   createdAt: T,
   updatedAt: T,
 }
@@ -60,6 +64,9 @@ const party: CalendarEvent = {
   rrule: null,
   rdates: null,
   wasteTypeId: null,
+  isProject: false,
+  customFields: {},
+  templateId: null,
   createdAt: T,
   updatedAt: T,
 }

@@ -58,6 +58,7 @@ const item = (name: string, checked = false): ListItem => ({
   checkedBy: null,
   checkedAt: checked ? T : null,
   position: 0,
+  customFields: {},
   createdAt: T,
   updatedAt: T,
 })

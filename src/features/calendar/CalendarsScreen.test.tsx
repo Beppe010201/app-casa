@@ -34,6 +34,7 @@ const calendar = (
   kind: 'standard',
   ownerId: null,
   trackDone: false,
+  templateId: null,
   updatedAt: T,
   ...extra,
 })
@@ -58,6 +59,9 @@ const event = (id: string, calendarId: string): CalendarEvent => ({
   rrule: null,
   rdates: null,
   wasteTypeId: null,
+  isProject: false,
+  customFields: {},
+  templateId: null,
   createdAt: T,
   updatedAt: T,
 })

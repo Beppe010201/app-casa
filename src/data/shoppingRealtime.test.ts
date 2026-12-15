@@ -80,13 +80,19 @@ function start() {
 }
 
 describe('shoppingRealtime.subscribe', () => {
-  it('listens to the 4 tables; additions and changes only for this house', () => {
+  it('listens to the 5 tables; additions and changes only for this house', () => {
     start()
     const tables = new Set(fake.listeners.map((l) => l.filter.table))
     expect(tables).toEqual(
-      new Set(['shopping_categories', 'lists', 'list_items', 'products']),
+      new Set([
+        'shopping_categories',
+        'lists',
+        'list_items',
+        'products',
+        'field_definitions',
+      ]),
     )
-    expect(fake.listeners).toHaveLength(12)
+    expect(fake.listeners).toHaveLength(15)
     for (const { filter } of fake.listeners) {
       if (filter.event === 'DELETE') expect(filter.filter).toBeUndefined()
       else expect(filter.filter).toBe(`household_id=eq.${HOUSE}`)

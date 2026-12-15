@@ -12,6 +12,8 @@ export interface CalendarFields {
   color: string
   visibility: CalendarVisibility
   trackDone: boolean
+  /** The template it is linked to. Left out = unchanged (or none when new). */
+  templateId?: string | null
 }
 
 export interface NewCalendar extends CalendarFields {
@@ -28,6 +30,7 @@ function toColumns(changes: CalendarChanges): Record<string, unknown> {
   if (changes.color !== undefined) columns.color = changes.color
   if (changes.visibility !== undefined) columns.visibility = changes.visibility
   if (changes.trackDone !== undefined) columns.track_done = changes.trackDone
+  if (changes.templateId !== undefined) columns.template_id = changes.templateId
   return columns
 }
 

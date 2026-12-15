@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { categoriesRepo } from '@/data/categoriesRepo.ts'
 import { DataError } from '@/data/errors.ts'
+import { fieldDefinitionsRepo } from '@/data/fieldDefinitionsRepo.ts'
 import { listItemsRepo } from '@/data/listItemsRepo.ts'
 import { listsRepo } from '@/data/listsRepo.ts'
 import { localStore, type LocalStore } from '@/data/local/localStore.ts'
@@ -149,12 +150,13 @@ export function useShopping(
       }
       let fresh
       try {
-        const [categories, lists, products] = await Promise.all([
+        const [categories, lists, products, fields] = await Promise.all([
           categoriesRepo.listAll(householdId),
           listsRepo.listAll(householdId),
           productsRepo.listAll(householdId),
+          fieldDefinitionsRepo.listAll(householdId),
         ])
-        fresh = { categories, lists, products }
+        fresh = { categories, lists, products, fields }
       } catch (error) {
         if (cancelled) return
         // Without a connection the copy on the device stays, without errors

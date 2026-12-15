@@ -55,6 +55,7 @@ export function item(
     checkedBy: null,
     checkedAt: null,
     position: 0,
+    customFields: {},
     createdAt: T,
     updatedAt: T,
     ...changes,

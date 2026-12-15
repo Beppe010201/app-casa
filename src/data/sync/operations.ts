@@ -14,6 +14,8 @@ const itemFieldsSchema = z.object({
   unit: z.string().nullable(),
   categoryId: id.nullable(),
   note: z.string().nullable(),
+  /** Values of the list's custom fields (Fase 5; missing in older records). */
+  customFields: z.record(z.string(), z.unknown()).optional(),
 })
 
 export const pendingOperationSchema = z.discriminatedUnion('kind', [
@@ -72,6 +74,12 @@ export const pendingOperationSchema = z.discriminatedUnion('kind', [
     /** Original day of the occurrence. */
     occurrenceKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     done: z.boolean(),
+  }),
+  // Projects: only checking an item works without a connection
+  z.object({
+    kind: z.literal('sectionItem.check'),
+    id,
+    checked: z.boolean(),
   }),
 ])
 

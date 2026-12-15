@@ -11,6 +11,7 @@
 
 import { newId } from '@/lib/ids.ts'
 import type { z } from '@/lib/zod.ts'
+import { fieldRowSchema } from './projectRows.ts'
 import {
   categoryRowSchema,
   itemRowSchema,
@@ -19,6 +20,7 @@ import {
 } from './shoppingRows.ts'
 import { getSupabase } from './supabaseClient.ts'
 import type {
+  FieldDefinition,
   ListItem,
   Product,
   ShoppingCategory,
@@ -30,6 +32,8 @@ interface RowTypes {
   lists: ShoppingList
   items: ListItem
   products: Product
+  /** All custom fields (the Spesa uses those of the lists). */
+  fields: FieldDefinition
 }
 
 export type ShoppingTable = keyof RowTypes
@@ -61,6 +65,7 @@ const SOURCES: {
   { table: 'lists', dbTable: 'lists', schema: listRowSchema },
   { table: 'items', dbTable: 'list_items', schema: itemRowSchema },
   { table: 'products', dbTable: 'products', schema: productRowSchema },
+  { table: 'fields', dbTable: 'field_definitions', schema: fieldRowSchema },
 ]
 
 interface ChangePayload {

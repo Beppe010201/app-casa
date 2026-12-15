@@ -62,6 +62,7 @@ const calendarRow = {
   kind: 'standard',
   owner_id: null,
   track_done: false,
+  template_id: null,
   updated_at: T,
 }
 
@@ -80,6 +81,9 @@ const timedRow = {
   rrule: null,
   rdates: null,
   waste_type_id: null,
+  is_project: false,
+  custom_fields: {},
+  template_id: null,
   created_at: T,
   updated_at: T,
 }
@@ -116,7 +120,23 @@ describe('calendar rows', () => {
       kind: 'standard',
       ownerId: null,
       trackDone: false,
+      templateId: null,
       updatedAt: TZ,
+    })
+  })
+
+  it('a project with its fields and template', () => {
+    const row = {
+      ...allDayRow,
+      rrule: null,
+      is_project: true,
+      custom_fields: { costo: 120 },
+      template_id: NEW_ID,
+    }
+    expect(eventRowSchema.parse(row)).toMatchObject({
+      isProject: true,
+      customFields: { costo: 120 },
+      templateId: NEW_ID,
     })
   })
 

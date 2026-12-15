@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { EVENT_ID, status } from '@/features/calendar/testing/fixtures.ts'
+import {
+  EVENT_ID,
+  sectionItem,
+  status,
+} from '@/features/calendar/testing/fixtures.ts'
 import { item, list, LIST_ID } from '@/features/shopping/testing/fixtures.ts'
 import { DataError, type DataErrorCode } from '../errors.ts'
 import type { PendingOperation } from './operations.ts'
@@ -9,8 +13,9 @@ import {
   sendOperation,
 } from './sendOperation.ts'
 
-const { items, lists, events } = vi.hoisted(() => ({
+const { items, lists, events, sections } = vi.hoisted(() => ({
   events: { setDone: vi.fn() },
+  sections: { setItemChecked: vi.fn() },
   items: {
     add: vi.fn(),
     update: vi.fn(),
@@ -24,6 +29,9 @@ const { items, lists, events } = vi.hoisted(() => ({
 vi.mock('../listItemsRepo.ts', () => ({ listItemsRepo: items }))
 vi.mock('../listsRepo.ts', () => ({ listsRepo: lists }))
 vi.mock('../eventsRepo.ts', () => ({ eventsRepo: events }))
+vi.mock('../projectSectionsRepo.ts', () => ({
+  projectSectionsRepo: sections,
+}))
 
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 const ITEM_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -199,6 +207,30 @@ describe('sendOperation', () => {
     })
     events.setDone.mockRejectedValue(error('not_found'))
     expect(await sendOperation(DONE, 0)).toEqual({
+      kind: 'discard',
+      reason: 'gone',
+    })
+  })
+
+  const CHECK_SECTION_ITEM: PendingOperation = {
+    kind: 'sectionItem.check',
+    id: ITEM_ID,
+    checked: true,
+  }
+
+  it('checks a section item; the answer goes to the section items', async () => {
+    const row = sectionItem(ITEM_ID, 'Valigia', { checked: true })
+    sections.setItemChecked.mockResolvedValue(row)
+    expect(await sendOperation(CHECK_SECTION_ITEM, 0)).toEqual({
+      kind: 'done',
+      change: { table: 'sectionItems', kind: 'upsert', row },
+    })
+    expect(sections.setItemChecked).toHaveBeenCalledWith(ITEM_ID, true)
+  })
+
+  it('a check of an item no longer visible is dropped silently', async () => {
+    sections.setItemChecked.mockRejectedValue(error('not_allowed'))
+    expect(await sendOperation(CHECK_SECTION_ITEM, 0)).toEqual({
       kind: 'discard',
       reason: 'gone',
     })

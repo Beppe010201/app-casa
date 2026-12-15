@@ -4,7 +4,7 @@ import { localStore } from '@/data/local/localStore.ts'
 import { templatesRepo } from '@/data/templatesRepo.ts'
 import type { ListTemplate } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
-import type { ListTemplatePayload } from '@/lib/shopping/templatePayload.ts'
+import type { ListTemplatePayload } from '@/lib/templates/listTemplate.ts'
 import { ShoppingUserContext } from './shoppingUser.ts'
 
 export interface ListTemplatesState {

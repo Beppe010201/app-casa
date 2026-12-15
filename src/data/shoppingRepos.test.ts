@@ -69,6 +69,7 @@ const itemRow = {
   checked: false,
   checked_by: null,
   checked_at: null,
+  custom_fields: {},
   position: 0,
   created_at: T,
   updated_at: T,
@@ -322,23 +323,23 @@ describe('productsRepo', () => {
 })
 
 describe('templatesRepo', () => {
-  it('saves list templates with version 1', async () => {
+  it('saves list templates with version 2', async () => {
     answer = () =>
       ok({
         id: NEW_ID,
         name: 'Settimana',
         description: null,
-        payload: { items: [] },
-        schema_version: 1,
+        payload: { items: [], fields: [] },
+        schema_version: 2,
         updated_at: T,
       })
     const template = await templatesRepo.create({
       householdId: HOUSE,
       name: 'Settimana',
       description: null,
-      content: { items: [] },
+      content: { items: [], fields: [] },
     })
-    expect(template.content).toEqual({ items: [] })
+    expect(template.content).toEqual({ items: [], fields: [] })
     expect(stepArgs(calls[0]!, 'insert')).toEqual([
       {
         id: NEW_ID,
@@ -346,8 +347,8 @@ describe('templatesRepo', () => {
         target_type: 'list',
         name: 'Settimana',
         description: null,
-        payload: { items: [] },
-        schema_version: 1,
+        payload: { items: [], fields: [] },
+        schema_version: 2,
       },
     ])
   })
@@ -362,8 +363,10 @@ describe('templatesRepo', () => {
           categoryId: null,
           categoryName: null,
           note: null,
+          customFields: {},
         },
       ],
+      fields: [],
     }
     expect(
       await codeOf(
@@ -378,7 +381,7 @@ describe('templatesRepo', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('replaces the content with version 1', async () => {
+  it('replaces the content with version 2', async () => {
     const content = {
       items: [
         {
@@ -388,8 +391,10 @@ describe('templatesRepo', () => {
           categoryId: null,
           categoryName: null,
           note: null,
+          customFields: {},
         },
       ],
+      fields: [],
     }
     answer = () =>
       ok({
@@ -397,13 +402,13 @@ describe('templatesRepo', () => {
         name: 'Settimana',
         description: null,
         payload: content,
-        schema_version: 1,
+        schema_version: 2,
         updated_at: T,
       })
     const template = await templatesRepo.replaceContent(NEW_ID, content)
     expect(template.content).toEqual(content)
     expect(stepArgs(calls[0]!, 'update')).toEqual([
-      { payload: content, schema_version: 1 },
+      { payload: content, schema_version: 2 },
     ])
     expect(hasFilter(calls[0]!, 'eq', 'id')).toBe(true)
   })
@@ -411,7 +416,9 @@ describe('templatesRepo', () => {
   it('replacing a template deleted meanwhile → not_found', async () => {
     answer = () => ok(null)
     expect(
-      await codeOf(templatesRepo.replaceContent(NEW_ID, { items: [] })),
+      await codeOf(
+        templatesRepo.replaceContent(NEW_ID, { items: [], fields: [] }),
+      ),
     ).toBe('not_found')
   })
 

@@ -8,6 +8,10 @@ import {
   calendar,
   CANCELLED,
   EVENT_ID,
+  field,
+  project,
+  section,
+  sectionItem,
   status,
   weeklyEvent,
 } from './testing/fixtures.ts'
@@ -23,6 +27,18 @@ const repos = vi.hoisted(() => ({
   },
   profile: { getHiddenCalendars: vi.fn(), setHiddenCalendars: vi.fn() },
   wasteTypes: { listAll: vi.fn() },
+  fields: { listAll: vi.fn() },
+  sections: {
+    listSections: vi.fn(),
+    listItems: vi.fn(),
+    setItemChecked: vi.fn(),
+  },
+}))
+vi.mock('@/data/fieldDefinitionsRepo.ts', () => ({
+  fieldDefinitionsRepo: repos.fields,
+}))
+vi.mock('@/data/projectSectionsRepo.ts', () => ({
+  projectSectionsRepo: repos.sections,
 }))
 vi.mock('@/data/wasteTypesRepo.ts', () => ({
   wasteTypesRepo: repos.wasteTypes,
@@ -38,12 +54,17 @@ const USER = '11111111-1111-4111-8111-111111111111'
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 const HIDDEN_CAL = '55555555-5555-4555-8555-555555555555'
 
+const ITEM_ID = '77777777-0000-4000-8000-000000000001'
+
 const DATA = {
   calendars: [calendar()],
-  events: [weeklyEvent()],
+  events: [weeklyEvent(), project()],
   exceptions: [CANCELLED],
   statuses: [status('2027-01-04', true)],
   wasteTypes: [],
+  fields: [field()],
+  sections: [section()],
+  sectionItems: [sectionItem(ITEM_ID, 'Cambio di residenza')],
 }
 
 function online() {
@@ -52,6 +73,9 @@ function online() {
   repos.events.listExceptions.mockResolvedValue(DATA.exceptions)
   repos.events.listStatuses.mockResolvedValue(DATA.statuses)
   repos.wasteTypes.listAll.mockResolvedValue(DATA.wasteTypes)
+  repos.fields.listAll.mockResolvedValue(DATA.fields)
+  repos.sections.listSections.mockResolvedValue(DATA.sections)
+  repos.sections.listItems.mockResolvedValue(DATA.sectionItems)
   repos.profile.getHiddenCalendars.mockResolvedValue([HIDDEN_CAL])
 }
 
@@ -163,5 +187,48 @@ describe('useCalendars', () => {
     )
     expect(result.current.sync.pending).toEqual([])
     expect((await local.readCalendars())?.statuses).toContainEqual(answer)
+  })
+
+  it('offline: a section item is checked at once and waits in the queue', async () => {
+    const local = localStore.forUser(USER)
+    await local.saveCalendars(DATA)
+    offline()
+
+    const { result } = renderHook(() => useCalendars(USER, HOUSE))
+    await waitFor(() =>
+      expect(result.current.state.sectionItems).toHaveLength(1),
+    )
+    await act(() => result.current.setItemChecked(ITEM_ID, true))
+
+    expect(result.current.state.sectionItems?.[0]).toMatchObject({
+      id: ITEM_ID,
+      checked: true,
+      checkedBy: USER,
+    })
+    expect((await local.readQueue()).queue).toHaveLength(1)
+  })
+
+  it('back online: the queued check is sent and the answer replaces it', async () => {
+    const local = localStore.forUser(USER)
+    await local.saveCalendars(DATA)
+    await local.enqueue(
+      { kind: 'sectionItem.check', id: ITEM_ID, checked: true },
+      '2026-12-10T08:00:00.000Z',
+    )
+    online()
+    const answer = sectionItem(ITEM_ID, 'Cambio di residenza', {
+      checked: true,
+      checkedBy: USER,
+      checkedAt: '2026-12-10T11:00:00.000Z',
+      updatedAt: '2026-12-10T11:00:00.000Z',
+    })
+    repos.sections.setItemChecked.mockResolvedValue(answer)
+
+    const { result } = renderHook(() => useCalendars(USER, HOUSE))
+    await waitFor(() =>
+      expect(result.current.state.sectionItems).toContainEqual(answer),
+    )
+    expect(repos.sections.setItemChecked).toHaveBeenCalledWith(ITEM_ID, true)
+    expect(result.current.sync.pending).toEqual([])
   })
 })

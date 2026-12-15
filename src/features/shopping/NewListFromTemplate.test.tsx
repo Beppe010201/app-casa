@@ -24,6 +24,7 @@ const item = (name: string) => ({
   categoryId: null,
   categoryName: null,
   note: null,
+  customFields: {},
 })
 
 const template = (
@@ -34,8 +35,12 @@ const template = (
 
 const WEEK = template('t-week', 'Settimana', {
   items: [item('Latte'), item('Pane')],
+  fields: [],
 })
-const BBQ = template('t-bbq', 'Grigliata', { items: [item('Carbone')] })
+const BBQ = template('t-bbq', 'Grigliata', {
+  items: [item('Carbone')],
+  fields: [],
+})
 const BROKEN = template('t-broken', 'Vecchio', null)
 
 const apply = vi.fn()

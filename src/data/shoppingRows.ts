@@ -3,14 +3,29 @@
 // the same objects.
 
 import { z } from '@/lib/zod.ts'
-import { readListTemplate } from '@/lib/shopping/templatePayload.ts'
+import { readCalendarTemplate } from '@/lib/templates/calendarTemplate.ts'
+import type { TemplateReadResult } from '@/lib/templates/common.ts'
+import { readEventTemplate } from '@/lib/templates/eventTemplate.ts'
+import { readListTemplate } from '@/lib/templates/listTemplate.ts'
 import type {
+  CalendarTemplate,
+  EventTemplate,
   ListItem,
   ListTemplate,
   Product,
   ShoppingCategory,
   ShoppingList,
+  TemplateOf,
 } from './types.ts'
+
+/** jsonb objects (custom fields): anything else reads as empty. */
+export const jsonObject = z
+  .unknown()
+  .transform((value): Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {},
+  )
 
 /**
  * Any timestamp Postgres may send ("2026-12-08T19:46:54.123456+00:00", or
@@ -36,7 +51,7 @@ export const isoTimestamp = z.string().transform((value, ctx) => {
 })
 
 /** numeric columns: a JSON number, or a text in case the sender keeps precision. */
-const decimal = z
+export const decimal = z
   .union([
     z.number(),
     z
@@ -51,7 +66,7 @@ export const CATEGORY_COLUMNS = 'id, name, icon, color, position, updated_at'
 export const LIST_COLUMNS =
   'id, name, kind, template_id, archived, position, created_at, updated_at'
 export const ITEM_COLUMNS =
-  'id, list_id, name, quantity, unit, category_id, product_id, note, checked, checked_by, checked_at, position, created_at, updated_at'
+  'id, list_id, name, quantity, unit, category_id, product_id, note, checked, checked_by, checked_at, position, custom_fields, created_at, updated_at'
 export const PRODUCT_COLUMNS =
   'id, name, category_id, default_quantity, default_unit, use_count, last_used_at, updated_at'
 export const TEMPLATE_COLUMNS =
@@ -111,6 +126,7 @@ export const itemRowSchema = z
     checked_by: z.uuid().nullable(),
     checked_at: isoTimestamp.nullable(),
     position: z.number().int(),
+    custom_fields: jsonObject,
     created_at: isoTimestamp,
     updated_at: isoTimestamp,
   })
@@ -127,6 +143,7 @@ export const itemRowSchema = z
     checkedBy: row.checked_by,
     checkedAt: row.checked_at,
     position: row.position,
+    customFields: row.custom_fields,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }))
@@ -153,23 +170,37 @@ export const productRowSchema = z
     updatedAt: row.updated_at,
   }))
 
-/** The content is checked separately: a damaged template must not hide the others. */
-export const templateRowSchema = z
-  .object({
-    id: z.uuid(),
-    name: z.string(),
-    description: z.string().nullable(),
-    payload: z.unknown(),
-    schema_version: z.number().int(),
-    updated_at: isoTimestamp,
-  })
-  .transform((row): ListTemplate => {
-    const read = readListTemplate(row.schema_version, row.payload)
-    return {
-      id: row.id,
-      name: row.name,
-      description: row.description,
-      content: read.ok ? read.payload : null,
-      updatedAt: row.updated_at,
-    }
-  })
+/**
+ * A template row of one kind. The content is checked separately: a damaged
+ * template must not hide the others.
+ */
+function templateRowSchemaFor<P>(
+  read: (schemaVersion: number, payload: unknown) => TemplateReadResult<P>,
+) {
+  return z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      description: z.string().nullable(),
+      payload: z.unknown(),
+      schema_version: z.number().int(),
+      updated_at: isoTimestamp,
+    })
+    .transform((row): TemplateOf<P> => {
+      const result = read(row.schema_version, row.payload)
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        content: result.ok ? result.payload : null,
+        updatedAt: row.updated_at,
+      }
+    })
+}
+
+export const templateRowSchema: z.ZodType<ListTemplate> =
+  templateRowSchemaFor(readListTemplate)
+export const eventTemplateRowSchema: z.ZodType<EventTemplate> =
+  templateRowSchemaFor(readEventTemplate)
+export const calendarTemplateRowSchema: z.ZodType<CalendarTemplate> =
+  templateRowSchemaFor(readCalendarTemplate)

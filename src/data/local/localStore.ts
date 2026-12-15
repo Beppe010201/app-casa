@@ -17,12 +17,15 @@ import type {
   Calendar,
   CalendarEvent,
   EventException,
+  FieldDefinition,
   HouseholdWithMembers,
   ListItem,
   OccurrenceStatus,
   ListTemplate,
   Product,
   Profile,
+  ProjectSection,
+  SectionItem,
   ShoppingCategory,
   ShoppingList,
   WasteType,
@@ -32,7 +35,10 @@ import {
   localCategorySchema,
   localEventSchema,
   localExceptionSchema,
+  localFieldSchema,
   localHiddenSchema,
+  localSectionItemSchema,
+  localSectionSchema,
   localStatusSchema,
   localItemSchema,
   localListSchema,
@@ -77,6 +83,10 @@ class LocalDb extends Dexie {
   exceptions!: Table<EventException, string>
   statuses!: Table<OccurrenceStatus, string>
   wasteTypes!: Table<WasteType, string>
+  /** Custom fields of calendars and lists (both sections save all of them). */
+  fields!: Table<FieldDefinition, string>
+  sections!: Table<ProjectSection, string>
+  sectionItems!: Table<SectionItem, string>
   /** Changes waiting for the server, in order (seq given by the database). */
   outbox!: Table<QueuedOperation, number, Omit<QueuedOperation, 'seq'>>
 
@@ -99,6 +109,7 @@ class LocalDb extends Dexie {
       statuses: 'id',
     })
     this.version(4).stores({ wasteTypes: 'id' })
+    this.version(5).stores({ fields: 'id', sections: 'id', sectionItems: 'id' })
   }
 }
 
@@ -111,6 +122,8 @@ export interface ShoppingSnapshot {
   categories: ShoppingCategory[]
   lists: ShoppingList[]
   products: Product[]
+  /** All custom fields (the Spesa uses those of the lists). */
+  fields: FieldDefinition[]
 }
 
 /** What the Calendars and Differenziata sections need, as last read. */
@@ -120,6 +133,9 @@ export interface CalendarSnapshot {
   exceptions: EventException[]
   statuses: OccurrenceStatus[]
   wasteTypes: WasteType[]
+  fields: FieldDefinition[]
+  sections: ProjectSection[]
+  sectionItems: SectionItem[]
 }
 
 export function localDbName(userId: string): string {
@@ -143,6 +159,10 @@ const ORDER = {
     a.position - b.position || byText(a.name, b.name),
   wasteTypes: (a: WasteType, b: WasteType) =>
     a.position - b.position || byText(a.name, b.name),
+  byPosition: (
+    a: { position: number; id: string },
+    b: { position: number; id: string },
+  ) => a.position - b.position || byText(a.id, b.id),
   byId: (a: { id: string }, b: { id: string }) => byText(a.id, b.id),
 }
 
@@ -197,7 +217,19 @@ function storeFor(userId: string, db: LocalDb) {
     db.exceptions,
     db.statuses,
     db.wasteTypes,
+    db.fields,
+    db.sections,
+    db.sectionItems,
   ]
+
+  /** Custom fields; copies saved before Fase 5 have none. */
+  async function readFields(): Promise<FieldDefinition[] | null> {
+    return checked(
+      localFieldSchema,
+      await db.fields.toArray(),
+      ORDER.byPosition,
+    )
+  }
 
   /** Applies a change unless the stored row is newer (inside a transaction). */
   async function putChange(change: SyncedChange): Promise<void> {
@@ -245,8 +277,9 @@ function storeFor(userId: string, db: LocalDb) {
           await db.products.toArray(),
           ORDER.products,
         )
-        if (!categories || !lists || !products) return null
-        return { categories, lists, products }
+        const fields = await readFields()
+        if (!categories || !lists || !products || !fields) return null
+        return { categories, lists, products, fields }
       })
     },
 
@@ -256,6 +289,7 @@ function storeFor(userId: string, db: LocalDb) {
         await replaceRows(db.categories, snapshot.categories)
         await replaceRows(db.lists, snapshot.lists)
         await replaceRows(db.products, snapshot.products)
+        await replaceRows(db.fields, snapshot.fields)
         await dropItemsOfHiddenLists(db)
         await db.meta.put({ key: SHOPPING_KEY, value: true })
       })
@@ -322,9 +356,39 @@ function storeFor(userId: string, db: LocalDb) {
           await db.wasteTypes.toArray(),
           ORDER.wasteTypes,
         )
-        if (!calendars || !events || !exceptions || !statuses || !wasteTypes)
+        // Copies saved before Fase 5 have no fields, sections, items: none
+        const fields = await readFields()
+        const sections = checked(
+          localSectionSchema,
+          await db.sections.toArray(),
+          ORDER.byPosition,
+        )
+        const sectionItems = checked(
+          localSectionItemSchema,
+          await db.sectionItems.toArray(),
+          ORDER.byPosition,
+        )
+        if (
+          !calendars ||
+          !events ||
+          !exceptions ||
+          !statuses ||
+          !wasteTypes ||
+          !fields ||
+          !sections ||
+          !sectionItems
+        )
           return null
-        return { calendars, events, exceptions, statuses, wasteTypes }
+        return {
+          calendars,
+          events,
+          exceptions,
+          statuses,
+          wasteTypes,
+          fields,
+          sections,
+          sectionItems,
+        }
       })
     },
 
@@ -336,6 +400,9 @@ function storeFor(userId: string, db: LocalDb) {
         await replaceRows(db.exceptions, snapshot.exceptions)
         await replaceRows(db.statuses, snapshot.statuses)
         await replaceRows(db.wasteTypes, snapshot.wasteTypes)
+        await replaceRows(db.fields, snapshot.fields)
+        await replaceRows(db.sections, snapshot.sections)
+        await replaceRows(db.sectionItems, snapshot.sectionItems)
         await db.meta.put({ key: CALENDARS_KEY, value: true })
       })
     },

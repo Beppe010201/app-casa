@@ -4,7 +4,7 @@ import {
   itemsFromTemplate,
   readListTemplate,
   templateFromItems,
-} from './templatePayload.ts'
+} from './listTemplate.ts'
 
 const FRUTTA = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -40,6 +40,7 @@ describe('templateFromItems', () => {
         categoryId: FRUTTA.id,
         categoryName: 'Frutta e verdura',
         note: null,
+        customFields: {},
       },
       {
         name: 'Pane',
@@ -48,6 +49,7 @@ describe('templateFromItems', () => {
         categoryId: PANE.id,
         categoryName: 'Pane',
         note: 'integrale',
+        customFields: {},
       },
       {
         name: 'Sale',
@@ -56,6 +58,7 @@ describe('templateFromItems', () => {
         categoryId: null,
         categoryName: null,
         note: null,
+        customFields: {},
       },
     ])
   })
@@ -94,7 +97,7 @@ describe('readListTemplate', () => {
   })
 
   it('refuses unknown versions and malformed content', () => {
-    expect(readListTemplate(2, { items: [] })).toEqual({
+    expect(readListTemplate(3, { items: [] })).toEqual({
       ok: false,
       error: 'unsupported_version',
     })
@@ -116,6 +119,60 @@ describe('readListTemplate', () => {
       ok: false,
       error: 'invalid_content',
     })
+  })
+})
+
+describe('version 2: fields of the list', () => {
+  const fields = [
+    {
+      key: 'marca',
+      label: 'Marca',
+      type: 'text' as const,
+      options: {},
+      required: false,
+    },
+    {
+      key: 'reparto',
+      label: 'Reparto',
+      type: 'single_choice' as const,
+      options: { choices: ['Banco', 'Scaffale'] },
+      required: false,
+    },
+  ]
+
+  it('reads a version 1 template as one without fields and values', () => {
+    const v1 = { ...item('Latte'), categoryName: null }
+    expect(readListTemplate(1, { items: [v1] })).toEqual({
+      ok: true,
+      payload: { fields: [], items: [{ ...v1, customFields: {} }] },
+    })
+  })
+
+  it('keeps the fields and only the values that match them', () => {
+    const payload = templateFromItems(
+      [
+        item('Latte', {
+          customFields: { marca: 'Bio', reparto: 'Altro', vecchio: 1 },
+        }),
+      ],
+      [],
+      fields,
+    )
+    expect(payload.fields).toEqual(fields)
+    expect(payload.items[0]?.customFields).toEqual({ marca: 'Bio' })
+    expect(readListTemplate(2, JSON.parse(JSON.stringify(payload)))).toEqual({
+      ok: true,
+      payload,
+    })
+    expect(itemsFromTemplate(payload, [])[0]?.customFields).toEqual({
+      marca: 'Bio',
+    })
+  })
+
+  it('refuses two fields with the same key', () => {
+    expect(
+      readListTemplate(2, { fields: [fields[0], fields[0]], items: [] }),
+    ).toEqual({ ok: false, error: 'invalid_content' })
   })
 })
 

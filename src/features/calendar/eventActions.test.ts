@@ -43,6 +43,9 @@ const weekly: CalendarEvent = {
   rrule: 'FREQ=WEEKLY;BYDAY=MO',
   rdates: null,
   wasteTypeId: null,
+  isProject: false,
+  customFields: {},
+  templateId: null,
   createdAt: T,
   updatedAt: T,
 }

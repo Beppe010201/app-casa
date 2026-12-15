@@ -13,6 +13,10 @@ import {
   calendar,
   wasteType,
   CANCELLED,
+  field,
+  project,
+  section,
+  sectionItem,
   status,
   weeklyEvent,
 } from '@/features/calendar/testing/fixtures.ts'
@@ -62,8 +66,10 @@ const TEMPLATE: ListTemplate = {
         categoryId: null,
         categoryName: null,
         note: null,
+        customFields: {},
       },
     ],
+    fields: [],
   },
   updatedAt: T,
 }
@@ -72,6 +78,7 @@ const snapshot = {
   categories: [DAIRY, BREAD],
   lists: [list()],
   products: [MILK, EGGS],
+  fields: [],
 }
 
 /** Writes straight into the database, as an older app version could have. */
@@ -121,6 +128,7 @@ describe('local copy: categories, lists and products', () => {
       categories: [BREAD, DAIRY],
       lists: [list()],
       products: [EGGS, MILK],
+      fields: [],
     })
   })
 
@@ -352,6 +360,9 @@ describe('local copy: calendars', () => {
     exceptions: [CANCELLED],
     statuses: [status('2027-01-04', true)],
     wasteTypes: [],
+    fields: [],
+    sections: [],
+    sectionItems: [],
   }
 
   it('is empty before the first save, then gives back everything', async () => {
@@ -433,6 +444,58 @@ describe('local copy: calendars', () => {
     )
   })
 
+  it('keeps fields, sections and their items, in order', async () => {
+    const store = localStore.forUser(ME)
+    const fields = [
+      field({ id: OTHER, key: 'ditta', label: 'Ditta', position: 1 }),
+      field(),
+    ]
+    const sections = [
+      section({ id: OTHER, title: 'Da comprare', type: 'list', position: 1 }),
+      section(),
+    ]
+    const items = [
+      sectionItem(OTHER, 'Cambio di residenza', { position: 1 }),
+      sectionItem(OTHER_LIST, 'Prenotare la ditta', { checked: true }),
+    ]
+    await store.saveCalendars({
+      ...calendars,
+      events: [weeklyEvent(), project()],
+      fields,
+      sections,
+      sectionItems: items,
+    })
+    const read = await store.readCalendars()
+    expect(read?.fields).toEqual([fields[1], fields[0]])
+    expect(read?.sections).toEqual([sections[1], sections[0]])
+    expect(read?.sectionItems).toEqual([items[1], items[0]])
+    expect(read?.events).toEqual([weeklyEvent(), project()])
+  })
+
+  it('the shopping copy keeps the fields too', async () => {
+    const store = localStore.forUser(ME)
+    const listField = field({ calendarId: null, listId: LIST_ID })
+    await store.saveShopping({ ...snapshot, fields: [listField] })
+    expect((await store.readShopping())?.fields).toEqual([listField])
+  })
+
+  it('reads rows saved before Fase 5 with empty fields and no project', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveCalendars(calendars)
+    const {
+      isProject: _p,
+      customFields: _c,
+      templateId: _t,
+      ...oldEvent
+    } = weeklyEvent()
+    const { templateId: _ct, ...oldCalendar } = calendar()
+    await writeRaw(ME, 'events', oldEvent)
+    await writeRaw(ME, 'calendars', oldCalendar)
+    const read = await store.readCalendars()
+    expect(read?.events).toEqual([weeklyEvent()])
+    expect(read?.calendars).toContainEqual(calendar())
+  })
+
   it('keeps the calendar filter', async () => {
     const store = localStore.forUser(ME)
     expect(await store.readHiddenCalendars()).toBeNull()
@@ -468,6 +531,9 @@ describe('local copy: upgrade from version 2 (before the calendars)', () => {
       exceptions: [],
       statuses: [],
       wasteTypes: [],
+      fields: [],
+      sections: [],
+      sectionItems: [],
     })
     expect((await store.readCalendars())?.calendars).toEqual([calendar()])
   })

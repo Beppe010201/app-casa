@@ -19,6 +19,7 @@ const repos = vi.hoisted(() => ({
   categories: { listAll: vi.fn() },
   lists: { listAll: vi.fn(), create: vi.fn(), update: vi.fn() },
   products: { listAll: vi.fn() },
+  fields: { listAll: vi.fn() },
   items: {
     listByList: vi.fn(),
     listByLists: vi.fn(),
@@ -35,6 +36,9 @@ vi.mock('@/data/categoriesRepo.ts', () => ({
 vi.mock('@/data/listsRepo.ts', () => ({ listsRepo: repos.lists }))
 vi.mock('@/data/productsRepo.ts', () => ({ productsRepo: repos.products }))
 vi.mock('@/data/listItemsRepo.ts', () => ({ listItemsRepo: repos.items }))
+vi.mock('@/data/fieldDefinitionsRepo.ts', () => ({
+  fieldDefinitionsRepo: repos.fields,
+}))
 vi.mock('@/data/shoppingRealtime.ts', () => ({
   shoppingRealtime: { subscribe: () => () => undefined },
 }))
@@ -53,6 +57,7 @@ function online() {
   repos.categories.listAll.mockResolvedValue([DAIRY, BREAD])
   repos.lists.listAll.mockResolvedValue([list(), ARCHIVED])
   repos.products.listAll.mockResolvedValue([])
+  repos.fields.listAll.mockResolvedValue([])
   repos.items.listByList.mockResolvedValue([MILK, BREAD_ITEM])
   repos.items.listByLists.mockResolvedValue([MILK, BREAD_ITEM])
 }
@@ -99,6 +104,7 @@ describe('useShopping', () => {
       categories: [DAIRY],
       lists: [list()],
       products: [],
+      fields: [],
     })
     await local.saveItems(LIST_ID, [MILK])
     offline()
@@ -124,7 +130,12 @@ describe('useShopping', () => {
 
   it('offline: a check is shown at once and waits in the queue', async () => {
     const local = localStore.forUser(USER)
-    await local.saveShopping({ categories: [], lists: [list()], products: [] })
+    await local.saveShopping({
+      categories: [],
+      lists: [list()],
+      products: [],
+      fields: [],
+    })
     await local.saveItems(LIST_ID, [MILK])
     offline()
 
@@ -145,7 +156,12 @@ describe('useShopping', () => {
 
   it('back online: the queue is sent and the server answer replaces the local one', async () => {
     const local = localStore.forUser(USER)
-    await local.saveShopping({ categories: [], lists: [list()], products: [] })
+    await local.saveShopping({
+      categories: [],
+      lists: [list()],
+      products: [],
+      fields: [],
+    })
     await local.saveItems(LIST_ID, [MILK])
     await local.enqueue(
       { kind: 'item.check', id: MILK.id, listId: LIST_ID, checked: true },
@@ -175,7 +191,12 @@ describe('useShopping', () => {
 
   it('a list created offline opens empty, ready for items', async () => {
     const local = localStore.forUser(USER)
-    await local.saveShopping({ categories: [], lists: [], products: [] })
+    await local.saveShopping({
+      categories: [],
+      lists: [],
+      products: [],
+      fields: [],
+    })
     offline()
 
     const first = renderHook(() => useShopping(USER, HOUSE, null))
