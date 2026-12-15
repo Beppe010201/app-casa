@@ -33,6 +33,10 @@ export type Route =
   | { name: 'newWasteRule'; typeId: string }
   | { name: 'wasteEvent'; eventId: string; key: LocalDate | null }
   | { name: 'wasteTypes' }
+  /** Projects: the list, one project, a new one. */
+  | { name: 'projects' }
+  | { name: 'project'; eventId: string }
+  | { name: 'newProject' }
 
 /** The screen shown when the address is empty or unknown. */
 export const HOME_ROUTE: Route = { name: 'lists' }
@@ -123,6 +127,14 @@ export function parseHash(hash: string): Route {
   const [section, page, ...rest] = parts
   if (section === 'calendari') return parseCalendar(parts.slice(1))
   if (section === 'differenziata') return parseWaste(parts.slice(1))
+  if (section === 'progetti') {
+    if (rest.length > 0) return HOME_ROUTE
+    if (page === undefined) return { name: 'projects' }
+    if (page === 'nuovo') return { name: 'newProject' }
+    return UUID.test(page)
+      ? { name: 'project', eventId: page.toLowerCase() }
+      : HOME_ROUTE
+  }
   // "#/spesa/<id>/campi" and "#/impostazioni/calendari/<id>/campi"
   if (section === 'spesa' && rest.length === 1 && rest[0] === 'campi') {
     return page !== undefined && UUID.test(page)
@@ -208,11 +220,18 @@ export function hashOf(route: Route): string {
         : `#/differenziata/raccolta/${route.eventId}/${route.key}`
     case 'wasteTypes':
       return '#/impostazioni/differenziata'
+    case 'projects':
+      return '#/progetti'
+    case 'project':
+      return `#/progetti/${route.eventId}`
+    case 'newProject':
+      return '#/progetti/nuovo'
   }
 }
 
 /** Main sections of the menu (each with its icon in NavMenu). */
-export type Section = 'shopping' | 'calendar' | 'waste' | 'settings'
+export type Section =
+  'shopping' | 'calendar' | 'projects' | 'waste' | 'settings'
 
 export function sectionOf(route: Route): Section {
   switch (route.name) {
@@ -229,6 +248,10 @@ export function sectionOf(route: Route): Section {
     case 'newWasteRule':
     case 'wasteEvent':
       return 'waste'
+    case 'projects':
+    case 'project':
+    case 'newProject':
+      return 'projects'
     case 'wasteTypes':
     case 'settings':
     case 'profile':
@@ -283,5 +306,11 @@ export function titleOf(route: Route): string {
       return 'Nuova regola'
     case 'wasteEvent':
       return 'Raccolta'
+    case 'projects':
+      return 'Progetti'
+    case 'project':
+      return 'Progetto'
+    case 'newProject':
+      return 'Nuovo progetto'
   }
 }

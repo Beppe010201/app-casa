@@ -3,6 +3,7 @@ import {
   BinIcon,
   CalendarIcon,
   CartIcon,
+  ClipboardIcon,
   CloseIcon,
   GearIcon,
 } from '@/components/icons.tsx'
@@ -29,6 +30,12 @@ const MAIN: MenuEntry[] = [
     label: 'Calendari',
     icon: <CalendarIcon />,
     route: { name: 'calendar', view: 'agenda', date: null },
+  },
+  {
+    section: 'projects',
+    label: 'Progetti',
+    icon: <ClipboardIcon />,
+    route: { name: 'projects' },
   },
   {
     section: 'waste',

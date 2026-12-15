@@ -16,6 +16,7 @@ import {
   WasteSection,
   WasteTypesSettingsSection,
 } from '@/features/waste/WasteSection.tsx'
+import { ProjectsSection } from '@/features/projects/ProjectsSection.tsx'
 import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
 import { InviteSection } from '@/features/invites/InviteSection.tsx'
 import { ProfileSection } from '@/features/profile/ProfileSection.tsx'
@@ -134,6 +135,16 @@ export function AppShell({
                 route.name === 'newWasteRule' ||
                 route.name === 'wasteEvent') && (
                 <WasteSection
+                  userId={user.id}
+                  householdId={household.household.id}
+                  route={route}
+                  members={household.members}
+                />
+              )}
+              {(route.name === 'projects' ||
+                route.name === 'project' ||
+                route.name === 'newProject') && (
+                <ProjectsSection
                   userId={user.id}
                   householdId={household.household.id}
                   route={route}

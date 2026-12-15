@@ -37,6 +37,9 @@ const ALL_ROUTES: Route[] = [
   { name: 'wasteTypes' },
   { name: 'listFields', listId: LIST },
   { name: 'calendarFields', calendarId: EVENT },
+  { name: 'projects' },
+  { name: 'project', eventId: EVENT },
+  { name: 'newProject' },
 ]
 
 describe('parseHash', () => {
@@ -87,6 +90,11 @@ describe('parseHash', () => {
     ['#/spesa/x/campi', HOME_ROUTE],
     ['#/impostazioni/calendari/x/campi', HOME_ROUTE],
     [`#/impostazioni/calendari/${EVENT}`, HOME_ROUTE],
+    ['#/progetti', { name: 'projects' }],
+    ['#/progetti/nuovo', { name: 'newProject' }],
+    [`#/progetti/${EVENT.toUpperCase()}`, { name: 'project', eventId: EVENT }],
+    ['#/progetti/x', HOME_ROUTE],
+    [`#/progetti/${EVENT}/altro`, HOME_ROUTE],
   ])('%s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route)
   })
@@ -153,6 +161,9 @@ describe('hashOf, sectionOf, titleOf', () => {
       'settings',
       'shopping',
       'settings',
+      'projects',
+      'projects',
+      'projects',
     ])
     expect(ALL_ROUTES.map(titleOf)).toEqual([
       'Spesa',
@@ -180,6 +191,9 @@ describe('hashOf, sectionOf, titleOf', () => {
       'Differenziata',
       'Campi delle voci',
       'Campi degli eventi',
+      'Progetti',
+      'Progetto',
+      'Nuovo progetto',
     ])
   })
 })

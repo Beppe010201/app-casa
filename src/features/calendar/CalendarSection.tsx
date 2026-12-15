@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { hashOf, type Route } from '@/app/routes.ts'
 import { Notice } from '@/components/Notice.tsx'
 import { OnlineOnly } from '@/components/OnlineOnly.tsx'
-import type { Member } from '@/data/types.ts'
+import type { Member, SectionItem } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { FieldsEditor } from '@/features/fields/FieldsEditor.tsx'
 import { calendarFields } from '@/features/fields/fieldsOf.ts'
@@ -34,7 +34,7 @@ export function CalendarSection({
   members,
 }: CalendarSectionProps) {
   const calendars = useCalendars(userId, householdId)
-  const { state, apply, setHidden, setDone } = calendars
+  const { state, apply, setHidden, setDone, setItemChecked } = calendars
   const [doneFailure, setDoneFailure] = useState<string>()
 
   // "‹ Calendario" on an event page goes back to the view seen last
@@ -61,6 +61,13 @@ export function CalendarSection({
         {status}
         <CalendarLoading state={state} />
       </div>
+    )
+  }
+
+  function checkItem(item: SectionItem, checked: boolean) {
+    setDoneFailure(undefined)
+    setItemChecked(item.id, checked).catch((error) =>
+      setDoneFailure(errorMessage(error)),
     )
   }
 
@@ -104,6 +111,9 @@ export function CalendarSection({
           onToggleDone={toggleDone}
           wasteTypes={state.wasteTypes}
           fields={state.fields}
+          sections={state.sections}
+          sectionItems={state.sectionItems}
+          onCheckItem={checkItem}
         />
       )}
     </div>

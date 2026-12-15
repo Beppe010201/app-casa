@@ -132,6 +132,14 @@ export const PlusIcon = () => (
 )
 
 /** A bin: the Differenziata section. */
+/** A clipboard with ticks: projects. */
+export const ClipboardIcon = () => (
+  <Icon>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M14 10.5h2M14 16.5h2" />
+  </Icon>
+)
+
 export const BinIcon = () => (
   <Icon>
     <path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15" />

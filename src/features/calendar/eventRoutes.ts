@@ -17,3 +17,12 @@ export function calendarRoutes(): EventRoutes {
     event: (eventId, key) => ({ name: 'event', eventId, key }),
   }
 }
+
+/** From the Progetti section: back to the list of projects. */
+export function projectRoutes(): EventRoutes {
+  return {
+    back: { name: 'projects' },
+    backLabel: 'Progetti',
+    event: (eventId) => ({ name: 'project', eventId }),
+  }
+}

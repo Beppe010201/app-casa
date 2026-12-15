@@ -11,11 +11,14 @@ import type {
   CalendarEvent,
   FieldDefinition,
   Member,
+  ProjectSection,
+  SectionItem,
   WasteType,
 } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
 import { CustomFieldRows } from '@/features/fields/CustomFieldValues.tsx'
 import { calendarFields } from '@/features/fields/fieldsOf.ts'
+import { ProjectSections } from '@/features/projects/ProjectSections.tsx'
 import { describeRRule } from '@/lib/recurrence/describe.ts'
 import {
   firstOccurrenceKey,
@@ -37,6 +40,7 @@ import {
   onlyTimingChanged,
   restoreOccurrence,
   saveEvent,
+  setProject,
   type Scope,
 } from './eventActions.ts'
 import { EventForm } from './EventForm.tsx'
@@ -99,6 +103,8 @@ interface NewEventPageProps {
   wasteTypes?: readonly WasteType[]
   /** Custom fields of all the calendars. */
   fields?: readonly FieldDefinition[]
+  /** A new project: no repetition, opened on its page once made. */
+  project?: boolean
   routes?: EventRoutes
 }
 
@@ -110,6 +116,7 @@ export function NewEventPage({
   initialForm,
   wasteTypes,
   fields = [],
+  project = false,
   routes = calendarRoutes(),
 }: NewEventPageProps) {
   const [form, setForm] = useState(
@@ -135,7 +142,9 @@ export function NewEventPage({
     setErrors({})
     setBusy(true)
     try {
-      const changes = await createEvent(householdId, parsed.data)
+      const changes = project
+        ? await createEvent(householdId, parsed.data, { isProject: true })
+        : await createEvent(householdId, parsed.data)
       changes.forEach(apply)
       const created = changes[0]
       navigate(
@@ -153,11 +162,21 @@ export function NewEventPage({
   return (
     <div className="flex flex-col gap-4">
       <BackLink routes={routes} />
-      <OnlineOnly what={waste ? 'aggiungere regole' : 'creare eventi'}>
+      <OnlineOnly
+        what={
+          waste
+            ? 'aggiungere regole'
+            : project
+              ? 'creare progetti'
+              : 'creare eventi'
+        }
+      >
         <form
           onSubmit={save}
           noValidate
-          aria-label={waste ? 'Nuova regola' : 'Nuovo evento'}
+          aria-label={
+            waste ? 'Nuova regola' : project ? 'Nuovo progetto' : 'Nuovo evento'
+          }
           className="flex flex-col gap-4"
         >
           <EventForm
@@ -167,11 +186,16 @@ export function NewEventPage({
             calendars={calendars}
             wasteTypes={wasteTypes}
             fields={fields}
+            hideRepeat={project}
           />
           {failure && <Notice kind="error">{failure}</Notice>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" busy={busy}>
-              {waste ? 'Aggiungi regola' : 'Aggiungi evento'}
+              {waste
+                ? 'Aggiungi regola'
+                : project
+                  ? 'Crea progetto'
+                  : 'Aggiungi evento'}
             </Button>
             <Button
               variant="secondary"
@@ -203,6 +227,10 @@ interface EventPageProps {
   wasteTypes?: readonly WasteType[]
   /** Custom fields of all the calendars. */
   fields?: readonly FieldDefinition[]
+  /** Sections and their items (projects), and checking an item. */
+  sections?: readonly ProjectSection[]
+  sectionItems?: readonly SectionItem[]
+  onCheckItem?: (item: SectionItem, checked: boolean) => void
   routes?: EventRoutes
 }
 
@@ -284,6 +312,9 @@ function OccurrencePage({
   onToggleDone,
   wasteTypes,
   fields = [],
+  sections = [],
+  sectionItems = [],
+  onCheckItem = () => undefined,
   routes,
   event,
   occurrence,
@@ -304,6 +335,10 @@ function OccurrencePage({
   const series = event.rrule !== null
   const chosenDates = event.rrule === null && event.rdates !== null
   const opened = { key: occurrence.key, timing: shown }
+  // Only an event that does not repeat can be a project
+  const canBeProject =
+    !event.isProject && !series && !chosenDates && event.wasteTypeId === null
+  const hasSections = sections.some((section) => section.eventId === event.id)
 
   async function run(work: () => Promise<CalendarChange[]>, after: () => void) {
     setFailure(undefined)
@@ -402,6 +437,7 @@ function OccurrencePage({
               calendars={rows.calendars}
               wasteTypes={wasteTypes}
               fields={fields}
+              hideRepeat={event.isProject}
             />
             {failure && <Notice kind="error">{failure}</Notice>}
             {mode.kind === 'chooseSave' ? (
@@ -459,6 +495,11 @@ function OccurrencePage({
             {calendar.name}
             {calendar.visibility === 'private' && ' (personale)'}
           </span>
+          {event.isProject && (
+            <span>
+              <span aria-hidden="true">· 📋 </span>Progetto
+            </span>
+          )}
         </p>
       </div>
 
@@ -521,6 +562,17 @@ function OccurrencePage({
         </div>
       )}
 
+      {event.isProject && (
+        <ProjectSections
+          householdId={householdId}
+          project={event}
+          sections={sections}
+          items={sectionItems}
+          apply={apply}
+          onCheck={onCheckItem}
+        />
+      )}
+
       {failure && <Notice kind="error">{failure}</Notice>}
 
       <OnlineOnly what="modificare o eliminare gli eventi">
@@ -542,7 +594,9 @@ function OccurrencePage({
               className="flex flex-col gap-3 rounded-lg bg-red-50 p-3 ring-1 ring-red-200"
             >
               <p className="text-sm text-red-900">
-                Eliminare l’evento “{event.title}”?
+                {event.isProject
+                  ? `Eliminare il progetto “${event.title}” con tutte le sue sezioni e voci? Non si può annullare.`
+                  : `Eliminare l’evento “${event.title}”?`}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -577,6 +631,34 @@ function OccurrencePage({
                 }
               >
                 Rimetti all’orario della serie
+              </Button>
+            )}
+            {canBeProject && (
+              <Button
+                variant="secondary"
+                busy={busy}
+                onClick={() =>
+                  void run(
+                    () => setProject(event, true),
+                    () => setBusy(false),
+                  )
+                }
+              >
+                Trasforma in progetto
+              </Button>
+            )}
+            {event.isProject && !hasSections && (
+              <Button
+                variant="secondary"
+                busy={busy}
+                onClick={() =>
+                  void run(
+                    () => setProject(event, false),
+                    () => setBusy(false),
+                  )
+                }
+              >
+                Non è più un progetto
               </Button>
             )}
             <Button

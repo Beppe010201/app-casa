@@ -71,6 +71,13 @@ export function OccurrenceRow({
                 <span className="sr-only">(si ripete)</span>
               </span>
             )}
+            {event.isProject && (
+              <span title="Progetto">
+                {' '}
+                <span aria-hidden="true">📋</span>
+                <span className="sr-only">(progetto)</span>
+              </span>
+            )}
           </span>
           <span className="text-sm text-slate-600">
             {time}

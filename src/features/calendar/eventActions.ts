@@ -96,8 +96,10 @@ const upsertStatus = (row: OccurrenceStatus): CalendarChange => ({
 export async function createEvent(
   householdId: string,
   values: EventFormValues,
+  options: { isProject?: boolean } = {},
 ): Promise<CalendarChange[]> {
   const saved = await eventsRepo.create({
+    ...(options.isProject ? { isProject: true } : {}),
     householdId,
     calendarId: values.calendarId,
     wasteTypeId: values.wasteTypeId,
@@ -360,6 +362,18 @@ export async function deleteEvent({
   }
   const ended = await eventsRepo.update(event.id, { rrule: split.before })
   return [upsertEvent(ended)]
+}
+
+/**
+ * An event that does not repeat becomes a project (sections can be added),
+ * or a project without sections goes back to an ordinary event.
+ */
+export async function setProject(
+  event: CalendarEvent,
+  isProject: boolean,
+): Promise<CalendarChange[]> {
+  const saved = await eventsRepo.update(event.id, { isProject })
+  return [upsertEvent(saved)]
 }
 
 /** A moved occurrence goes back to the time of the series. */
