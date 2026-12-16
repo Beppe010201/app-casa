@@ -3,10 +3,23 @@ import { Button } from '@/components/Button.tsx'
 import { Notice } from '@/components/Notice.tsx'
 import { NeedsConnection } from '@/components/OnlineOnly.tsx'
 import { TextField } from '@/components/TextField.tsx'
-import { templatesRepo } from '@/data/templatesRepo.ts'
+import {
+  calendarTemplatesRepo,
+  eventTemplatesRepo,
+  templatesRepo,
+} from '@/data/templatesRepo.ts'
 import type { ShoppingChange } from '@/data/shoppingRealtime.ts'
 import type { ListTemplate, ShoppingCategory } from '@/data/types.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
+import {
+  CalendarTemplateDetails,
+  EventTemplateDetails,
+} from '@/features/templates/TemplateDetails.tsx'
+import { TemplatesGroup } from '@/features/templates/TemplatesGroup.tsx'
+import {
+  calendarTemplateSummary,
+  eventTemplateSummary,
+} from '@/features/templates/templateSummaries.ts'
 import { formatAmount } from '@/lib/shopping/quantity.ts'
 import { useOnline } from '@/lib/useOnline.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
@@ -27,8 +40,9 @@ interface TemplatesScreenProps {
 }
 
 /**
- * Settings → Modelli: one page, templates grouped by type (lists only, for
- * now). Items are read-only here: a template changes from a list.
+ * Settings → Modelli: one page, templates grouped by type (lists, events and
+ * projects, calendars). The content is read-only here: a template changes
+ * from where it was saved ("Aggiorna il modello").
  */
 export function TemplatesScreen({
   householdId,
@@ -43,7 +57,7 @@ export function TemplatesScreen({
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <NeedsConnection what="creare liste dai modelli o modificarli" />
+      <NeedsConnection what="creare liste dai modelli o modificare i modelli" />
       <section
         aria-labelledby="templates-lists"
         className="flex flex-col gap-3"
@@ -89,6 +103,24 @@ export function TemplatesScreen({
           </ul>
         )}
       </section>
+      <TemplatesGroup
+        repo={eventTemplatesRepo}
+        householdId={householdId}
+        title="Eventi e progetti"
+        empty="Nessun modello di evento o di progetto. Per crearne uno apri un evento o un progetto, poi “Salva come modello”."
+        summary={eventTemplateSummary}
+        details={(content) => <EventTemplateDetails content={content} />}
+        keepsOnDelete="Gli eventi e i progetti creati da questo modello restano."
+      />
+      <TemplatesGroup
+        repo={calendarTemplatesRepo}
+        householdId={householdId}
+        title="Calendari"
+        empty="Nessun modello di calendario. Per crearne uno vai in Impostazioni → Calendari, modifica un calendario, poi “Salva come modello”."
+        summary={calendarTemplateSummary}
+        details={(content) => <CalendarTemplateDetails content={content} />}
+        keepsOnDelete="I calendari creati da questo modello restano."
+      />
     </div>
   )
 }

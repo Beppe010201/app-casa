@@ -8,7 +8,13 @@ import { Notice } from '@/components/Notice.tsx'
 import type { CalendarChange } from '@/data/calendarRealtime.ts'
 import { calendarsRepo } from '@/data/calendarsRepo.ts'
 import type { Calendar, CalendarEvent, FieldDefinition } from '@/data/types.ts'
+import { calendarTemplatesRepo } from '@/data/templatesRepo.ts'
 import { errorMessage } from '@/features/errorMessages.ts'
+import { calendarFields } from '@/features/fields/fieldsOf.ts'
+import { CalendarFromTemplate } from '@/features/templates/CalendarFromTemplate.tsx'
+import { linkCalendarTemplate } from '@/features/templates/fromTemplate.ts'
+import { TemplateActions } from '@/features/templates/TemplateActions.tsx'
+import { templateFromCalendar } from '@/lib/templates/calendarTemplate.ts'
 import { sortCategories } from '@/lib/shopping/grouping.ts'
 import { moveRow } from '@/lib/shopping/ordering.ts'
 import { CalendarEditor } from './CalendarEditor.tsx'
@@ -45,7 +51,7 @@ export function CalendarsScreen({
   apply,
   reload,
 }: CalendarsScreenProps) {
-  const [editing, setEditing] = useState<string | 'new'>()
+  const [editing, setEditing] = useState<string | 'new' | 'fromTemplate'>()
   const [failure, setFailure] = useState<string>()
   const [announcement, setAnnouncement] = useState('')
   const [focusAfterMove, setFocusAfterMove] = useState<{
@@ -124,15 +130,41 @@ export function CalendarsScreen({
         {ordered.map((calendar, index) => (
           <li key={calendar.id}>
             {editing === calendar.id ? (
-              <CalendarEditor
-                householdId={householdId}
-                calendar={calendar}
-                calendars={calendars}
-                eventCount={eventCount(calendar.id)}
-                apply={apply}
-                onClose={() => setEditing(undefined)}
-                onDone={setAnnouncement}
-              />
+              <div className="flex flex-col gap-3">
+                <CalendarEditor
+                  householdId={householdId}
+                  calendar={calendar}
+                  calendars={calendars}
+                  eventCount={eventCount(calendar.id)}
+                  apply={apply}
+                  onClose={() => setEditing(undefined)}
+                  onDone={setAnnouncement}
+                />
+                {calendar.kind !== 'waste' && (
+                  // Outside the form of the editor: it has its own form
+                  <TemplateActions
+                    repo={calendarTemplatesRepo}
+                    householdId={householdId}
+                    originId={calendar.templateId}
+                    defaultName={calendar.name}
+                    content={() =>
+                      templateFromCalendar(
+                        calendar,
+                        calendarFields(fields, calendar.id),
+                      )
+                    }
+                    keeps="Il modello ricorda emoji, colore, “Eventi da spuntare” e i campi degli eventi, come sono salvati ora. Gli eventi non entrano nel modello."
+                    updateQuestion={(name) =>
+                      `Sovrascrivere il modello “${name}” con questo calendario così com’è salvato ora?`
+                    }
+                    link={async (template) =>
+                      apply(
+                        await linkCalendarTemplate(calendar.id, template.id),
+                      )
+                    }
+                  />
+                )}
+              </div>
             ) : (
               <div className="flex flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 hover:bg-slate-50">
                 <span className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center gap-x-2 py-1">
@@ -207,14 +239,26 @@ export function CalendarsScreen({
           onClose={() => setEditing(undefined)}
           onDone={setAnnouncement}
         />
+      ) : editing === 'fromTemplate' ? (
+        <CalendarFromTemplate
+          householdId={householdId}
+          calendars={calendars}
+          apply={apply}
+          onClose={() => setEditing(undefined)}
+          onDone={setAnnouncement}
+        />
       ) : (
-        <Button
-          variant="secondary"
-          className="self-start"
-          onClick={() => setEditing('new')}
-        >
-          Nuovo calendario
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setEditing('new')}>
+            Nuovo calendario
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => setEditing('fromTemplate')}
+          >
+            Nuovo calendario da modello
+          </Button>
+        </div>
       )}
     </div>
   )

@@ -10,7 +10,21 @@ const repo = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
 }))
-vi.mock('@/data/templatesRepo.ts', () => ({ templatesRepo: repo }))
+const eventRepo = vi.hoisted(() => ({
+  listAll: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+}))
+const calendarRepo = vi.hoisted(() => ({
+  listAll: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+}))
+vi.mock('@/data/templatesRepo.ts', () => ({
+  templatesRepo: repo,
+  eventTemplatesRepo: eventRepo,
+  calendarTemplatesRepo: calendarRepo,
+}))
 const make = vi.hoisted(() => ({ createListFromTemplate: vi.fn() }))
 vi.mock('./listFromTemplate.ts', () => make)
 const route = vi.hoisted(() => ({ navigate: vi.fn() }))
@@ -89,14 +103,18 @@ const card = (name: string) => screen.getByRole('article', { name })
 const cardNames = () =>
   screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  eventRepo.listAll.mockResolvedValue([])
+  calendarRepo.listAll.mockResolvedValue([])
+})
 afterEach(cleanup)
 
 describe('TemplatesScreen', () => {
   it('without templates, says how to make one', async () => {
     repo.listAll.mockResolvedValue([])
     show()
-    expect(await screen.findByText(/Salva come modello/)).toBeTruthy()
+    expect(await screen.findByText(/apri una lista/)).toBeTruthy()
   })
 
   it('list templates by name, with description and item count', async () => {
@@ -229,5 +247,103 @@ describe('TemplatesScreen', () => {
     expect(
       await screen.findByRole('article', { name: 'Grigliata' }),
     ).toBeTruthy()
+  })
+
+  it('groups events and projects, and calendars, with their content', async () => {
+    repo.listAll.mockResolvedValue([])
+    eventRepo.listAll.mockResolvedValue([
+      {
+        id: 't-move',
+        name: 'Trasloco',
+        description: null,
+        content: {
+          event: {
+            title: 'Trasloco',
+            description: null,
+            color: null,
+            calendarId: null,
+            calendarName: 'Casa',
+            allDay: true,
+            days: 3,
+            startTime: null,
+            minutes: null,
+            rrule: null,
+            isProject: true,
+          },
+          customFields: {},
+          sections: [
+            {
+              title: 'Da comprare',
+              type: 'list',
+              body: null,
+              items: [{ text: 'Scatoloni', quantity: 20, unit: null }],
+            },
+          ],
+        },
+        updatedAt: T,
+      },
+    ])
+    calendarRepo.listAll.mockResolvedValue([
+      {
+        id: 't-fix',
+        name: 'Manutenzioni',
+        description: null,
+        content: {
+          calendar: { icon: '🔧', color: '#2563eb', trackDone: true },
+          fields: [
+            {
+              key: 'costo',
+              label: 'Costo',
+              type: 'number',
+              required: false,
+              options: { unit: '€' },
+            },
+          ],
+        },
+        updatedAt: T,
+      },
+    ])
+    show()
+    const move = await screen.findByRole('article', { name: 'Trasloco' })
+    expect(
+      screen.getByRole('heading', { name: 'Eventi e progetti', level: 3 }),
+    ).toBeTruthy()
+    expect(within(move).getByText('Progetto · Casa · 1 sezione')).toBeTruthy()
+    await userEvent.click(
+      within(move).getByRole('button', { name: 'Mostra il contenuto' }),
+    )
+    expect(within(move).getByText('Da comprare')).toBeTruthy()
+    expect(within(move).getByText(/Scatoloni/)).toBeTruthy()
+
+    const fix = await screen.findByRole('article', { name: 'Manutenzioni' })
+    expect(
+      within(fix).getByText('🔧 · eventi da spuntare · 1 campo'),
+    ).toBeTruthy()
+  })
+
+  it('deletes an event template after asking', async () => {
+    repo.listAll.mockResolvedValue([])
+    eventRepo.listAll.mockResolvedValue([
+      {
+        id: 't-old',
+        name: 'Vecchio',
+        description: null,
+        content: null,
+        updatedAt: T,
+      },
+    ])
+    eventRepo.remove.mockResolvedValue(undefined)
+    show()
+    const old = await screen.findByRole('article', { name: 'Vecchio' })
+    expect(within(old).queryByRole('button', { name: 'Modifica' })).toBeNull()
+    await userEvent.click(within(old).getByRole('button', { name: 'Elimina' }))
+    expect(
+      screen.getByText(
+        /Gli eventi e i progetti creati da questo modello restano/,
+      ),
+    ).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }))
+    expect(eventRepo.remove).toHaveBeenCalledWith('t-old')
+    expect(screen.queryByRole('article', { name: 'Vecchio' })).toBeNull()
   })
 })

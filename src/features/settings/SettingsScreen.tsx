@@ -58,7 +58,7 @@ function entries(isOwner: boolean): SettingsEntry[] {
     },
     {
       label: 'Modelli',
-      description: 'Liste pronte da riusare',
+      description: 'Liste, eventi, progetti e calendari pronti da riusare',
       icon: <TemplateIcon />,
       route: { name: 'templates' },
     },

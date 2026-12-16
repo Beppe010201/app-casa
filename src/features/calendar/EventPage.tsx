@@ -19,6 +19,19 @@ import { errorMessage } from '@/features/errorMessages.ts'
 import { CustomFieldRows } from '@/features/fields/CustomFieldValues.tsx'
 import { calendarFields } from '@/features/fields/fieldsOf.ts'
 import { ProjectSections } from '@/features/projects/ProjectSections.tsx'
+import { eventTemplatesRepo } from '@/data/templatesRepo.ts'
+import { TemplateActions } from '@/features/templates/TemplateActions.tsx'
+import {
+  EventTemplatePicker,
+  type PickedEventTemplate,
+} from '@/features/templates/EventTemplatePicker.tsx'
+import {
+  createEventFromTemplate,
+  formFromEventTemplate,
+  linkEventTemplate,
+  sectionDrafts,
+} from '@/features/templates/fromTemplate.ts'
+import { templateFromEvent } from '@/lib/templates/eventTemplate.ts'
 import { describeRRule } from '@/lib/recurrence/describe.ts'
 import {
   firstOccurrenceKey,
@@ -26,7 +39,7 @@ import {
   type SeriesInput,
   type Timing,
 } from '@/lib/recurrence/expand.ts'
-import type { LocalDate } from '@/lib/recurrence/localDate.ts'
+import { isLocalDate, type LocalDate } from '@/lib/recurrence/localDate.ts'
 import { instantToZoned, todayIn } from '@/lib/recurrence/zoned.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
 import {
@@ -123,9 +136,24 @@ export function NewEventPage({
     () => initialForm ?? newEventForm(date ?? todayIn(), calendars),
   )
   const waste = form.wasteTypeId !== ''
+  const [picked, setPicked] = useState<PickedEventTemplate | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string>()
   const [busy, setBusy] = useState(false)
+
+  function pick(template: PickedEventTemplate | null) {
+    // The day already chosen in the form, if valid
+    const day = isLocalDate(form.startDate)
+      ? form.startDate
+      : (date ?? todayIn())
+    setPicked(template)
+    setErrors({})
+    setForm(
+      template
+        ? formFromEventTemplate(template.content, day, calendars, fields)
+        : (initialForm ?? newEventForm(day, calendars)),
+    )
+  }
 
   if (!waste && !calendars.some((c) => c.kind === 'standard')) {
     return <NoCalendars />
@@ -142,9 +170,17 @@ export function NewEventPage({
     setErrors({})
     setBusy(true)
     try {
-      const changes = project
-        ? await createEvent(householdId, parsed.data, { isProject: true })
-        : await createEvent(householdId, parsed.data)
+      const changes = picked
+        ? await createEventFromTemplate({
+            householdId,
+            templateId: picked.id,
+            values: parsed.data,
+            isProject: project,
+            sections: picked.content.sections,
+          })
+        : project
+          ? await createEvent(householdId, parsed.data, { isProject: true })
+          : await createEvent(householdId, parsed.data)
       changes.forEach(apply)
       const created = changes[0]
       navigate(
@@ -179,6 +215,14 @@ export function NewEventPage({
           }
           className="flex flex-col gap-4"
         >
+          {!waste && (
+            <EventTemplatePicker
+              householdId={householdId}
+              project={project}
+              pickedId={picked?.id ?? null}
+              onPick={pick}
+            />
+          )}
           <EventForm
             form={form}
             onChange={setForm}
@@ -670,6 +714,33 @@ function OccurrencePage({
               Elimina
             </Button>
           </div>
+        )}
+        {mode.kind === 'view' && event.wasteTypeId === null && (
+          <TemplateActions
+            repo={eventTemplatesRepo}
+            householdId={householdId}
+            originId={event.templateId}
+            defaultName={event.title}
+            content={() =>
+              templateFromEvent(
+                event,
+                calendar.name,
+                eventFields,
+                sectionDrafts(event.id, sections, sectionItems),
+              )
+            }
+            keeps={
+              event.isProject
+                ? 'Il modello ricorda titolo, calendario, orari, campi e sezioni con le loro voci, senza le spunte e senza la data.'
+                : 'Il modello ricorda titolo, calendario, orari, ripetizione e campi, senza la data.'
+            }
+            updateQuestion={(name) =>
+              `Sovrascrivere il modello “${name}” con ${event.isProject ? 'questo progetto' : 'questo evento'} così com’è ora?`
+            }
+            link={async (template) =>
+              apply(await linkEventTemplate(event.id, template.id))
+            }
+          />
         )}
       </OnlineOnly>
     </div>

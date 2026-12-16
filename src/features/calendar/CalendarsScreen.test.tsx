@@ -16,6 +16,20 @@ const repo = vi.hoisted(() => ({
 }))
 vi.mock('@/data/calendarsRepo.ts', () => ({ calendarsRepo: repo }))
 
+const templates = vi.hoisted(() => ({
+  listAll: vi.fn(),
+  create: vi.fn(),
+  replaceContent: vi.fn(),
+}))
+vi.mock('@/data/templatesRepo.ts', () => ({
+  calendarTemplatesRepo: templates,
+}))
+const fromTemplate = vi.hoisted(() => ({
+  createCalendarFromTemplate: vi.fn(),
+  linkCalendarTemplate: vi.fn(),
+}))
+vi.mock('@/features/templates/fromTemplate.ts', () => fromTemplate)
+
 const T = '2026-12-10T10:00:00.000Z'
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 
@@ -94,6 +108,7 @@ const names = () =>
 beforeEach(() => {
   vi.resetAllMocks()
   repo.setPositions.mockResolvedValue(undefined)
+  templates.listAll.mockResolvedValue([])
 })
 afterEach(cleanup)
 
@@ -218,5 +233,129 @@ describe('CalendarsScreen', () => {
       within(form).queryByRole('button', { name: 'Elimina calendario' }),
     ).toBeNull()
     expect(within(form).getByLabelText(/Eventi da spuntare/)).toBeTruthy()
+  })
+})
+
+describe('calendar templates', () => {
+  const fixes = {
+    id: 't-fix',
+    name: 'Manutenzioni',
+    description: null,
+    content: {
+      calendar: { icon: '🔧', color: '#2563eb', trackDone: true },
+      fields: [
+        {
+          key: 'costo',
+          label: 'Costo',
+          type: 'number' as const,
+          required: false,
+          options: { unit: '€' },
+        },
+      ],
+    },
+    updatedAt: T,
+  }
+
+  it('"Nuovo calendario da modello": template, name and who sees it', async () => {
+    templates.listAll.mockResolvedValue([fixes])
+    fromTemplate.createCalendarFromTemplate.mockResolvedValue([
+      {
+        table: 'calendars',
+        kind: 'upsert',
+        row: calendar('c', 'Manutenzioni auto', 2, { templateId: 't-fix' }),
+      },
+    ])
+    render(<Harness />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Nuovo calendario da modello' }),
+    )
+    const form = await screen.findByRole('form', {
+      name: 'Nuovo calendario da modello',
+    })
+    await userEvent.selectOptions(
+      within(form).getByLabelText('Modello'),
+      't-fix',
+    )
+    expect(within(form).getByText('Campi: Costo.')).toBeTruthy()
+    const name = within(form).getByLabelText('Nome') as HTMLInputElement
+    expect(name.value).toBe('Manutenzioni')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Manutenzioni auto')
+    await userEvent.selectOptions(
+      within(form).getByLabelText('Chi lo vede'),
+      'private',
+    )
+    await userEvent.click(
+      within(form).getByRole('button', { name: 'Crea calendario' }),
+    )
+    expect(fromTemplate.createCalendarFromTemplate).toHaveBeenCalledWith({
+      householdId: HOUSE,
+      templateId: 't-fix',
+      content: fixes.content,
+      name: 'Manutenzioni auto',
+      visibility: 'private',
+      position: 2,
+    })
+    expect(names()).toEqual(['Casa', 'Lavoro', 'Manutenzioni auto'])
+  })
+
+  it('refuses the name of a calendar already there', async () => {
+    templates.listAll.mockResolvedValue([fixes])
+    render(<Harness />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Nuovo calendario da modello' }),
+    )
+    const form = await screen.findByRole('form', {
+      name: 'Nuovo calendario da modello',
+    })
+    await userEvent.selectOptions(
+      within(form).getByLabelText('Modello'),
+      't-fix',
+    )
+    const name = within(form).getByLabelText('Nome')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'casa')
+    await userEvent.click(
+      within(form).getByRole('button', { name: 'Crea calendario' }),
+    )
+    expect(fromTemplate.createCalendarFromTemplate).not.toHaveBeenCalled()
+    expect(
+      within(form).getByText('Esiste già un calendario con questo nome'),
+    ).toBeTruthy()
+  })
+
+  it('"Salva come modello" from the editor of a calendar', async () => {
+    templates.create.mockImplementation(
+      (input: { name: string; content: unknown }) =>
+        Promise.resolve({
+          ...fixes,
+          id: 't-new',
+          name: input.name,
+          content: input.content,
+        }),
+    )
+    fromTemplate.linkCalendarTemplate.mockResolvedValue({
+      table: 'calendars',
+      kind: 'upsert',
+      row: calendar('b', 'Lavoro', 1, { templateId: 't-new' }),
+    })
+    render(<Harness />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Modifica Lavoro' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Salva come modello' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Salva modello' }))
+    expect(templates.create).toHaveBeenCalledWith({
+      householdId: HOUSE,
+      name: 'Lavoro',
+      description: null,
+      content: {
+        calendar: { icon: '📅', color: '#0d9488', trackDone: true },
+        fields: [],
+      },
+    })
+    expect(fromTemplate.linkCalendarTemplate).toHaveBeenCalledWith('b', 't-new')
   })
 })

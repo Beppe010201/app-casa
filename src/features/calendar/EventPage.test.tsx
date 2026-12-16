@@ -35,6 +35,21 @@ vi.mock('./eventActions.ts', async (original) => ({
   ...actions,
 }))
 
+const templates = vi.hoisted(() => ({
+  listAll: vi.fn(),
+  create: vi.fn(),
+  replaceContent: vi.fn(),
+}))
+vi.mock('@/data/templatesRepo.ts', () => ({ eventTemplatesRepo: templates }))
+const fromTemplate = vi.hoisted(() => ({
+  createEventFromTemplate: vi.fn(),
+  linkEventTemplate: vi.fn(),
+}))
+vi.mock('@/features/templates/fromTemplate.ts', async (original) => ({
+  ...(await original<typeof import('@/features/templates/fromTemplate.ts')>()),
+  ...fromTemplate,
+}))
+
 const T = '2026-12-10T10:00:00.000Z'
 const HOUSE = '33333333-3333-4333-8333-333333333333'
 const CAL = '44444444-4444-4444-8444-444444444444'
@@ -149,6 +164,7 @@ beforeEach(() => {
   actions.saveEvent.mockResolvedValue([])
   actions.deleteEvent.mockResolvedValue([])
   actions.restoreOccurrence.mockResolvedValue([])
+  templates.listAll.mockResolvedValue([])
 })
 afterEach(cleanup)
 
@@ -597,6 +613,171 @@ describe('custom fields of the calendar', () => {
     expect(screen.getByText('80 €')).toBeTruthy()
     expect(
       screen.getByRole('link', { name: 'https://example.com' }),
+    ).toBeTruthy()
+  })
+})
+
+describe('event templates', () => {
+  const gym = {
+    id: 't-gym',
+    name: 'Palestra',
+    description: null,
+    content: {
+      event: {
+        title: 'Palestra',
+        description: 'Borsa e asciugamano',
+        color: null,
+        calendarId: CAL,
+        calendarName: 'Faccende',
+        allDay: false,
+        days: null,
+        startTime: '18:00',
+        minutes: 90,
+        rrule: 'FREQ=WEEKLY;BYDAY=MO',
+        isProject: false,
+      },
+      customFields: {},
+      sections: [],
+    },
+    updatedAt: T,
+  }
+
+  it('"Parti da un modello" fills the form and saves linked to it', async () => {
+    templates.listAll.mockResolvedValue([gym])
+    fromTemplate.createEventFromTemplate.mockResolvedValue([
+      { table: 'events', kind: 'upsert', row: { ...weekly, id: 'created' } },
+    ])
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-01-04"
+        calendars={[chores]}
+        apply={vi.fn()}
+      />,
+    )
+    await userEvent.selectOptions(
+      await screen.findByLabelText('Parti da un modello'),
+      't-gym',
+    )
+    expect((screen.getByLabelText('Titolo') as HTMLInputElement).value).toBe(
+      'Palestra',
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Aggiungi evento' }),
+    )
+    expect(fromTemplate.createEventFromTemplate).toHaveBeenCalledWith({
+      householdId: HOUSE,
+      templateId: 't-gym',
+      isProject: false,
+      sections: [],
+      values: expect.objectContaining({
+        title: 'Palestra',
+        calendarId: CAL,
+        description: 'Borsa e asciugamano',
+        rrule: 'FREQ=WEEKLY;BYDAY=MO',
+        timing: {
+          allDay: false,
+          startAt: '2027-01-04T17:00:00.000Z',
+          endAt: '2027-01-04T18:30:00.000Z',
+          timezone: 'Europe/Rome',
+        },
+      }),
+    })
+    expect(actions.createEvent).not.toHaveBeenCalled()
+  })
+
+  it('without templates there is no picker', async () => {
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-01-04"
+        calendars={[chores]}
+        apply={vi.fn()}
+      />,
+    )
+    await Promise.resolve()
+    expect(screen.queryByLabelText('Parti da un modello')).toBeNull()
+  })
+
+  it('"Salva come modello" saves the event and links it', async () => {
+    templates.create.mockImplementation(
+      (input: { name: string; content: unknown }) =>
+        Promise.resolve({
+          id: 't-new',
+          name: input.name,
+          description: null,
+          content: input.content,
+          updatedAt: T,
+        }),
+    )
+    fromTemplate.linkEventTemplate.mockResolvedValue({
+      table: 'events',
+      kind: 'upsert',
+      row: { ...weekly, templateId: 't-new' },
+    })
+    open('ev', '2027-01-04')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Salva come modello' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Salva modello' }))
+    expect(templates.create).toHaveBeenCalledWith({
+      householdId: HOUSE,
+      name: 'Pulizie',
+      description: null,
+      content: expect.objectContaining({
+        event: expect.objectContaining({
+          title: 'Pulizie',
+          rrule: 'FREQ=WEEKLY;BYDAY=MO',
+          isProject: false,
+        }),
+        sections: [],
+      }),
+    })
+    expect(fromTemplate.linkEventTemplate).toHaveBeenCalledWith('ev', 't-new')
+    expect(await screen.findByText('Modello “Pulizie” salvato.')).toBeTruthy()
+  })
+
+  it('"Aggiorna il modello" asks, then overwrites it', async () => {
+    templates.listAll.mockResolvedValue([
+      { ...gym, id: 't-old', name: 'Vecchio' },
+    ])
+    templates.replaceContent.mockResolvedValue({
+      ...gym,
+      id: 't-old',
+      name: 'Vecchio',
+    })
+    render(
+      <EventPage
+        householdId={HOUSE}
+        eventId="ev"
+        occurrenceKey="2027-01-04"
+        rows={{
+          ...rows,
+          events: rows.events.map((e) =>
+            e.id === 'ev' ? { ...e, templateId: 't-old' } : e,
+          ),
+        }}
+        members={members}
+        apply={vi.fn()}
+        onToggleDone={vi.fn()}
+      />,
+    )
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Aggiorna il modello “Vecchio”',
+      }),
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sì, sovrascrivi' }),
+    )
+    expect(templates.replaceContent).toHaveBeenCalledWith(
+      't-old',
+      expect.objectContaining({
+        event: expect.objectContaining({ title: 'Pulizie' }),
+      }),
+    )
+    expect(
+      await screen.findByText('Modello “Vecchio” aggiornato.'),
     ).toBeTruthy()
   })
 })

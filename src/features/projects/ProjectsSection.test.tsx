@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Member, SectionItem } from '@/data/types.ts'
-import { EventPage } from '@/features/calendar/EventPage.tsx'
+import { EventPage, NewEventPage } from '@/features/calendar/EventPage.tsx'
 import { projectRoutes } from '@/features/calendar/eventRoutes.ts'
 import {
   calendar,
@@ -39,6 +39,21 @@ const actions = vi.hoisted(() => ({
 vi.mock('@/features/calendar/eventActions.ts', async (original) => ({
   ...(await original<typeof import('@/features/calendar/eventActions.ts')>()),
   ...actions,
+}))
+
+const templates = vi.hoisted(() => ({
+  listAll: vi.fn(),
+  create: vi.fn(),
+  replaceContent: vi.fn(),
+}))
+vi.mock('@/data/templatesRepo.ts', () => ({ eventTemplatesRepo: templates }))
+const fromTemplate = vi.hoisted(() => ({
+  createEventFromTemplate: vi.fn(),
+  linkEventTemplate: vi.fn(),
+}))
+vi.mock('@/features/templates/fromTemplate.ts', async (original) => ({
+  ...(await original<typeof import('@/features/templates/fromTemplate.ts')>()),
+  ...fromTemplate,
 }))
 
 const HOUSE = '33333333-3333-4333-8333-333333333333'
@@ -91,6 +106,7 @@ function open(
 
 beforeEach(() => {
   vi.resetAllMocks()
+  templates.listAll.mockResolvedValue([])
 })
 afterEach(cleanup)
 
@@ -215,5 +231,140 @@ describe('an ordinary event', () => {
     )
     expect(actions.setProject).toHaveBeenCalledWith(single, true)
     expect(screen.queryByText('Sezioni')).toBeNull()
+  })
+})
+
+describe('project templates', () => {
+  const moving = {
+    id: 't-move',
+    name: 'Trasloco',
+    description: null,
+    content: {
+      event: {
+        title: 'Trasloco',
+        description: null,
+        color: null,
+        calendarId: null,
+        calendarName: 'Non più',
+        allDay: true,
+        days: 2,
+        startTime: null,
+        minutes: null,
+        rrule: null,
+        isProject: true,
+      },
+      customFields: {},
+      sections: [
+        {
+          title: 'Da fare',
+          type: 'checklist',
+          body: null,
+          items: [{ text: 'Disdire le utenze', quantity: null, unit: null }],
+        },
+      ],
+    },
+    updatedAt: '2026-12-10T10:00:00.000Z',
+  }
+  const gym = {
+    ...moving,
+    id: 't-gym',
+    name: 'Palestra',
+    content: {
+      ...moving.content,
+      event: { ...moving.content.event, isProject: false },
+      sections: [],
+    },
+  }
+
+  it('a new project from a template: only project templates, sections go too', async () => {
+    templates.listAll.mockResolvedValue([moving, gym])
+    fromTemplate.createEventFromTemplate.mockResolvedValue([
+      { table: 'events', kind: 'upsert', row: project() },
+    ])
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-05-10"
+        calendars={[...rows.calendars]}
+        apply={apply}
+        project
+        routes={projectRoutes()}
+      />,
+    )
+    const picker = await screen.findByLabelText('Parti da un modello')
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Nessun modello', 'Trasloco'])
+    await userEvent.selectOptions(picker, 't-move')
+    await userEvent.click(screen.getByRole('button', { name: 'Crea progetto' }))
+    expect(fromTemplate.createEventFromTemplate).toHaveBeenCalledWith({
+      householdId: HOUSE,
+      templateId: 't-move',
+      isProject: true,
+      sections: moving.content.sections,
+      values: expect.objectContaining({
+        title: 'Trasloco',
+        // Calendar of the template gone: the first one
+        calendarId: rows.calendars[0]!.id,
+        rrule: null,
+        timing: {
+          allDay: true,
+          startDate: '2027-05-10',
+          endDate: '2027-05-11',
+        },
+      }),
+    })
+    expect(nav.navigate).toHaveBeenCalledWith(
+      { name: 'project', eventId: PROJECT_ID },
+      { replace: true },
+    )
+  })
+
+  it('"Salva come modello" keeps the sections and their items, not the checks', async () => {
+    templates.create.mockImplementation(
+      (input: { name: string; content: unknown }) =>
+        Promise.resolve({
+          id: 't-new',
+          name: input.name,
+          description: null,
+          content: input.content,
+          updatedAt: '2026-12-10T10:00:00.000Z',
+        }),
+    )
+    fromTemplate.linkEventTemplate.mockResolvedValue({
+      table: 'events',
+      kind: 'upsert',
+      row: { ...project(), templateId: 't-new' },
+    })
+    open(PROJECT_ID)
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Salva come modello' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Salva modello' }))
+    expect(templates.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          event: expect.objectContaining({ isProject: true, rrule: null }),
+          sections: [
+            {
+              title: 'Da fare',
+              type: 'checklist',
+              body: null,
+              items: [
+                { text: 'Cambio di residenza', quantity: null, unit: null },
+                { text: 'Prenotare la ditta', quantity: null, unit: null },
+              ],
+            },
+          ],
+        }),
+      }),
+    )
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        row: expect.objectContaining({ templateId: 't-new' }),
+      }),
+    )
   })
 })
