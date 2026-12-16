@@ -41,7 +41,7 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   in Nuovo evento e Nuovo progetto; "Nuovo calendario da modello". Salvataggio in più passi: se un passo fallisce
   l'app elimina ciò che ha appena creato. Impostazioni → Modelli diviso in **Liste / Eventi e progetti /
   Calendari**.
-- 899 test.
+- 900 test.
 
 ## Fase 4 – Differenziata (completata il 2026-12-13)
 
