@@ -187,7 +187,7 @@ describe('showing values', () => {
         costo: 12.5,
         ditta: 'Rossi\nsrl',
       }),
-    ).toBe('Costo: 12,5 € · Ditta: Rossi srl')
+    ).toBe('Costo: 12,50 € · Ditta: Rossi srl')
     expect(customFieldsLine([COST], {})).toBe('')
   })
 })

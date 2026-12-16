@@ -210,6 +210,12 @@ const numberFormatter = new Intl.NumberFormat('it-IT', {
   maximumFractionDigits: 3,
 })
 
+/** Amounts in euro with decimals always show cents: 12.5 → "12,50". */
+const centsFormatter = new Intl.NumberFormat('it-IT', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
 /** 1234.5 → "1234,5" (no thousands separator: easy to edit). */
 function numberToInput(value: number): string {
   return String(value).replace('.', ',')
@@ -370,7 +376,9 @@ export function formatValue(
 ): string {
   switch (spec.type) {
     case 'number': {
-      const text = numberFormatter.format(value as number)
+      const amount = value as number
+      const cents = spec.options.unit === '€' && !Number.isInteger(amount)
+      const text = (cents ? centsFormatter : numberFormatter).format(amount)
       return spec.options.unit ? `${text} ${spec.options.unit}` : text
     }
     case 'date':

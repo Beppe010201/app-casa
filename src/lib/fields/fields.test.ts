@@ -186,10 +186,20 @@ describe('safeLink', () => {
 
 describe('showing values', () => {
   it('formats numbers, dates, yes/no and choices in Italian', () => {
-    expect(formatValue(COSTO, 1234.5)).toBe('1234,5 €')
+    expect(formatValue(COSTO, 1234.5)).toBe('1234,50 €')
     expect(formatValue(GARANZIA, false)).toBe('No')
     expect(formatValue(ZONE, ['Cucina', 'Bagno'])).toBe('Cucina, Bagno')
     expect(formatValue(QUANDO, '2027-03-01')).toMatch(/mar/)
+  })
+
+  it('shows euro amounts with decimals always with two decimals', () => {
+    expect(formatValue(COSTO, 12.5)).toBe('12,50 €')
+    expect(formatValue(COSTO, 0.1)).toBe('0,10 €')
+    expect(formatValue(COSTO, 12.345)).toBe('12,35 €')
+    expect(formatValue(COSTO, 20)).toBe('20 €')
+    const peso = spec('peso', 'number', { options: { unit: 'kg' } })
+    expect(formatValue(peso, 12.5)).toBe('12,5 kg')
+    expect(formatValue(peso, 0.125)).toBe('0,125 kg')
   })
 
   it('lists the values in the order of the fields, links with their address', () => {
