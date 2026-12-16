@@ -42,6 +42,11 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
 - **2026-12-15 – Modello di evento nelle Impostazioni**: il contenuto non mostra i valori dei campi salvati nel
   modello (non ha le definizioni del calendario a portata); si potrebbero mostrare con le etichette. _(Claude,
   Fase 5)_
+- **2026-12-16 – Campi numerici con unità "€"**: il valore si legge "12,5 €"; per gli importi sarebbe più naturale
+  "12,50 €" (due decimali quando l'unità è una valuta). _(Claude, Fase 5)_
+- **2026-12-16 – Schermi molto stretti**: a 320 px con il testo al 200% quasi tutte le pagine (anche quelle delle
+  fasi precedenti, es. Impostazioni → Calendari) sforano di poco a destra; a 360 px al 200% e a 320 px al 150%
+  sono a posto. Si può ridurre il margine interno delle schede su schermi stretti. _(Claude, Fase 5)_
 
 ## Fatte o scartate
 
