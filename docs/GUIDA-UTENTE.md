@@ -28,17 +28,66 @@ Accanto a ogni campo password c'è un **occhio**: premilo per vedere quello che 
 per nasconderlo. Quando premi "Entra" (o il pulsante del modulo) la password torna nascosta da sola.
 Se c'è qualcuno vicino, controlla che sia nascosta prima di scriverla.
 
-## Modelli di lista
+## Modelli
 
-Un modello è una lista "da ricopiare" (es. la spesa del sabato, la grigliata).
+Un modello è qualcosa "da ricopiare": una lista (la spesa del sabato), un evento o un progetto (il trasloco, la
+vacanza), un calendario (le manutenzioni, con i suoi campi).
 
-- **Creare un modello**: apri una lista → **Gestisci** → **Salva come modello**. Il modello ricorda tutte le
-  voci, senza le spunte.
-- **Usarlo**: nella pagina Spesa → **Nuova lista da modello**, scegli il modello e il nome della lista.
-- **Cambiare le voci di un modello**: crea una lista dal modello, sistemala, poi **Gestisci** → **Aggiorna il
-  modello**. Le liste già create non cambiano.
-- **Impostazioni → Modelli**: vedi le voci, cambi nome e descrizione, elimini un modello (le liste create da
-  quel modello restano).
+- **Creare un modello**:
+  - lista: apri la lista → **Gestisci** → **Salva come modello** (ricorda le voci, senza le spunte);
+  - evento o progetto: apri la sua pagina → **Salva come modello** (ricorda titolo, calendario, orari, campi e,
+    per un progetto, le sezioni con le loro voci, senza le spunte e senza la data);
+  - calendario: **Impostazioni → Calendari** → matita del calendario → **Salva come modello** (ricorda emoji,
+    colore, "Eventi da spuntare" e i campi degli eventi; gli eventi non entrano nel modello).
+- **Usarlo**:
+  - lista: nella pagina Spesa → **Nuova lista da modello**;
+  - evento o progetto: **Nuovo evento** o **Nuovo progetto** → **Parti da un modello**; il modulo si compila e
+    scegli tu il giorno. Il progetto arriva con le sue sezioni;
+  - calendario: **Impostazioni → Calendari** → **Nuovo calendario da modello**, con nome e "Chi lo vede".
+- **Cambiare un modello**: dalla lista, dall'evento o dal calendario creato dal modello (o da cui l'hai salvato)
+  usa **Aggiorna il modello**: l'app chiede conferma e lo sovrascrive. Ciò che era già stato creato non cambia.
+- **Impostazioni → Modelli**: i modelli divisi in **Liste**, **Eventi e progetti** e **Calendari**. Vedi il
+  contenuto, cambi nome e descrizione, elimini un modello (ciò che è stato creato dal modello resta).
+- **I modelli sono di tutta la casa**: anche un modello salvato da un calendario o da un evento **personale** lo
+  vedete e lo usate **entrambi**. Se un evento è privato, pensaci prima di salvarlo come modello.
+- **Modelli di partenza**: l'app ne mette alcuni già pronti, anche nella vostra casa: i progetti **Trasloco** e
+  **Vacanza** e i calendari **Manutenzioni** 🔧 (con Costo, Ditta, Note sull'intervento) e **Compleanni** 🎂
+  (con Idea regalo). Sono esempi: si modificano o si eliminano da Impostazioni → Modelli come gli altri.
+
+## Campi personalizzati
+
+Servono ad aggiungere informazioni vostre a eventi e voci, es. il **costo** di una manutenzione o la **marca**
+di un prodotto. Tipi: testo, testo lungo, numero (con unità, es. €), data, sì/no, scelta singola, scelta
+multipla, link.
+
+- **Campi degli eventi di un calendario**: **Impostazioni → Calendari** → sotto il nome del calendario
+  **Campi degli eventi**. Valgono per tutti gli eventi di quel calendario. Per aggiungere campi a un calendario
+  **che avete già** (es. il vostro "Manutenzioni") si usa proprio questo editor: non serve ricrearlo da un
+  modello.
+- **Campi delle voci di una lista**: apri la lista → **Gestisci** → **Campi delle voci**.
+- Nell'editor: **Nuovo campo** (nome, tipo, scelte, unità, obbligatorio), ordine con ↑ ↓, modifica, elimina. Il
+  **tipo** non si cambia dopo la creazione. Eliminando un campo spariscono anche i valori già scritti.
+- I valori si scrivono nel modulo dell'evento o della voce e si leggono nella pagina dell'evento e sotto la voce
+  della lista. Un campo obbligatorio va compilato quando si salva il modulo (non nell'aggiunta rapida della
+  spesa).
+- La Differenziata non ha campi personalizzati. Per definire i campi serve la connessione.
+
+## Progetti
+
+Un progetto è un evento che non si ripete (es. il trasloco, una vacanza, un lavoro in casa) con delle
+**sezioni**: cose da fare (con spunta), elenchi con quantità (es. da comprare) e testi (es. indirizzi e
+prenotazioni).
+
+- **La pagina Progetti** (menu 📋): **In corso**, **Prossimi** e **Passati** (chiusi, si aprono toccandoli), con
+  le cose fatte sul totale.
+- **Nuovo progetto**: come un evento, senza ripetizione; puoi partire da un modello.
+- **Sezioni**: **Aggiungi sezione**, poi **Aggiungi voce**. Le sezioni si rinominano, si ordinano con ↑ ↓ e si
+  eliminano (con le loro voci).
+- **Un evento già creato** che non si ripete può diventare un progetto con **Trasforma in progetto**; torna
+  evento normale con **Non è più un progetto** solo se non ha sezioni.
+- **Nei Calendari** un progetto compare con il segno 📋 e si apre sulla stessa pagina.
+- **Eliminare un progetto** elimina anche tutte le sue sezioni e voci: l'app lo dice prima di farlo.
+- **Senza connessione** puoi spuntare le voci (partono quando torna la rete); per il resto serve la connessione.
 
 ## Calendari
 

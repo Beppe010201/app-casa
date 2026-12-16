@@ -2,6 +2,47 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 5 – Modelli e campi personalizzati (in corso)
+
+### Inizio fase
+- Piano approvato il 2026-12-14, con quattro precisazioni dell'utente (`docs/DECISIONI.md`). Su `main` unito
+  con avanzamento semplice il commit "docs: close phase 4"; ramo `fase-5` creato da `main`.
+- `npm audit` senza problemi; override di `glob` ancora necessario (`workbox-build` 7.4.1 chiede ancora
+  `glob` 11); `@vitejs/plugin-react` 6.3.1 ancora rifiutato da `npm` per lo stesso conflitto (non forzato).
+
+### Database (solo su `casa-dev`)
+- Migrazione 10 `templates_fields_projects`:
+  - `templates.target_type` accetta anche `event` e `calendar`;
+  - nuova `field_definitions` (campi di un calendario **o** di una lista, chiave stabile, 8 tipi);
+  - `events.is_project`, `events.template_id`, `calendars.template_id`; un progetto non si ripete e non sta
+    nella Differenziata;
+  - nuove `project_sections` (cose da fare, elenco, testo) e `section_items` (autore della spunta scritto dal
+    database);
+  - limite di 16 KB ai valori dei campi; tempo reale per le tre tabelle nuove;
+  - modelli di partenza per ogni casa (anche quelle esistenti): progetti **Trasloco** e **Vacanza**, calendari
+    **Manutenzioni** e **Compleanni**.
+- `rls_check.sql`: 122 controlli. Advisor: solo i 4 avvisi già accettati.
+
+### Logica e strato dati
+- `src/lib/fields`: validazione dei valori costruita dalle definizioni, link solo `http`/`https`.
+- `src/lib/templates`: modelli di lista v2 (con campi; la v1 si legge ancora), di evento v1, di calendario v1.
+- Repository per campi, sezioni e modelli per tipo; copia locale versione 5; la spunta delle voci delle sezioni
+  funziona anche senza rete (coda delle modifiche).
+
+### Schermate
+- **Campi personalizzati**: "Campi degli eventi" (Impostazioni → Calendari) e "Campi delle voci" (lista →
+  Gestisci). I valori si scrivono nel modulo dell'evento o della voce e si leggono nella pagina dell'evento e
+  sotto la voce.
+- **Progetti** (nuova voce di menu 📋): elenco In corso / Prossimi / Passati con le voci fatte sul totale; pagina
+  del progetto con le sezioni (aggiungere, rinominare, ordinare, eliminare; voci con spunta o quantità);
+  "Trasforma in progetto" e "Non è più un progetto". Eliminando un progetto la conferma dice che spariscono anche
+  sezioni e voci. Nei calendari un progetto ha il segno 📋.
+- **Modelli**: "Salva come modello" / "Aggiorna il modello" su eventi, progetti e calendari; "Parti da un modello"
+  in Nuovo evento e Nuovo progetto; "Nuovo calendario da modello". Salvataggio in più passi: se un passo fallisce
+  l'app elimina ciò che ha appena creato. Impostazioni → Modelli diviso in **Liste / Eventi e progetti /
+  Calendari**.
+- 899 test.
+
 ## Fase 4 – Differenziata (completata il 2026-12-13)
 
 ### Chiusura

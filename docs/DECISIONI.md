@@ -1267,3 +1267,44 @@ Piano presentato e approvato il 2026-12-13, sul ramo `fase-4` senza sottofasi (m
 **Prima occorrenza.** La pagina di un evento senza data indicata apre la prima occorrenza vera della serie (prima apriva il giorno di inizio, che può non essere un'occorrenza: es. inizio domenica, ripetizione il martedì). Difetto della Fase 3 emerso con le regole di raccolta.
 
 **Su `casa-dev`** resta anche il calendario normale "Differenziata" creato a mano durante le prove della Fase 3: è un dato di prova, non tocca la produzione.
+
+
+## 2026-12-14 — Fase 5 – Modelli e campi personalizzati: piano approvato
+
+Piano approvato il 2026-12-14, sul ramo `fase-5` senza sottofasi (regola 13). Nessuna dipendenza nuova.
+
+**Risposte dell'utente alle domande del piano:**
+1. **Campi personalizzati** sui **calendari** (valgono per i loro eventi) e sulle **liste** (per le loro voci). La Differenziata non ha campi.
+2. **Sezioni** solo sugli eventi che **non si ripetono**.
+3. **Progetti**: voce di menu "Progetti"; i progetti compaiono anche nei calendari.
+4. **Modelli di partenza**: alcuni esempi (Trasloco, Vacanza, Manutenzioni, Compleanni), modificabili ed eliminabili.
+
+**Precisazioni all'approvazione:**
+- Su `main` si unisce con avanzamento semplice il commit "docs: close phase 4"; `fase-5` parte da `main`.
+- `@vitejs/plugin-react` 6.3.1: se l'installazione riuscisse, fermarsi e chiedere prima di toccare `package.json` e il lockfile.
+- Un modello salvato da un calendario o da un evento **personale** è visibile a entrambi: va bene, ma va scritto in `GUIDA-UTENTE.md`.
+- La conferma di eliminazione di un progetto dice che spariscono anche sezioni e voci.
+- `GUIDA-UTENTE.md` spiega che i modelli di partenza arrivano anche nella casa vera (si possono eliminare) e che i campi si aggiungono a un calendario esistente con l'editor dei campi.
+
+**Deviazioni da CLAUDE.md approvate con il piano:**
+- Niente campi **foto/allegato** né sezione **foto**: servono lo Storage, in Fase 6 (lì si estenderanno i vincoli).
+- Niente sezione **custom**: la coprono i campi personalizzati.
+- `field_definitions` è legata a `calendar_id` **o** `list_id` (non `target_type` + `template_id`); ai modelli i campi arrivano dentro il `payload`.
+- `section_items` senza `custom_fields`.
+
+
+## 2026-12-15 — Campi, progetti e modelli: come sono fatti
+
+**Chiave stabile dei campi.** I valori stanno in `custom_fields` (jsonb) sotto una `key` scelta dall'app alla creazione del campo e mai cambiata. Rinominare un campo non perde i valori; un modello copiato in un nuovo calendario mantiene le stesse chiavi, così i valori dei modelli di evento ritrovano i loro campi. Il **tipo** di un campo non si cambia dopo la creazione (i valori già scritti non tornerebbero). *Alternativa scartata:* chiave = nome del campo (rinominare perderebbe i valori).
+
+**Campo eliminato.** I suoi valori restano nel jsonb, l'app li ignora e spariscono al primo salvataggio dell'evento o della voce. Nessun trigger di pulizia: più semplice, e il limite di 16 KB impedisce che crescano senza fine.
+
+**Validazione dei valori nell'app.** Il database controlla solo che `custom_fields` sia un oggetto entro 16 KB; tipo, scelte e obbligatorietà li controlla Zod, con uno schema costruito dalle definizioni. *Motivo:* le regole cambiano con le definizioni, e un controllo nel database richiederebbe una funzione che legge `field_definitions` a ogni scrittura. Gli obbligatori valgono nei moduli completi, non nell'aggiunta rapida delle voci della spesa.
+
+**Progetti.** Un progetto è un evento con `is_project = true`, mai ripetuto: il database rifiuta sezioni su un evento che non è un progetto, la ripetizione su un progetto con sezioni e il passaggio a "non progetto" se ha sezioni. La pagina del progetto è la pagina dell'evento con le sezioni sotto. Le voci di tipo "Elenco" non hanno spunta; l'avanzamento conta solo le liste di cose da fare.
+
+**Modelli di eventi e calendari senza copia locale.** Si leggono ogni volta che si apre la schermata e servono solo con la connessione (come la creazione di eventi). L'evento o il calendario d'origine resta collegato al modello (`template_id`, `on delete set null`) per "Aggiorna il modello". Il modello di un calendario si salva com'è **salvato** (non con le modifiche non ancora confermate nell'editor), e "Salva come modello" sta fuori dal modulo dell'editor, che è già un modulo.
+
+**Salvataggio in più passi.** "Da modello" crea prima l'evento (o il calendario), poi sezioni e voci (o campi), con id scelti dall'app per collegare le voci alle sezioni in un solo invio. Se un passo fallisce, l'app elimina ciò che ha appena creato (le sezioni vanno via con l'evento per `on delete cascade`). *Alternativa scartata:* una funzione del database che fa tutto in una transazione: più robusta, ma porta logica dell'app nel database (portabilità verso PocketBase) e per due persone il caso è raro.
+
+**Modelli di partenza nella casa reale.** La migrazione li crea anche per le case esistenti, quindi su `casa-prod` compaiono alla migrazione. `is_builtin` indica solo l'origine: si modificano ed eliminano come gli altri.

@@ -32,6 +32,16 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
   Comune) si potrebbe raggruppare per mese o permettere di incollarle tutte insieme. _(Claude, Fase 4)_
 - **2026-12-13 – Regola e date scelte insieme**: il motore le sa unire, ma il modulo offre l'una o l'altra; si
   può aggiungere "più queste date" a una regola se servirà. _(Claude, Fase 4)_
+- **2026-12-15 – Voci delle sezioni dei progetti**: non si possono riordinare (le sezioni sì, con ↑ ↓); si può
+  aggiungere ↑ ↓ o il trascinamento anche per le voci. _(Claude, Fase 5)_
+- **2026-12-15 – Campi personalizzati**: aspetto dei valori sotto la voce della spesa (oggi una riga piccola
+  "Nome: valore · …") e nell'editor dei campi; scelta del tipo con una breve spiegazione o un esempio per tipo.
+  _(Claude, Fase 5)_
+- **2026-12-15 – "Parti da un modello" e "Nuovo calendario da modello"**: oggi sono menu a tendina semplici; si
+  possono mostrare come schede con emoji, descrizione e contenuto in breve. _(Claude, Fase 5)_
+- **2026-12-15 – Modello di evento nelle Impostazioni**: il contenuto non mostra i valori dei campi salvati nel
+  modello (non ha le definizioni del calendario a portata); si potrebbero mostrare con le etichette. _(Claude,
+  Fase 5)_
 
 ## Fatte o scartate
 
