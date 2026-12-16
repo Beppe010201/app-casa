@@ -4,9 +4,19 @@ Prove sull'**anteprima** del ramo `fase-5` (`https://fase-5.app-casa-3bn.pages.d
 `prova1` sul telefono e `prova3` sul PC (stessa casa). Segna `[x]` ciò che va bene, `[-]` ciò che salti (con il
 motivo). "Senza rete" = **modalità aereo** sul telefono.
 
-Già verificato con i test automatici (899): validazione dei campi e link sicuri, lettura dei modelli vecchi e
-nuovi, modello → progetto con sezioni (compreso l'annullamento se un passo fallisce), gruppi dei progetti, spunta
-delle sezioni in coda, schermate. Permessi del database con `rls_check` (122 controlli).
+Già verificato con i test automatici (900, anche con l'orologio in UTC, Europe/Rome e New York): validazione dei
+campi e link sicuri, importi in euro con due decimali, lettura dei modelli vecchi e nuovi, modello → progetto con
+sezioni (compreso l'annullamento se un passo fallisce), gruppi dei progetti, spunta delle sezioni in coda,
+schermate. Permessi del database con `rls_check` (122 controlli).
+
+Già provato da Claude nel browser (2026-12-16, `localhost` su `casa-dev`, **un solo account**): campo Costo (€)
+sul calendario Casa compilato in un evento; Salva come modello e Aggiorna il modello (il nuovo valore arriva in
+"Parti da un modello"); progetto Trasloco dal modello con le sue sezioni, voce spuntata e conteggio "x di 4 fatte";
+Nuovo calendario da modello → Manutenzioni con 3 campi; campo Marca su una lista, mostrato sotto la voce; spunta di
+una sezione **senza rete simulata** (avviso, sezioni bloccate, spunta inviata al ritorno della rete); impaginazione
+delle pagine nuove a 360 px con testo al 200% e a 320 px al 150% (corretto lo sbordo dei comandi delle sezioni).
+**Non provati da Claude**: due account o dispositivi insieme, vera modalità aereo, telefono e iPhone: restano qui
+sotto.
 
 > Primo accesso dopo l'aggiornamento: se qualcosa dice "non è ancora arrivato", aspetta qualche secondo con la
 > rete attiva (la copia salvata sul telefono è di prima della Fase 5).
