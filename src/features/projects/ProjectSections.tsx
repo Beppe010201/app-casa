@@ -321,7 +321,7 @@ function SectionBlock({
             {section.title}
           </h4>
           {online && (
-            <span className="ml-auto flex shrink-0 items-center">
+            <span className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end">
               <button
                 type="button"
                 disabled={first}
