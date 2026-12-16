@@ -52,6 +52,13 @@ declare
   sec_a uuid;
   sec_tmp uuid;
   si_a uuid;
+  -- Projects without a calendar (migration 11)
+  ev_nc uuid;
+  sec_nc uuid;
+  si_nc uuid;
+  cal_tmp uuid;
+  ev_keep uuid;
+  ev_gone uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -839,6 +846,83 @@ begin
   if n <> 0 then raise exception 'FAIL F12: sezione rimasta senza progetto'; end if;
   checks := checks + 1;
 
+  -- ------------------------------------------------------------- projects without a calendar (A)
+  -- N1. The starting projects Trasloco and Vacanza have no calendar
+  select count(*) into n from public.templates
+  where household_id = ha and is_builtin and target_type = 'event'
+    and payload -> 'event' -> 'noCalendar' = 'true'::jsonb;
+  if n <> 2 then raise exception 'FAIL N1: % modelli di partenza senza calendario', n; end if;
+  checks := checks + 1;
+
+  -- N2. An ordinary event never lacks a calendar (nor does a waste collection)
+  begin
+    insert into public.events (household_id, title, all_day, start_date, end_date)
+    values (ha, 'Senza calendario', true, '2027-08-01', '2027-08-01');
+    raise exception 'FAIL N2: evento normale senza calendario';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    insert into public.events (household_id, waste_type_id, title, all_day, start_date, end_date, is_project)
+    values (ha, wt_a, 'x', true, '2027-08-01', '2027-08-01', true);
+    raise exception 'FAIL N2: raccolta senza calendario';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- N3. A project without a calendar, with a section and an item; it cannot
+  -- stop being a project while it has no calendar
+  insert into public.events (household_id, title, all_day, start_date, end_date, is_project)
+  values (ha, 'Trasloco', true, '2027-08-01', '2027-08-01', true) returning id into ev_nc;
+  insert into public.project_sections (household_id, event_id, title, section_type)
+  values (ha, ev_nc, 'Da fare', 'checklist') returning id into sec_nc;
+  insert into public.section_items (household_id, section_id, text)
+  values (ha, sec_nc, 'Scatoloni') returning id into si_nc;
+  insert into public.occurrence_status (household_id, event_id, occurrence_key)
+  values (ha, ev_nc, '2027-08-01');
+  begin
+    update public.events set is_project = false where id = ev_nc;
+    raise exception 'FAIL N3: progetto senza calendario diventato evento normale';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- N4. Into a calendar and back out of it
+  update public.events set calendar_id = cal_a where id = ev_nc;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL N4: progetto non spostato in un calendario'; end if;
+  update public.events set calendar_id = null where id = ev_nc;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL N4: progetto non tolto dal calendario'; end if;
+  checks := checks + 1;
+
+  -- N5. No project without a calendar in another house
+  begin
+    insert into public.events (household_id, title, all_day, start_date, end_date, is_project)
+    values (hb, 'Intruso', true, '2027-08-01', '2027-08-01', true);
+    raise exception 'FAIL N5: progetto senza calendario nella casa di B';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- N6. anon sees nothing of it
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  foreach t in array array['events', 'project_sections', 'section_items', 'occurrence_status'] loop
+    begin
+      execute format('select 1 from public.%I where household_id = %L limit 1', t, ha);
+      raise exception 'FAIL N6: anon legge % senza calendario', t;
+    exception when others then
+      if sqlstate <> '42501' then raise; end if;
+    end;
+  end loop;
+  checks := checks + 1;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+
   -- S13. B (other house) sees nothing of A's shopping data and cannot touch it
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.lists where household_id = ha;
@@ -909,6 +993,20 @@ begin
     if sqlstate not in ('42501', '23503') then raise; end if;
     checks := checks + 1;
   end;
+
+  -- N7. B (other house) sees nothing of A's project without a calendar and
+  -- cannot touch it
+  select count(*) into n from public.events where id = ev_nc;
+  if n <> 0 then raise exception 'FAIL N7: B vede il progetto senza calendario di A'; end if;
+  select count(*) into n from public.section_items where id = si_nc;
+  if n <> 0 then raise exception 'FAIL N7: B vede le voci del progetto senza calendario di A'; end if;
+  update public.events set title = 'Preso da B' where id = ev_nc;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL N7: B modifica il progetto senza calendario di A'; end if;
+  update public.section_items set checked = true where id = si_nc;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL N7: B spunta una voce del progetto senza calendario di A'; end if;
+  checks := checks + 1;
 
   -- F14. The new tables are published for realtime
   select count(*) into n from pg_catalog.pg_publication_tables
@@ -1127,7 +1225,9 @@ begin
     raise exception 'FAIL F15: B vede % campi della casa', n;
   end if;
   select count(*) into n from public.project_sections where household_id = ha;
-  if n <> 1 or not exists (select 1 from public.project_sections where id = sec_a) then
+  -- (the section of A's project without a calendar too: it belongs to the house)
+  if n <> 2 or not exists (select 1 from public.project_sections where id = sec_a)
+    or not exists (select 1 from public.project_sections where id = sec_nc) then
     raise exception 'FAIL F15: B vede % sezioni della casa', n;
   end if;
   checks := checks + 1;
@@ -1147,6 +1247,52 @@ begin
     checks := checks + 1;
   end;
 
+  -- N8. Now a housemate, B sees and changes A's project without a calendar:
+  -- the project, its sections, its items and its "done"
+  select count(*) into n from public.events where id = ev_nc and calendar_id is null;
+  if n <> 1 then raise exception 'FAIL N8: B non vede il progetto senza calendario'; end if;
+  update public.events set title = 'Trasloco grande' where id = ev_nc;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL N8: B non modifica il progetto senza calendario'; end if;
+  update public.section_items set checked = true where id = si_nc;
+  select count(*) into n from public.section_items where id = si_nc and checked_by = b;
+  if n <> 1 then raise exception 'FAIL N8: spunta di B non registrata a suo nome'; end if;
+  insert into public.project_sections (household_id, event_id, title, section_type)
+  values (ha, ev_nc, 'Da comprare', 'list');
+  update public.occurrence_status set note = 'Fatto da B' where event_id = ev_nc;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL N8: B non vede il "fatto" del progetto senza calendario'; end if;
+  -- ...and cannot hide it in A's private calendar
+  begin
+    update public.events set calendar_id = cal_priv where id = ev_nc;
+    raise exception 'FAIL N8: B sposta il progetto nel calendario personale di A';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- N9. Deleting a SHARED calendar: its projects stay, without a calendar, with
+  -- their sections and items; its ordinary events go
+  insert into public.calendars (household_id, name, icon, color, visibility)
+  values (ha, 'Da eliminare', '🗑️', '#57534e', 'shared') returning id into cal_tmp;
+  insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date, is_project)
+  values (ha, cal_tmp, 'Resta', true, '2027-09-01', '2027-09-01', true) returning id into ev_keep;
+  insert into public.project_sections (household_id, event_id, title, section_type)
+  values (ha, ev_keep, 'Elenco', 'list') returning id into sec_tmp;
+  insert into public.section_items (household_id, section_id, text) values (ha, sec_tmp, 'Resta anche lei');
+  insert into public.events (household_id, calendar_id, title, all_day, start_date, end_date)
+  values (ha, cal_tmp, 'Va via', true, '2027-09-01', '2027-09-01') returning id into ev_gone;
+  delete from public.calendars where id = cal_tmp;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL N9: calendario condiviso non eliminato'; end if;
+  select count(*) into n from public.events where id = ev_keep and calendar_id is null and is_project;
+  if n <> 1 then raise exception 'FAIL N9: progetto del calendario condiviso eliminato'; end if;
+  select count(*) into n from public.section_items where section_id = sec_tmp;
+  if n <> 1 then raise exception 'FAIL N9: voci del progetto eliminate'; end if;
+  select count(*) into n from public.events where id = ev_gone;
+  if n <> 0 then raise exception 'FAIL N9: evento normale del calendario eliminato rimasto'; end if;
+  checks := checks + 1;
+
   -- C19. A makes its private calendar shared: B sees it; B makes it private: it becomes B's
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   update public.calendars set visibility = 'shared' where id = cal_priv;
@@ -1160,6 +1306,19 @@ begin
   select count(*) into n from public.calendars where id = cal_priv;
   if n <> 0 then raise exception 'FAIL C19: A vede ancora il calendario personale di B'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  checks := checks + 1;
+
+  -- N10. Deleting a PRIVATE calendar (now B's) deletes its projects too, with
+  -- their sections: they never become visible to the other member
+  delete from public.calendars where id = cal_priv;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL N10: calendario personale non eliminato'; end if;
+  perform set_config('role', 'postgres', true);
+  select count(*) into n from public.events where id = ev_pp;
+  if n <> 0 then raise exception 'FAIL N10: progetto del calendario personale rimasto'; end if;
+  select count(*) into n from public.project_sections where event_id = ev_pp;
+  if n <> 0 then raise exception 'FAIL N10: sezioni del progetto personale rimaste'; end if;
+  perform set_config('role', 'authenticated', true);
   checks := checks + 1;
 
   -- 35. An expired code is refused
