@@ -377,8 +377,14 @@ function OccurrencePage({
   const shown = occurrenceTiming(occurrence)
   // Fields of the calendar of the event (now), and of the one in the form
   const eventFields = calendarFields(fields, event.calendarId)
+  // Without a calendar the kept values fill the inputs of any calendar's
+  // fields with the same key: putting it back into a calendar finds them
+  const formFields =
+    event.calendarId === null
+      ? fields.filter((field) => field.calendarId !== null)
+      : eventFields
   const [form, setForm] = useState<EventFormState>(() =>
-    editEventForm(event, shown, eventFields),
+    editEventForm(event, shown, formFields),
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string>()
@@ -516,7 +522,7 @@ function OccurrencePage({
                   variant="secondary"
                   disabled={busy}
                   onClick={() => {
-                    setForm(editEventForm(event, shown, eventFields))
+                    setForm(editEventForm(event, shown, formFields))
                     setErrors({})
                     setMode({ kind: 'view' })
                   }}

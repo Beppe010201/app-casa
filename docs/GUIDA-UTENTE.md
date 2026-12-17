@@ -35,7 +35,8 @@ vacanza), un calendario (le manutenzioni, con i suoi campi).
 
 - **Creare un modello**:
   - lista: apri la lista → **Gestisci** → **Salva come modello** (ricorda le voci, senza le spunte);
-  - evento o progetto: apri la sua pagina → **Salva come modello** (ricorda titolo, calendario, orari, campi e,
+  - evento o progetto: apri la sua pagina → **Salva come modello** (ricorda titolo, calendario, o "nessun
+    calendario" per un progetto senza, orari, campi e,
     per un progetto, le sezioni con le loro voci, senza le spunte e senza la data);
   - calendario: **Impostazioni → Calendari** → matita del calendario → **Salva come modello** (ricorda emoji,
     colore, "Eventi da spuntare" e i campi degli eventi; gli eventi non entrano nel modello).
@@ -51,7 +52,7 @@ vacanza), un calendario (le manutenzioni, con i suoi campi).
 - **I modelli sono di tutta la casa**: anche un modello salvato da un calendario o da un evento **personale** lo
   vedete e lo usate **entrambi**. Se un evento è privato, pensaci prima di salvarlo come modello.
 - **Modelli di partenza**: l'app ne mette alcuni già pronti, anche nella vostra casa: i progetti **Trasloco** e
-  **Vacanza** e i calendari **Manutenzioni** 🔧 (con Costo, Ditta, Note sull'intervento) e **Compleanni** 🎂
+  **Vacanza** (senza calendario) e i calendari **Manutenzioni** 🔧 (con Costo, Ditta, Note sull'intervento) e **Compleanni** 🎂
   (con Idea regalo). Sono esempi: si modificano o si eliminano da Impostazioni → Modelli come gli altri.
 
 ## Campi personalizzati
@@ -80,12 +81,22 @@ prenotazioni).
 
 - **La pagina Progetti** (menu 📋): **In corso**, **Prossimi** e **Passati** (chiusi, si aprono toccandoli), con
   le cose fatte sul totale.
-- **Nuovo progetto**: come un evento, senza ripetizione; puoi partire da un modello.
+- **Nuovo progetto**: come un evento, senza ripetizione; puoi partire da un modello. Come **Calendario** la
+  prima scelta, già proposta, è **---**: un progetto **senza calendario**.
+- **Progetto senza calendario**: lo vedete e lo modificate **entrambi** (con sezioni e voci), compare solo nella
+  pagina Progetti e non nei calendari, e non ha campi personalizzati (i campi vengono dal calendario; i valori
+  già scritti restano da parte e tornano se lo rimetti nello stesso calendario). Dalla pagina del progetto,
+  con **Modifica**, lo metti in un calendario o lo togli (scegliendo ---). La data resta obbligatoria: serve per
+  In corso / Prossimi / Passati.
 - **Sezioni**: **Aggiungi sezione**, poi **Aggiungi voce**. Le sezioni si rinominano, si ordinano con ↑ ↓ e si
   eliminano (con le loro voci).
 - **Un evento già creato** che non si ripete può diventare un progetto con **Trasforma in progetto**; torna
-  evento normale con **Non è più un progetto** solo se non ha sezioni.
-- **Nei Calendari** un progetto compare con il segno 📋 e si apre sulla stessa pagina.
+  evento normale con **Non è più un progetto** solo se non ha sezioni e sta in un calendario.
+- **Nei Calendari** un progetto che sta in un calendario compare con il segno 📋 e si apre sulla stessa pagina.
+- **Eliminare un calendario**: se è **condiviso**, i suoi progetti restano, senza calendario, con sezioni e voci
+  (gli eventi normali invece vengono eliminati); se è **personale**, vengono eliminati anche i suoi progetti,
+  perché non diventino visibili all'altra persona. La conferma dice quanti eventi vengono eliminati e quanti
+  progetti restano.
 - **Eliminare un progetto** elimina anche tutte le sue sezioni e voci: l'app lo dice prima di farlo.
 - **Senza connessione** puoi spuntare le voci (partono quando torna la rete); per il resto serve la connessione.
 

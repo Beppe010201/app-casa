@@ -199,7 +199,10 @@ async function saveAll({
     timing,
     rrule,
     rdates: values.rdates,
-    customFields: values.customFields,
+    // A project without a calendar has no fields: the values already written
+    // stay as they are (like those of a deleted field)
+    customFields:
+      values.calendarId === null ? event.customFields : values.customFields,
   })
   return [...changes, upsertEvent(saved)]
 }

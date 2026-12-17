@@ -174,6 +174,33 @@ describe('saveEvent', () => {
     })
   })
 
+  it('a project taken out of its calendar keeps the values of its fields', async () => {
+    const project = {
+      ...weekly,
+      rrule: null,
+      isProject: true,
+      customFields: { costo: 40 },
+    }
+    await saveEvent({
+      ...base,
+      event: project,
+      scope: 'all',
+      values: values({
+        calendarId: null,
+        repeat: null,
+        rrule: null,
+        customFields: {},
+      }),
+    })
+    expect(repo.update).toHaveBeenCalledWith(
+      'ev',
+      expect.objectContaining({
+        calendarId: null,
+        customFields: { costo: 40 },
+      }),
+    )
+  })
+
   it('all: moving the shown occurrence by a day moves the whole series', async () => {
     // Monday 18 → Tuesday 19 at 18:00 (UTC 17:00), now on Tuesdays
     const timing = at('2027-01-19', '17:00')
