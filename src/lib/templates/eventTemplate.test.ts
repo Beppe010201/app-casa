@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 // The migration as text (Vite "?raw" import)
 import sql from '../../../supabase/migrations/20261214211542_templates_fields_projects.sql?raw'
+import sql11 from '../../../supabase/migrations/20261216140000_projects_without_calendar.sql?raw'
 import {
   readCalendarTemplate,
   templateFromCalendar,
@@ -110,6 +111,44 @@ describe('templateFromEvent', () => {
   })
 })
 
+describe('projects without a calendar', () => {
+  const project = event({
+    calendarId: null,
+    isProject: true,
+    rrule: null,
+    timing: { allDay: true, startDate: '2027-05-01', endDate: '2027-05-01' },
+  })
+
+  it('a project without a calendar gives a template without one', () => {
+    const payload = templateFromEvent(project, 'Casa', [], [])
+    expect(payload.event).toMatchObject({
+      calendarId: null,
+      calendarName: null,
+      noCalendar: true,
+    })
+    expect(readEventTemplate(1, JSON.parse(JSON.stringify(payload))).ok).toBe(
+      true,
+    )
+  })
+
+  it('older contents, without noCalendar, read as with a calendar', () => {
+    const payload = templateFromEvent(event(), 'Casa', [], [])
+    const { noCalendar: _dropped, ...older } = payload.event
+    const read = readEventTemplate(1, { ...payload, event: older })
+    expect(read.ok && read.payload.event.noCalendar).toBe(false)
+  })
+
+  it('only a project can be without a calendar', () => {
+    const payload = templateFromEvent(event(), 'Casa', [], [])
+    expect(
+      readEventTemplate(1, {
+        ...payload,
+        event: { ...payload.event, noCalendar: true },
+      }).ok,
+    ).toBe(false)
+  })
+})
+
 describe('using an event template', () => {
   it('places it on the chosen day, also across midnight', () => {
     const payload = templateFromEvent(
@@ -186,4 +225,28 @@ describe('starting templates of the migration', () => {
       expect(read.ok).toBe(true)
     },
   )
+})
+
+describe('starting templates of migration 11', () => {
+  const rows = [
+    ...sql11.matchAll(
+      /\('(event|calendar)', '([^']+)', '(?:[^']|'')*', \$json\$([\s\S]*?)\$json\$\)/g,
+    ),
+  ]
+
+  it('has the same four templates', () => {
+    expect(rows.map((row) => row[2])).toEqual([
+      'Trasloco',
+      'Vacanza',
+      'Manutenzioni',
+      'Compleanni',
+    ])
+  })
+
+  it('Trasloco and Vacanza are readable and without a calendar', () => {
+    for (const row of rows.filter((r) => r[1] === 'event')) {
+      const read = readEventTemplate(1, JSON.parse(row[3]!))
+      expect(read.ok && read.payload.event.noCalendar).toBe(true)
+    }
+  })
 })

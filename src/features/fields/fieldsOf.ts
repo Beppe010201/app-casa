@@ -8,10 +8,12 @@ function ordered(fields: FieldDefinition[]): FieldDefinition[] {
   )
 }
 
+/** No calendar (a project without one, or "---" in the form): no fields. */
 export function calendarFields(
   all: readonly FieldDefinition[],
-  calendarId: string,
+  calendarId: string | null,
 ): FieldDefinition[] {
+  if (!calendarId) return []
   return ordered(all.filter((field) => field.calendarId === calendarId))
 }
 

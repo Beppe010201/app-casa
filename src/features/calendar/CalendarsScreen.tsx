@@ -17,6 +17,7 @@ import { TemplateActions } from '@/features/templates/TemplateActions.tsx'
 import { templateFromCalendar } from '@/lib/templates/calendarTemplate.ts'
 import { sortCategories } from '@/lib/shopping/grouping.ts'
 import { moveRow } from '@/lib/shopping/ordering.ts'
+import { calendarDeleteCounts } from './calendarDelete.ts'
 import { CalendarEditor } from './CalendarEditor.tsx'
 
 interface CalendarsScreenProps {
@@ -62,8 +63,7 @@ export function CalendarsScreen({
 
   // Same order rule as the categories: position, then name
   const ordered = sortCategories(calendars)
-  const eventCount = (id: string) =>
-    events.filter((event) => event.calendarId === id).length
+
   const fieldCount = (id: string) =>
     fields.filter((field) => field.calendarId === id).length
 
@@ -135,8 +135,9 @@ export function CalendarsScreen({
                   householdId={householdId}
                   calendar={calendar}
                   calendars={calendars}
-                  eventCount={eventCount(calendar.id)}
+                  deleteCounts={calendarDeleteCounts(calendar, events)}
                   apply={apply}
+                  onDeleted={reload}
                   onClose={() => setEditing(undefined)}
                   onDone={setAnnouncement}
                 />
@@ -234,7 +235,7 @@ export function CalendarsScreen({
         <CalendarEditor
           householdId={householdId}
           calendars={calendars}
-          eventCount={0}
+          deleteCounts={{ removed: 0, removedProjects: 0, kept: 0 }}
           apply={apply}
           onClose={() => setEditing(undefined)}
           onDone={setAnnouncement}

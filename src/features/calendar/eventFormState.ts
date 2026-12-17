@@ -84,7 +84,7 @@ export function editEventForm(
   const repeat = event.rrule ? repeatFromRRule(event.rrule) : null
   return {
     title: event.wasteTypeId ? '' : event.title,
-    calendarId: event.calendarId,
+    calendarId: event.calendarId ?? '',
     wasteTypeId: event.wasteTypeId ?? '',
     color: event.wasteTypeId ? '' : (event.color ?? ''),
     description: event.description ?? '',

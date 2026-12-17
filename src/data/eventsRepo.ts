@@ -20,7 +20,8 @@ import type {
 } from './types.ts'
 
 export interface EventFields {
-  calendarId: string
+  /** null only for a project (the database refuses it otherwise). */
+  calendarId: string | null
   title: string
   description: string | null
   /** null = the color of the calendar. */

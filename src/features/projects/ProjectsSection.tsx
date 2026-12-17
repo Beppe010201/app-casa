@@ -16,6 +16,7 @@ import {
 } from '@/features/calendar/CalendarStatus.tsx'
 import { EventPage, NewEventPage } from '@/features/calendar/EventPage.tsx'
 import { newEventForm } from '@/features/calendar/eventFormState.ts'
+import { NO_CALENDAR_COLOR } from '@/features/calendar/occurrences.ts'
 import { projectRoutes } from '@/features/calendar/eventRoutes.ts'
 import { shortDay } from '@/features/calendar/format.ts'
 import { useCalendars } from '@/features/calendar/useCalendars.ts'
@@ -83,9 +84,10 @@ export function ProjectsSection({
           householdId={householdId}
           date={null}
           calendars={state.calendars}
-          // A project usually lasts whole days
+          // A project usually lasts whole days; no calendar at first ("---")
           initialForm={{
             ...newEventForm(todayIn(), state.calendars),
+            calendarId: '',
             allDay: true,
           }}
           fields={state.fields}
@@ -210,7 +212,7 @@ function ProjectRows({
             >
               <span
                 aria-hidden="true"
-                className={`mt-1.5 size-3 shrink-0 rounded-full ${colorBackground(project.color ?? calendar?.color ?? null)}`}
+                className={`mt-1.5 size-3 shrink-0 rounded-full ${colorBackground(project.color ?? calendar?.color ?? NO_CALENDAR_COLOR)}`}
               />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="wrap-break-word">

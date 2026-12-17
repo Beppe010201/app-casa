@@ -17,6 +17,7 @@ import {
 import {
   dotColors,
   findOccurrence,
+  NO_CALENDAR_COLOR,
   occurrencesBetween,
   onDay,
   type CalendarRows,
@@ -130,7 +131,7 @@ describe('occurrencesBetween', () => {
     ])
     expect(list[2]!.status?.done).toBe(true)
     expect(list[0]!.status).toBeNull()
-    expect(list[1]!.calendar.id).toBe('lavoro')
+    expect(list[1]!.calendar?.id).toBe('lavoro')
   })
 
   it('leaves out hidden calendars and events of unknown calendars', () => {
@@ -236,6 +237,34 @@ describe('findOccurrence', () => {
     expect(findOccurrence(rows, 'gym', '2027-01-25')).toBeNull()
     expect(findOccurrence(rows, 'gym', '2027-01-05')).toBeNull()
     expect(findOccurrence(rows, 'nope', '2027-01-04')).toBeNull()
+  })
+})
+
+describe('projects without a calendar', () => {
+  const move: CalendarEvent = {
+    ...trip,
+    id: 'move',
+    calendarId: null,
+    title: 'Trasloco',
+    isProject: true,
+  }
+  const withMove: CalendarRows = { ...rows, events: [gym, trip, move] }
+
+  it('never appear in the views', () => {
+    const list = occurrencesBetween(withMove, [], '2027-01-11', '2027-01-11')
+    expect(list.map((o) => o.event.id)).not.toContain('move')
+  })
+
+  it('open on their page: no calendar, gray unless they have a color', () => {
+    const found = findOccurrence(withMove, 'move', '2027-01-11')
+    expect(found?.calendar).toBeNull()
+    expect(found?.color).toBe(NO_CALENDAR_COLOR)
+    const colored = findOccurrence(
+      { ...rows, events: [{ ...move, color: '#dc2626' }] },
+      'move',
+      '2027-01-11',
+    )
+    expect(colored?.color).toBe('#dc2626')
   })
 })
 

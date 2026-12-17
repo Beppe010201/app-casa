@@ -1,5 +1,7 @@
 // Content of an event template (templates.payload, target_type 'event'),
-// version 1. Everything except the day: title, description, color, calendar,
+// version 1. Everything except the day: title, description, color, calendar
+// (or, for a project, none: noCalendar, added on 2026-12-16 and missing in
+// older contents, read as false),
 // all day or time and length, repetition (without its end), "is a project",
 // the values of the custom fields and the sections with their items (without
 // checks). The day is chosen when the template is used.
@@ -33,6 +35,8 @@ const eventPartSchema = z
     calendarId: z.uuid().nullable(),
     // Kept too: if the calendar is deleted and created again, found by name
     calendarName: z.string().trim().min(1).max(40).nullable(),
+    /** A project without a calendar (then calendarId and calendarName are null). */
+    noCalendar: z.boolean().default(false),
     allDay: z.boolean(),
     /** All day: how many days, 1 = one day. */
     days: z.number().int().min(1).max(MAX_DAYS).nullable(),
@@ -56,6 +60,13 @@ const eventPartSchema = z
       : event.startTime !== null && event.minutes !== null,
   )
   .refine((event) => !event.isProject || event.rrule === null)
+  .refine(
+    (event) =>
+      !event.noCalendar ||
+      (event.isProject &&
+        event.calendarId === null &&
+        event.calendarName === null),
+  )
 
 export const eventTemplatePayloadSchema = z
   .object({
@@ -86,7 +97,8 @@ interface SourceEvent {
   title: string
   description: string | null
   color: string | null
-  calendarId: string
+  /** null: a project without a calendar. */
+  calendarId: string | null
   timing: Timing
   rrule: string | null
   isProject: boolean
@@ -127,7 +139,8 @@ export function templateFromEvent(
       description: event.description,
       color: event.color,
       calendarId: event.calendarId,
-      calendarName,
+      calendarName: event.calendarId === null ? null : calendarName,
+      noCalendar: event.isProject && event.calendarId === null,
       allDay: timing.allDay,
       ...length,
       rrule:

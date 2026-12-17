@@ -150,6 +150,17 @@ describe('parseEventForm', () => {
     expect(errorsOf({ ...base, calendarId: '' })).toHaveProperty('calendarId')
   })
 
+  it('a project may have no calendar ("---"); an ordinary event may not', () => {
+    const project = parseEventForm({ ...base, calendarId: '' }, [], {
+      project: true,
+    })
+    expect(project.success && project.data.calendarId).toBeNull()
+    const inCalendar = parseEventForm(base, [], { project: true })
+    expect(inCalendar.success && inCalendar.data.calendarId).toBe(CAL)
+    const ordinary = parseEventForm({ ...base, calendarId: '' })
+    expect(ordinary.success).toBe(false)
+  })
+
   it('color: none (the calendar one) or a palette color', () => {
     const colorOf = (color: string) => {
       const result = parseEventForm({ ...base, color })

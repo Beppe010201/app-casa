@@ -132,9 +132,13 @@ export function NewEventPage({
   project = false,
   routes = calendarRoutes(),
 }: NewEventPageProps) {
-  const [form, setForm] = useState(
-    () => initialForm ?? newEventForm(date ?? todayIn(), calendars),
-  )
+  // A new project starts with "---" (no calendar)
+  const startForm = (day: LocalDate) =>
+    initialForm ??
+    (project
+      ? { ...newEventForm(day, calendars), calendarId: '' }
+      : newEventForm(day, calendars))
+  const [form, setForm] = useState(() => startForm(date ?? todayIn()))
   const waste = form.wasteTypeId !== ''
   const [picked, setPicked] = useState<PickedEventTemplate | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -151,18 +155,23 @@ export function NewEventPage({
     setForm(
       template
         ? formFromEventTemplate(template.content, day, calendars, fields)
-        : (initialForm ?? newEventForm(day, calendars)),
+        : startForm(day),
     )
   }
 
-  if (!waste && !calendars.some((c) => c.kind === 'standard')) {
+  // A project can do without a calendar
+  if (!waste && !project && !calendars.some((c) => c.kind === 'standard')) {
     return <NoCalendars />
   }
 
   async function save(event: FormEvent) {
     event.preventDefault()
     setFailure(undefined)
-    const parsed = parseEventForm(form, calendarFields(fields, form.calendarId))
+    const parsed = parseEventForm(
+      form,
+      calendarFields(fields, form.calendarId),
+      { project },
+    )
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error))
       return
@@ -231,6 +240,7 @@ export function NewEventPage({
             wasteTypes={wasteTypes}
             fields={fields}
             hideRepeat={project}
+            allowNoCalendar={project}
           />
           {failure && <Notice kind="error">{failure}</Notice>}
           <div className="flex flex-wrap gap-2">
@@ -399,7 +409,11 @@ function OccurrencePage({
 
   function submit(submitted: FormEvent) {
     submitted.preventDefault()
-    const parsed = parseEventForm(form, calendarFields(fields, form.calendarId))
+    const parsed = parseEventForm(
+      form,
+      calendarFields(fields, form.calendarId),
+      { project: event.isProject },
+    )
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error))
       return
@@ -482,6 +496,7 @@ function OccurrencePage({
               wasteTypes={wasteTypes}
               fields={fields}
               hideRepeat={event.isProject}
+              allowNoCalendar={event.isProject}
             />
             {failure && <Notice kind="error">{failure}</Notice>}
             {mode.kind === 'chooseSave' ? (
@@ -534,11 +549,15 @@ function OccurrencePage({
             aria-hidden="true"
             className={`size-3 shrink-0 rounded-full ${colorBackground(occurrence.color)}`}
           />
-          <span>
-            <span aria-hidden="true">{calendar.icon} </span>
-            {calendar.name}
-            {calendar.visibility === 'private' && ' (personale)'}
-          </span>
+          {calendar ? (
+            <span>
+              <span aria-hidden="true">{calendar.icon} </span>
+              {calendar.name}
+              {calendar.visibility === 'private' && ' (personale)'}
+            </span>
+          ) : (
+            <span>Senza calendario</span>
+          )}
           {event.isProject && (
             <span>
               <span aria-hidden="true">· 📋 </span>Progetto
@@ -585,7 +604,8 @@ function OccurrencePage({
         <CustomFieldRows fields={eventFields} values={event.customFields} />
       </dl>
 
-      {calendar.trackDone && (
+      {/* A project without a calendar can always be marked done */}
+      {(calendar?.trackDone ?? true) && (
         <div className="flex flex-col gap-1 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input
@@ -691,7 +711,8 @@ function OccurrencePage({
                 Trasforma in progetto
               </Button>
             )}
-            {event.isProject && !hasSections && (
+            {/* Without a calendar it must stay a project (database too) */}
+            {event.isProject && event.calendarId !== null && !hasSections && (
               <Button
                 variant="secondary"
                 busy={busy}
@@ -724,7 +745,7 @@ function OccurrencePage({
             content={() =>
               templateFromEvent(
                 event,
-                calendar.name,
+                calendar?.name ?? null,
                 eventFields,
                 sectionDrafts(event.id, sections, sectionItems),
               )

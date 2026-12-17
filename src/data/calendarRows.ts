@@ -91,7 +91,7 @@ function toTiming(
 export const eventRowSchema = z
   .object({
     id: z.uuid(),
-    calendar_id: z.uuid(),
+    calendar_id: z.uuid().nullable(),
     title: z.string(),
     description: z.string().nullable(),
     color: z.string().nullable(),

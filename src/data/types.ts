@@ -197,7 +197,8 @@ export type { Timing }
 
 export interface CalendarEvent {
   id: string
-  calendarId: string
+  /** null = a project without a calendar: the whole house sees it, only in Progetti. */
+  calendarId: string | null
   title: string
   description: string | null
   /** "#rrggbb" of this event only; null = the color of its calendar. */

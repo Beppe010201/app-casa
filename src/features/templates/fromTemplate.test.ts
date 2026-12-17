@@ -243,6 +243,7 @@ describe('sectionDrafts and formFromEventTemplate', () => {
           color: null,
           calendarId: CAL_ID,
           calendarName: null,
+          noCalendar: false,
           allDay: false,
           days: null,
           startTime: '09:30',
@@ -268,5 +269,54 @@ describe('sectionDrafts and formFromEventTemplate', () => {
       endTime: '11:30',
     })
     expect(form.fields).toMatchObject({ costo: '80' })
+  })
+
+  it('a project template without a calendar: "---", and no fields', () => {
+    const form = formFromEventTemplate(
+      {
+        event: {
+          title: 'Trasloco',
+          description: null,
+          color: null,
+          calendarId: null,
+          calendarName: null,
+          noCalendar: true,
+          allDay: true,
+          days: 2,
+          startTime: null,
+          minutes: null,
+          rrule: null,
+          isProject: true,
+        },
+        customFields: { costo: 80 },
+        sections: [],
+      },
+      '2027-05-10',
+      [calendar()],
+      // A field of a list has no calendar either: it must not show up
+      [
+        field(),
+        { ...field(), id: 'list-field', calendarId: null, listId: 'l1' },
+      ],
+    )
+    expect(form).toMatchObject({
+      calendarId: '',
+      startDate: '2027-05-10',
+      endDate: '2027-05-11',
+    })
+    expect(form.fields).toEqual({})
+  })
+
+  it('a project without a calendar is made without one', async () => {
+    await createEventFromTemplate({
+      householdId: HOUSE,
+      templateId: 'tpl-1',
+      values: { ...values, calendarId: null },
+      isProject: true,
+      sections: [],
+    })
+    expect(events.create).toHaveBeenCalledWith(
+      expect.objectContaining({ calendarId: null, isProject: true }),
+    )
   })
 })

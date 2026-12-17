@@ -33,6 +33,7 @@ vi.mock('@/data/projectSectionsRepo.ts', () => ({
 }))
 
 const actions = vi.hoisted(() => ({
+  createEvent: vi.fn(),
   deleteEvent: vi.fn(),
   setProject: vi.fn(),
 }))
@@ -86,13 +87,14 @@ function open(
     sectionItem(ITEM_A, 'Cambio di residenza', { checked: true }),
     sectionItem(ITEM_B, 'Prenotare la ditta', { position: 1 }),
   ],
+  shown: CalendarRows = rows,
 ) {
   render(
     <EventPage
       householdId={HOUSE}
       eventId={eventId}
       occurrenceKey={null}
-      rows={rows}
+      rows={shown}
       members={members}
       apply={apply}
       onToggleDone={vi.fn()}
@@ -222,6 +224,77 @@ describe('project page', () => {
   })
 })
 
+describe('a project without a calendar', () => {
+  const loose = project({ calendarId: null })
+  const looseRows: CalendarRows = { ...rows, events: [loose, single] }
+
+  it('opens, says it has no calendar, can be marked done, keeps its sections', () => {
+    open(PROJECT_ID, undefined, undefined, looseRows)
+    expect(screen.getByText('Senza calendario')).toBeTruthy()
+    expect(screen.getByLabelText('Fatto')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Da fare' })).toBeTruthy()
+  })
+
+  it('stays a project, even without sections', () => {
+    open(PROJECT_ID, [], [], looseRows)
+    expect(
+      screen.queryByRole('button', { name: 'Non è più un progetto' }),
+    ).toBeNull()
+  })
+
+  it('can be put into a calendar, and taken out of it', async () => {
+    open(PROJECT_ID, [], [], looseRows)
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
+    const select = screen.getByLabelText('Calendario')
+    expect((select as HTMLSelectElement).value).toBe('')
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['---', `${calendar().icon} ${calendar().name}`])
+  })
+
+  it('a new project starts with "---" and is made without a calendar', async () => {
+    actions.createEvent.mockResolvedValue([
+      { table: 'events', kind: 'upsert', row: loose },
+    ])
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-05-10"
+        calendars={[...rows.calendars]}
+        apply={apply}
+        project
+        routes={projectRoutes()}
+      />,
+    )
+    expect(
+      (screen.getByLabelText('Calendario') as HTMLSelectElement).value,
+    ).toBe('')
+    await userEvent.type(screen.getByLabelText('Titolo'), 'Trasloco')
+    await userEvent.click(screen.getByRole('button', { name: 'Crea progetto' }))
+    expect(actions.createEvent).toHaveBeenCalledWith(
+      HOUSE,
+      expect.objectContaining({ calendarId: null, title: 'Trasloco' }),
+      { isProject: true },
+    )
+  })
+
+  it('a new project needs no calendar to exist', () => {
+    render(
+      <NewEventPage
+        householdId={HOUSE}
+        date="2027-05-10"
+        calendars={[]}
+        apply={apply}
+        project
+        routes={projectRoutes()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Crea progetto' })).toBeTruthy()
+  })
+})
+
 describe('an ordinary event', () => {
   it('a single event can become a project; a repeating one cannot', async () => {
     actions.setProject.mockResolvedValue([])
@@ -231,6 +304,16 @@ describe('an ordinary event', () => {
     )
     expect(actions.setProject).toHaveBeenCalledWith(single, true)
     expect(screen.queryByText('Sezioni')).toBeNull()
+  })
+
+  it('has no "---" among the calendars', async () => {
+    open(single.id, [], [])
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
+    expect(
+      within(screen.getByLabelText('Calendario'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).not.toContain('---')
   })
 })
 

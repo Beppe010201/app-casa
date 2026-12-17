@@ -20,6 +20,7 @@ import {
 } from '@/lib/validation/eventForms.ts'
 import { changeField, standardCalendars } from './eventFormState.ts'
 import { shortDay } from './format.ts'
+import { NO_CALENDAR_COLOR } from './occurrences.ts'
 
 interface EventFormProps {
   form: EventFormState
@@ -28,6 +29,8 @@ interface EventFormProps {
   calendars: readonly Calendar[]
   /** Hide the repetition (editing only one occurrence). */
   hideRepeat?: boolean
+  /** A project: "---" (no calendar) is the first choice of Calendario. */
+  allowNoCalendar?: boolean
   /** Types of waste: needed for a collection (form.wasteTypeId set). */
   wasteTypes?: readonly WasteType[]
   /** Custom fields of all the calendars: those of the chosen one are shown. */
@@ -74,6 +77,7 @@ export function EventForm({
   errors,
   calendars,
   hideRepeat = false,
+  allowNoCalendar = false,
   wasteTypes = [],
   fields = [],
 }: EventFormProps) {
@@ -162,6 +166,7 @@ export function EventForm({
             aria-describedby={errors.calendarId ? ids.calendarError : undefined}
             className={selectClass}
           >
+            {allowNoCalendar && <option value="">---</option>}
             {standardCalendars(calendars).map((calendar) => (
               <option key={calendar.id} value={calendar.id}>
                 {`${calendar.icon} ${calendar.name}`}
@@ -178,8 +183,10 @@ export function EventForm({
           onChange={(color) => set('color', color)}
           error={errors.color}
           inherit={
-            calendars.find((calendar) => calendar.id === form.calendarId)
-              ?.color ?? ''
+            form.calendarId === ''
+              ? NO_CALENDAR_COLOR
+              : (calendars.find((calendar) => calendar.id === form.calendarId)
+                  ?.color ?? '')
           }
         />
       )}

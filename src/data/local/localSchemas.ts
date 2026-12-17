@@ -122,7 +122,7 @@ const timingSchema = z.discriminatedUnion('allDay', [
 
 export const localEventSchema = z.object({
   id,
-  calendarId: id,
+  calendarId: id.nullable(),
   title: z.string(),
   description: z.string().nullable(),
   // Missing in copies saved before the event color: same as no color

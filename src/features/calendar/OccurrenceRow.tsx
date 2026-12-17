@@ -33,7 +33,7 @@ export function OccurrenceRow({
   const { event, calendar } = occurrence
   const done = occurrence.status?.done ?? false
   const time = timeOnDay(occurrence, day)
-  const showBox = calendar.trackDone && onToggleDone !== undefined
+  const showBox = (calendar?.trackDone ?? true) && onToggleDone !== undefined
   const struck = done ? 'text-slate-400 line-through' : ''
 
   return (
@@ -62,7 +62,7 @@ export function OccurrenceRow({
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className={`wrap-break-word ${struck}`}>
-            <span aria-hidden="true">{icon ?? calendar.icon} </span>
+            <span aria-hidden="true">{icon ?? calendar?.icon ?? '📋'} </span>
             {event.title}
             {(event.rrule !== null || event.rdates !== null) && (
               <span className="text-slate-500" title="Si ripete">

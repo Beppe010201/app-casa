@@ -12,6 +12,10 @@ import { PALETTE } from '@/lib/palette.ts'
 import { nextPosition } from '@/lib/shopping/ordering.ts'
 import { calendarFormSchema } from '@/lib/validation/calendarForms.ts'
 import { fieldErrors } from '@/lib/validation/fieldErrors.ts'
+import {
+  calendarDeleteText,
+  type CalendarDeleteCounts,
+} from './calendarDelete.ts'
 
 interface CalendarEditorProps {
   householdId: string
@@ -19,10 +23,12 @@ interface CalendarEditorProps {
   calendar?: Calendar
   /** All the calendars the person sees. */
   calendars: Calendar[]
-  /** Events of this calendar (said before deleting it). */
-  eventCount: number
+  /** What deleting it does to its events (said before deleting it). */
+  deleteCounts: CalendarDeleteCounts
   apply: (change: CalendarChange) => void
   onClose: () => void
+  /** After a delete: the events moved or deleted by the database are read again. */
+  onDeleted?: () => void
   /** Read by screen readers after a save or a delete. */
   onDone: (message: string) => void
 }
@@ -51,9 +57,10 @@ export function CalendarEditor({
   householdId,
   calendar,
   calendars,
-  eventCount,
+  deleteCounts,
   apply,
   onClose,
+  onDeleted,
   onDone,
 }: CalendarEditorProps) {
   const [form, setForm] = useState({
@@ -117,6 +124,7 @@ export function CalendarEditor({
     try {
       await calendarsRepo.remove(calendar.id)
       apply({ table: 'calendars', kind: 'delete', id: calendar.id })
+      onDeleted?.()
       onDone(`Calendario ${calendar.name} eliminato`)
       onClose()
     } catch (caught) {
@@ -125,12 +133,7 @@ export function CalendarEditor({
     }
   }
 
-  const eventsText =
-    eventCount === 0
-      ? 'Non contiene eventi.'
-      : eventCount === 1
-        ? 'Verrà eliminato anche il suo evento.'
-        : `Verranno eliminati anche i suoi ${eventCount} eventi.`
+  const eventsText = calendarDeleteText(deleteCounts)
 
   return (
     <form

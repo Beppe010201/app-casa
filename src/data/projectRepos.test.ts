@@ -245,6 +245,7 @@ describe('templates of events and calendars', () => {
         color: null,
         calendarId: null,
         calendarName: null,
+        noCalendar: true,
         allDay: true,
         days: 1,
         startTime: null,

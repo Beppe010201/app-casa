@@ -38,6 +38,7 @@ export const MAX_CHOSEN_DATES = 200
 /** What the event form holds: texts as typed, plus a few choices. */
 export interface EventFormState {
   title: string
+  /** '' = no calendar ("---", projects only). */
   calendarId: string
   /**
    * Waste calendar only: the type collected ('' for other events). The title
@@ -71,7 +72,8 @@ export interface EventFormState {
 }
 
 export interface EventFormValues {
-  calendarId: string
+  /** null: a project without a calendar. */
+  calendarId: string | null
   /** Waste calendar only; null for other events */
   wasteTypeId: string | null
   /** Empty for a collection: the database writes the name of the type */
@@ -107,7 +109,9 @@ const formSchema = z
       .max(EVENT_TITLE_MAX_LENGTH, {
         error: `Il titolo può avere al massimo ${EVENT_TITLE_MAX_LENGTH} caratteri`,
       }),
-    calendarId: z.uuid({ error: 'Scegli un calendario' }),
+    calendarId: z.union([z.literal(''), z.uuid()], {
+      error: 'Scegli un calendario',
+    }),
     wasteTypeId: z.union([z.literal(''), z.uuid()], {
       error: 'Scegli il tipo di rifiuto',
     }),
@@ -147,115 +151,123 @@ const formSchema = z
     until: z.string(),
     count: z.string(),
   })
-  .transform((form, ctx): BaseValues => {
-    const fail = (path: string, message: string) => {
-      ctx.addIssue({ code: 'custom', path: [path], message })
-      return z.NEVER
-    }
+  .transform(
+    (
+      form,
+      ctx,
+    ): Omit<BaseValues, 'calendarId'> & {
+      calendarId: string
+    } => {
+      const fail = (path: string, message: string) => {
+        ctx.addIssue({ code: 'custom', path: [path], message })
+        return z.NEVER
+      }
 
-    const waste = form.wasteTypeId !== ''
-    if (!waste && form.title === '') return fail('title', 'Inserisci il titolo')
-    const common = {
-      calendarId: form.calendarId,
-      wasteTypeId: waste ? form.wasteTypeId : null,
-      title: waste ? '' : form.title,
-      // A collection takes the color of its type
-      color: waste ? null : form.color,
-      description: form.description,
-    }
+      const waste = form.wasteTypeId !== ''
+      if (!waste && form.title === '')
+        return fail('title', 'Inserisci il titolo')
+      const common = {
+        calendarId: form.calendarId,
+        wasteTypeId: waste ? form.wasteTypeId : null,
+        title: waste ? '' : form.title,
+        // A collection takes the color of its type
+        color: waste ? null : form.color,
+        description: form.description,
+      }
 
-    // Chosen dates: the event is on the first one, at the times of the form
-    let { startDate, endDate } = form
-    let rdates: string[] | null = null
-    if (form.frequency === 'dates') {
-      const days = [...new Set(form.dates)].sort()
-      if (days.length === 0) return fail('dates', 'Aggiungi almeno una data')
-      if (!days.every(isLocalDate)) return fail('dates', 'Data non valida')
-      if (days.length > MAX_CHOSEN_DATES) {
-        return fail('dates', `Al massimo ${MAX_CHOSEN_DATES} date`)
+      // Chosen dates: the event is on the first one, at the times of the form
+      let { startDate, endDate } = form
+      let rdates: string[] | null = null
+      if (form.frequency === 'dates') {
+        const days = [...new Set(form.dates)].sort()
+        if (days.length === 0) return fail('dates', 'Aggiungi almeno una data')
+        if (!days.every(isLocalDate)) return fail('dates', 'Data non valida')
+        if (days.length > MAX_CHOSEN_DATES) {
+          return fail('dates', `Al massimo ${MAX_CHOSEN_DATES} date`)
+        }
+        startDate = endDate = days[0]!
+        rdates = days
       }
-      startDate = endDate = days[0]!
-      rdates = days
-    }
 
-    let timing: Timing
-    if (form.allDay) {
-      if (endDate < startDate) {
-        return fail('endDate', 'La fine non può essere prima dell’inizio')
+      let timing: Timing
+      if (form.allDay) {
+        if (endDate < startDate) {
+          return fail('endDate', 'La fine non può essere prima dell’inizio')
+        }
+        if (daysBetween(startDate, endDate) > EVENT_MAX_DAYS) {
+          return fail('endDate', 'Un evento può durare al massimo un anno')
+        }
+        timing = { allDay: true, startDate, endDate }
+      } else {
+        if (!isLocalTime(form.startTime))
+          return fail('startTime', 'Ora non valida')
+        if (!isLocalTime(form.endTime)) return fail('endTime', 'Ora non valida')
+        const start = zonedToInstant(startDate, form.startTime)
+        const end = zonedToInstant(endDate, form.endTime)
+        if (end < start) {
+          return fail('endTime', 'La fine non può essere prima dell’inizio')
+        }
+        if (end.getTime() - start.getTime() > EVENT_MAX_DAYS * 86_400_000) {
+          return fail('endDate', 'Un evento può durare al massimo un anno')
+        }
+        timing = {
+          allDay: false,
+          startAt: start.toISOString(),
+          endAt: end.toISOString(),
+          timezone: HOME_TIMEZONE,
+        }
       }
-      if (daysBetween(startDate, endDate) > EVENT_MAX_DAYS) {
-        return fail('endDate', 'Un evento può durare al massimo un anno')
-      }
-      timing = { allDay: true, startDate, endDate }
-    } else {
-      if (!isLocalTime(form.startTime))
-        return fail('startTime', 'Ora non valida')
-      if (!isLocalTime(form.endTime)) return fail('endTime', 'Ora non valida')
-      const start = zonedToInstant(startDate, form.startTime)
-      const end = zonedToInstant(endDate, form.endTime)
-      if (end < start) {
-        return fail('endTime', 'La fine non può essere prima dell’inizio')
-      }
-      if (end.getTime() - start.getTime() > EVENT_MAX_DAYS * 86_400_000) {
-        return fail('endDate', 'Un evento può durare al massimo un anno')
-      }
-      timing = {
-        allDay: false,
-        startAt: start.toISOString(),
-        endAt: end.toISOString(),
-        timezone: HOME_TIMEZONE,
-      }
-    }
 
-    if (form.frequency === 'none' || form.frequency === 'dates') {
-      return { ...common, timing, repeat: null, rrule: null, rdates }
-    }
-
-    const interval = positive(
-      MAX_INTERVAL,
-      `Scrivi un numero da 1 a ${MAX_INTERVAL}`,
-    ).safeParse(form.interval)
-    if (!interval.success) {
-      return fail('interval', `Scrivi un numero da 1 a ${MAX_INTERVAL}`)
-    }
-    if (form.frequency === 'weekly' && form.weekdays.length === 0) {
-      return fail('weekdays', 'Scegli almeno un giorno')
-    }
-
-    let end: RepeatEnd = { kind: 'never' }
-    if (form.endKind === 'until') {
-      if (!isLocalDate(form.until)) return fail('until', 'Data non valida')
-      if (form.until < form.startDate) {
-        return fail('until', 'La fine delle ripetizioni è prima dell’inizio')
+      if (form.frequency === 'none' || form.frequency === 'dates') {
+        return { ...common, timing, repeat: null, rrule: null, rdates }
       }
-      end = { kind: 'until', date: form.until as LocalDate }
-    }
-    if (form.endKind === 'count') {
-      const count = positive(
-        MAX_COUNT,
-        `Scrivi un numero da 1 a ${MAX_COUNT}`,
-      ).safeParse(form.count)
-      if (!count.success) {
-        return fail('count', `Scrivi un numero da 1 a ${MAX_COUNT}`)
-      }
-      end = { kind: 'count', count: count.data }
-    }
 
-    const repeat: Repeat = {
-      frequency: form.frequency,
-      interval: interval.data,
-      weekdays: form.frequency === 'weekly' ? form.weekdays : [],
-      monthlyMode: form.monthlyMode,
-      end,
-    }
-    return {
-      ...common,
-      timing,
-      repeat,
-      rrule: buildRRule(repeat, form.startDate),
-      rdates: null,
-    }
-  })
+      const interval = positive(
+        MAX_INTERVAL,
+        `Scrivi un numero da 1 a ${MAX_INTERVAL}`,
+      ).safeParse(form.interval)
+      if (!interval.success) {
+        return fail('interval', `Scrivi un numero da 1 a ${MAX_INTERVAL}`)
+      }
+      if (form.frequency === 'weekly' && form.weekdays.length === 0) {
+        return fail('weekdays', 'Scegli almeno un giorno')
+      }
+
+      let end: RepeatEnd = { kind: 'never' }
+      if (form.endKind === 'until') {
+        if (!isLocalDate(form.until)) return fail('until', 'Data non valida')
+        if (form.until < form.startDate) {
+          return fail('until', 'La fine delle ripetizioni è prima dell’inizio')
+        }
+        end = { kind: 'until', date: form.until as LocalDate }
+      }
+      if (form.endKind === 'count') {
+        const count = positive(
+          MAX_COUNT,
+          `Scrivi un numero da 1 a ${MAX_COUNT}`,
+        ).safeParse(form.count)
+        if (!count.success) {
+          return fail('count', `Scrivi un numero da 1 a ${MAX_COUNT}`)
+        }
+        end = { kind: 'count', count: count.data }
+      }
+
+      const repeat: Repeat = {
+        frequency: form.frequency,
+        interval: interval.data,
+        weekdays: form.frequency === 'weekly' ? form.weekdays : [],
+        monthlyMode: form.monthlyMode,
+        end,
+      }
+      return {
+        ...common,
+        timing,
+        repeat,
+        rrule: buildRRule(repeat, form.startDate),
+        rdates: null,
+      }
+    },
+  )
 
 /** Key of the error of a custom field, e.g. "field:costo". */
 export function customFieldErrorKey(key: string): string {
@@ -264,14 +276,27 @@ export function customFieldErrorKey(key: string): string {
 
 /**
  * Checks the form, with the custom fields of the chosen calendar (none for a
- * collection); the errors come one per field (fieldErrors).
+ * collection); the errors come one per field (fieldErrors). `project`: the
+ * calendar may be "---" (none); for any other event it is required.
  */
 export function parseEventForm(
   form: EventFormState,
   fields: readonly FieldSpec[] = [],
+  { project = false }: { project?: boolean } = {},
 ) {
   return formSchema
     .transform((values, ctx): EventFormValues => {
+      if (
+        values.calendarId === '' &&
+        (!project || values.wasteTypeId !== null)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['calendarId'],
+          message: 'Scegli un calendario',
+        })
+        return z.NEVER
+      }
       const custom = parseFieldInputs(
         values.wasteTypeId === null ? fields : [],
         form.fields,
@@ -286,7 +311,11 @@ export function parseEventForm(
         }
         return z.NEVER
       }
-      return { ...values, customFields: custom.values }
+      return {
+        ...values,
+        calendarId: values.calendarId === '' ? null : values.calendarId,
+        customFields: custom.values,
+      }
     })
     .safeParse(form)
 }

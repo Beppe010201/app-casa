@@ -213,6 +213,61 @@ describe('CalendarsScreen', () => {
     expect(repo.remove).toHaveBeenCalledWith('a')
     expect(names()).toEqual(['Lavoro'])
   })
+
+  it('a shared calendar keeps its projects; the events are read again after', async () => {
+    repo.remove.mockResolvedValue(undefined)
+    const reload = vi.fn()
+    render(
+      <CalendarsScreen
+        householdId={HOUSE}
+        calendars={START}
+        events={[
+          event('e1', 'a'),
+          { ...event('p1', 'a'), isProject: true },
+          { ...event('p2', 'b'), isProject: true },
+        ]}
+        apply={() => {}}
+        reload={reload}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica Casa' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Elimina calendario' }),
+    )
+    const confirm = screen.getByRole('group', {
+      name: 'Conferma eliminazione',
+    })
+    expect(confirm.textContent).toContain(
+      'Verrà eliminato anche il suo evento. Il suo progetto resta, senza calendario, con sezioni e voci.',
+    )
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Sì, elimina' }),
+    )
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('a personal calendar deletes its projects too, and says so', async () => {
+    render(
+      <CalendarsScreen
+        householdId={HOUSE}
+        calendars={START}
+        events={[{ ...event('p2', 'b'), isProject: true }]}
+        apply={() => {}}
+        reload={() => {}}
+      />,
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Modifica Lavoro' }),
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Elimina calendario' }),
+    )
+    expect(
+      screen.getByRole('group', { name: 'Conferma eliminazione' }).textContent,
+    ).toContain(
+      'Verrà eliminato anche il suo evento. È un calendario personale: anche il progetto viene eliminato, con sezioni e voci.',
+    )
+  })
   it('the Differenziata calendar: always shared, no delete', async () => {
     render(
       <CalendarsScreen

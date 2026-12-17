@@ -66,7 +66,8 @@ export function sectionDrafts(
 
 /**
  * The event form filled from a template, on `day`. The calendar is the one
- * of the template if still there (or one with its name), else the first one.
+ * of the template if still there (or one with its name), else the first one;
+ * a project template "without a calendar" gives "---".
  */
 export function formFromEventTemplate(
   payload: EventTemplatePayload,
@@ -76,11 +77,12 @@ export function formFromEventTemplate(
 ): EventFormState {
   const base = newEventForm(day, calendars)
   const part = payload.event
-  const calendarId =
-    templateCalendar(
-      part,
-      calendars.filter((calendar) => calendar.kind === 'standard'),
-    ) ?? base.calendarId
+  const calendarId = part.noCalendar
+    ? null
+    : (templateCalendar(
+        part,
+        calendars.filter((calendar) => calendar.kind === 'standard'),
+      ) ?? base.calendarId)
   const times = templateTimes(part, day)
   const timing: Timing = times.allDay
     ? { allDay: true, startDate: times.startDate, endDate: times.endDate }

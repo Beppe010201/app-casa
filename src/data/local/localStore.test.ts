@@ -472,6 +472,16 @@ describe('local copy: calendars', () => {
     expect(read?.events).toEqual([weeklyEvent(), project()])
   })
 
+  it('keeps a project without a calendar', async () => {
+    const store = localStore.forUser(ME)
+    const loose = project({ calendarId: null })
+    await store.saveCalendars({ ...calendars, events: [weeklyEvent(), loose] })
+    expect((await store.readCalendars())?.events).toEqual([
+      weeklyEvent(),
+      loose,
+    ])
+  })
+
   it('the shopping copy keeps the fields too', async () => {
     const store = localStore.forUser(ME)
     const listField = field({ calendarId: null, listId: LIST_ID })
