@@ -8,6 +8,7 @@ import {
   TagIcon,
   TemplateIcon,
   UserIcon,
+  WalletIcon,
 } from '@/components/icons.tsx'
 import { hashOf, type Route } from '@/app/routes.ts'
 
@@ -55,6 +56,12 @@ function entries(isOwner: boolean): SettingsEntry[] {
       description: 'Tipi di rifiuto: nome, emoji, colore, istruzioni, ordine',
       icon: <BinIcon />,
       route: { name: 'wasteTypes' },
+    },
+    {
+      label: 'Categorie delle spese',
+      description: 'Spese: nome, emoji, colore, ordine e budget mensile',
+      icon: <WalletIcon />,
+      route: { name: 'expenseCategories' },
     },
     {
       label: 'Modelli',

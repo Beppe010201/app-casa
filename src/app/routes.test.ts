@@ -40,6 +40,13 @@ const ALL_ROUTES: Route[] = [
   { name: 'projects' },
   { name: 'project', eventId: EVENT },
   { name: 'newProject' },
+  { name: 'expenses', month: null },
+  { name: 'expenses', month: '2027-03' },
+  { name: 'expenseMonths' },
+  { name: 'expense', expenseId: EVENT },
+  { name: 'newExpense', copyOf: null },
+  { name: 'newExpense', copyOf: EVENT },
+  { name: 'expenseCategories' },
 ]
 
 describe('parseHash', () => {
@@ -59,6 +66,15 @@ describe('parseHash', () => {
     ['#/impostazioni/prodotti', { name: 'products' }],
     ['#/impostazioni/modelli', { name: 'templates' }],
     ['#/impostazioni/calendari', { name: 'calendars' }],
+    ['#/impostazioni/spese', { name: 'expenseCategories' }],
+    ['#/spese', { name: 'expenses', month: null }],
+    ['#/spese/2026-12', { name: 'expenses', month: '2026-12' }],
+    ['#/spese/mesi', { name: 'expenseMonths' }],
+    [
+      `#/spese/spesa/${EVENT.toUpperCase()}`,
+      { name: 'expense', expenseId: EVENT },
+    ],
+    [`#/spese/nuova/${EVENT}`, { name: 'newExpense', copyOf: EVENT }],
     ['#/calendari', { name: 'calendar', view: 'agenda', date: null }],
     ['#/calendari/mese', { name: 'calendar', view: 'month', date: null }],
     [
@@ -121,6 +137,13 @@ describe('parseHash', () => {
       `#/differenziata/raccolta/${EVENT}/ieri`,
       `#/differenziata/evento/${EVENT}`,
       `#/differenziata/tipo/${EVENT}/nuova-regola/x`,
+      '#/spese/2026-13',
+      '#/spese/2026-1',
+      '#/spese/mesi/x',
+      '#/spese/spesa/123',
+      '#/spese/nuova/123',
+      `#/spese/${EVENT}`,
+      '#/spese/2026-12/x',
     ]) {
       expect(parseHash(hash)).toEqual(HOME_ROUTE)
     }
@@ -164,6 +187,13 @@ describe('hashOf, sectionOf, titleOf', () => {
       'projects',
       'projects',
       'projects',
+      'expenses',
+      'expenses',
+      'expenses',
+      'expenses',
+      'expenses',
+      'expenses',
+      'settings',
     ])
     expect(ALL_ROUTES.map(titleOf)).toEqual([
       'Spesa',
@@ -194,6 +224,13 @@ describe('hashOf, sectionOf, titleOf', () => {
       'Progetti',
       'Progetto',
       'Nuovo progetto',
+      'Spese',
+      'Spese',
+      'Spese per mese',
+      'Modifica spesa',
+      'Nuova spesa',
+      'Nuova spesa',
+      'Categorie delle spese',
     ])
   })
 })

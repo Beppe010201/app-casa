@@ -16,6 +16,12 @@ import {
   WasteSection,
   WasteTypesSettingsSection,
 } from '@/features/waste/WasteSection.tsx'
+import {
+  ExpenseCategoriesSettingsSection,
+  ExpensesSection,
+} from '@/features/expenses/ExpensesSection.tsx'
+import { hasBudgetAlert } from '@/features/expenses/expensesState.ts'
+import { useExpenses } from '@/features/expenses/useExpenses.ts'
 import { ProjectsSection } from '@/features/projects/ProjectsSection.tsx'
 import { HouseholdSection } from '@/features/household/HouseholdSection.tsx'
 import { InviteSection } from '@/features/invites/InviteSection.tsx'
@@ -32,6 +38,7 @@ import {
 } from '@/features/shopping/ShoppingSection.tsx'
 import { MobileMenu } from './MobileMenu.tsx'
 import { NavMenu } from './NavMenu.tsx'
+import { currentMonth } from '@/lib/expenses/summary.ts'
 import { hashOf, titleOf, type Route } from './routes.ts'
 import { useRoute } from './useRoute.ts'
 
@@ -57,6 +64,10 @@ export function AppShell({
     requested.name === 'invite' && !isOwner ? { name: 'settings' } : requested
   const title = titleOf(route)
   const heading = useRef<HTMLHeadingElement>(null)
+  // The expenses are read once for the whole app: the menu shows a dot when
+  // a budget of this month is near or over
+  const expenses = useExpenses(user.id, household.household.id)
+  const budgetAlert = hasBudgetAlert(expenses.state, currentMonth())
 
   // On every page change the focus goes to the new title, so screen readers
   // read it (not at the first opening: nothing has been chosen yet)
@@ -73,6 +84,7 @@ export function AppShell({
     householdName: household.household.name,
     displayName: profile.displayName ?? '',
     userId: user.id,
+    alerts: budgetAlert ? (['expenses'] as const) : [],
   }
 
   return (
@@ -149,6 +161,17 @@ export function AppShell({
                   householdId={household.household.id}
                   route={route}
                   members={household.members}
+                />
+              )}
+              {(route.name === 'expenses' ||
+                route.name === 'expenseMonths' ||
+                route.name === 'expense' ||
+                route.name === 'newExpense') && (
+                <ExpensesSection
+                  householdId={household.household.id}
+                  route={route}
+                  members={household.members}
+                  data={expenses}
                 />
               )}
               {route.name === 'settings' && (
@@ -230,6 +253,15 @@ export function AppShell({
                   <WasteTypesSettingsSection
                     userId={user.id}
                     householdId={household.household.id}
+                  />
+                </>
+              )}
+              {route.name === 'expenseCategories' && (
+                <>
+                  <BackToSettings />
+                  <ExpenseCategoriesSettingsSection
+                    householdId={household.household.id}
+                    data={expenses}
                   />
                 </>
               )}

@@ -4,6 +4,7 @@
 import type { ExpenseChange } from '@/data/expensesRealtime.ts'
 import type { RealtimeStatus } from '@/data/shoppingRealtime.ts'
 import type { Expense, ExpenseBudget, ExpenseCategory } from '@/data/types.ts'
+import { budgetAlerts, summarizeMonth } from '@/lib/expenses/summary.ts'
 import { applyRowChange, mergeSnapshot } from '@/lib/shopping/sync.ts'
 
 export interface ExpenseData {
@@ -83,5 +84,20 @@ export function isExpensesReady(
     state.expenseCategories !== null &&
     state.expenses !== null &&
     state.expenseBudgets !== null
+  )
+}
+
+/** True when a category is near its budget, or over it, in the current month. */
+export function hasBudgetAlert(state: ExpenseState, month: string): boolean {
+  if (!isExpensesReady(state)) return false
+  return (
+    budgetAlerts(
+      summarizeMonth(
+        month,
+        state.expenses,
+        state.expenseCategories,
+        state.expenseBudgets,
+      ),
+    ).length > 0
   )
 }

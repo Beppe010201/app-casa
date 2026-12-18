@@ -18,6 +18,7 @@ describe('SettingsScreen', () => {
       '#/impostazioni/prodotti',
       '#/impostazioni/calendari',
       '#/impostazioni/differenziata',
+      '#/impostazioni/spese',
       '#/impostazioni/modelli',
       '#/impostazioni/invita',
     ])
@@ -32,6 +33,7 @@ describe('SettingsScreen', () => {
       '#/impostazioni/prodotti',
       '#/impostazioni/calendari',
       '#/impostazioni/differenziata',
+      '#/impostazioni/spese',
       '#/impostazioni/modelli',
     ])
   })

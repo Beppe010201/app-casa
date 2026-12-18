@@ -79,12 +79,20 @@ export function MobileMenu(menu: MobileMenuProps) {
         ref={button}
         type="button"
         onClick={show}
-        aria-label="Apri il menu"
+        aria-label={
+          menu.alerts?.length ? 'Apri il menu (da controllare)' : 'Apri il menu'
+        }
         aria-expanded={open}
         aria-controls="mobile-menu"
-        className="flex size-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
+        className="relative flex size-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:outline-none"
       >
         <MenuIcon />
+        {menu.alerts?.length ? (
+          <span
+            aria-hidden="true"
+            className="absolute top-2 right-2 size-2.5 rounded-full bg-red-600"
+          />
+        ) : null}
       </button>
       <dialog
         id="mobile-menu"

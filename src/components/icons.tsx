@@ -140,6 +140,14 @@ export const ClipboardIcon = () => (
   </Icon>
 )
 
+export const WalletIcon = () => (
+  <Icon>
+    <path d="M3 7a2 2 0 0 1 2-2h13v4" />
+    <path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z" />
+    <circle cx="16" cy="14.5" r="1" />
+  </Icon>
+)
+
 export const BinIcon = () => (
   <Icon>
     <path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15" />

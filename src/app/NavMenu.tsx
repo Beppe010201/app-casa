@@ -6,6 +6,7 @@ import {
   ClipboardIcon,
   CloseIcon,
   GearIcon,
+  WalletIcon,
 } from '@/components/icons.tsx'
 import { hashOf, sectionOf, type Route, type Section } from './routes.ts'
 import { SignOutButton } from './SignOutButton.tsx'
@@ -43,6 +44,12 @@ const MAIN: MenuEntry[] = [
     icon: <BinIcon />,
     route: { name: 'waste' },
   },
+  {
+    section: 'expenses',
+    label: 'Spese',
+    icon: <WalletIcon />,
+    route: { name: 'expenses', month: null },
+  },
 ]
 
 const SETTINGS: MenuEntry = {
@@ -57,10 +64,22 @@ export interface NavMenuProps {
   householdName: string
   displayName: string
   userId: string
+  /** Sections with something to check (e.g. a budget near or over): a dot. */
+  alerts?: readonly Section[]
   /** Phone panel: the menu takes over the navigation (to keep Back right). */
   onNavigate?: (route: Route) => void
   /** Phone panel: shows the close button. */
   onClose?: () => void
+}
+
+/** A small red dot, with its meaning for screen readers. */
+export function AlertDot() {
+  return (
+    <span className="flex items-center">
+      <span aria-hidden="true" className="size-2.5 rounded-full bg-red-600" />
+      <span className="sr-only">(da controllare)</span>
+    </span>
+  )
 }
 
 /** The menu: same content on the phone panel and on the wide-screen sidebar. */
@@ -69,6 +88,7 @@ export function NavMenu({
   householdName,
   displayName,
   userId,
+  alerts = [],
   onNavigate,
   onClose,
 }: NavMenuProps) {
@@ -96,6 +116,7 @@ export function NavMenu({
       >
         {entry.icon}
         {entry.label}
+        {alerts.includes(entry.section) && <AlertDot />}
       </a>
     )
   }

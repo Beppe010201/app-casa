@@ -2,6 +2,7 @@
 // own address, so the phone's Back button returns to the previous screen instead
 // of closing the app. No library: a few lines, the CSP does not change.
 
+import { isMonthKey, type MonthKey } from '@/lib/expenses/summary.ts'
 import { isLocalDate, type LocalDate } from '@/lib/recurrence/localDate.ts'
 
 /** Views of the Calendars section. */
@@ -37,6 +38,13 @@ export type Route =
   | { name: 'projects' }
   | { name: 'project'; eventId: string }
   | { name: 'newProject' }
+  /** Expenses: a month (null = the current one), the months, one, a new one. */
+  | { name: 'expenses'; month: MonthKey | null }
+  | { name: 'expenseMonths' }
+  | { name: 'expense'; expenseId: string }
+  /** copyOf: the expense copied ("Copia"), or null */
+  | { name: 'newExpense'; copyOf: string | null }
+  | { name: 'expenseCategories' }
 
 /** The screen shown when the address is empty or unknown. */
 export const HOME_ROUTE: Route = { name: 'lists' }
@@ -52,6 +60,7 @@ const SETTINGS_PAGES: Record<string, Route> = {
   modelli: { name: 'templates' },
   calendari: { name: 'calendars' },
   differenziata: { name: 'wasteTypes' },
+  spese: { name: 'expenseCategories' },
 }
 
 const VIEW_SLUGS: Record<string, CalendarView> = {
@@ -118,6 +127,30 @@ function parseWaste(parts: string[]): Route {
   return HOME_ROUTE
 }
 
+/** "#/spese/…": a month, the months, one expense, a new one. */
+function parseExpenses(parts: string[]): Route {
+  const [page, id, ...rest] = parts
+  if (rest.length > 0) return HOME_ROUTE
+  if (page === undefined) return { name: 'expenses', month: null }
+  if (page === 'mesi') {
+    return id === undefined ? { name: 'expenseMonths' } : HOME_ROUTE
+  }
+  if (page === 'nuova') {
+    if (id === undefined) return { name: 'newExpense', copyOf: null }
+    return UUID.test(id)
+      ? { name: 'newExpense', copyOf: id.toLowerCase() }
+      : HOME_ROUTE
+  }
+  if (page === 'spesa') {
+    return id !== undefined && UUID.test(id)
+      ? { name: 'expense', expenseId: id.toLowerCase() }
+      : HOME_ROUTE
+  }
+  return id === undefined && isMonthKey(page)
+    ? { name: 'expenses', month: page }
+    : HOME_ROUTE
+}
+
 /** "#/spesa/<id>" → the route; anything unknown → HOME_ROUTE. */
 export function parseHash(hash: string): Route {
   const parts = hash
@@ -127,6 +160,7 @@ export function parseHash(hash: string): Route {
   const [section, page, ...rest] = parts
   if (section === 'calendari') return parseCalendar(parts.slice(1))
   if (section === 'differenziata') return parseWaste(parts.slice(1))
+  if (section === 'spese') return parseExpenses(parts.slice(1))
   if (section === 'progetti') {
     if (rest.length > 0) return HOME_ROUTE
     if (page === undefined) return { name: 'projects' }
@@ -226,12 +260,24 @@ export function hashOf(route: Route): string {
       return `#/progetti/${route.eventId}`
     case 'newProject':
       return '#/progetti/nuovo'
+    case 'expenses':
+      return route.month === null ? '#/spese' : `#/spese/${route.month}`
+    case 'expenseMonths':
+      return '#/spese/mesi'
+    case 'expense':
+      return `#/spese/spesa/${route.expenseId}`
+    case 'newExpense':
+      return route.copyOf === null
+        ? '#/spese/nuova'
+        : `#/spese/nuova/${route.copyOf}`
+    case 'expenseCategories':
+      return '#/impostazioni/spese'
   }
 }
 
 /** Main sections of the menu (each with its icon in NavMenu). */
 export type Section =
-  'shopping' | 'calendar' | 'projects' | 'waste' | 'settings'
+  'shopping' | 'calendar' | 'projects' | 'waste' | 'expenses' | 'settings'
 
 export function sectionOf(route: Route): Section {
   switch (route.name) {
@@ -252,6 +298,12 @@ export function sectionOf(route: Route): Section {
     case 'project':
     case 'newProject':
       return 'projects'
+    case 'expenses':
+    case 'expenseMonths':
+    case 'expense':
+    case 'newExpense':
+      return 'expenses'
+    case 'expenseCategories':
     case 'wasteTypes':
     case 'settings':
     case 'profile':
@@ -312,5 +364,15 @@ export function titleOf(route: Route): string {
       return 'Progetto'
     case 'newProject':
       return 'Nuovo progetto'
+    case 'expenses':
+      return 'Spese'
+    case 'expenseMonths':
+      return 'Spese per mese'
+    case 'expense':
+      return 'Modifica spesa'
+    case 'newExpense':
+      return 'Nuova spesa'
+    case 'expenseCategories':
+      return 'Categorie delle spese'
   }
 }
