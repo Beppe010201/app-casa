@@ -4,6 +4,12 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 
 ## Fase 5 – Modelli e campi personalizzati (in corso)
 
+### Chiusura (in corso)
+- Checklist provata dall'utente sull'anteprima il 2026-12-18: tutto ok. 923 test.
+- Migrazioni 10 e 11 su `casa-prod` il 2026-12-18: 11 su 11; catalogo identico a dev (302 righe, stessa
+  impronta); Advisor: solo i 4 avvisi accettati. La casa reale ha ricevuto i 4 modelli di partenza (Trasloco e
+  Vacanza senza calendario).
+
 ### Inizio fase
 - Piano approvato il 2026-12-14, con quattro precisazioni dell'utente (`docs/DECISIONI.md`). Su `main` unito
   con avanzamento semplice il commit "docs: close phase 4"; ramo `fase-5` creato da `main`.
