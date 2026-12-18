@@ -2,6 +2,36 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
+## Fase 6 – Spese (in corso, ramo `fase-6`)
+
+### Inizio fase
+- Piano approvato il 2026-12-18, con due precisazioni dell'utente (`docs/DECISIONI.md`). Ramo `fase-6` da `main`.
+- Corretti i tre commenti che rimandavano i campi foto "alla Fase 6": ora dicono Fase 7.
+- `npm audit` senza problemi; override di `glob` ancora necessario (`workbox-build` 7.4.1 chiede ancora `glob`
+  11); `@vitejs/plugin-react` 6.3.1 ancora rifiutato da `npm` per lo stesso conflitto (non forzato).
+
+### Database (solo su `casa-dev`)
+- Migrazione 12 `expenses`:
+  - `expense_categories` (nome, emoji, colore, ordine), con 7 categorie di partenza per ogni casa, anche quelle
+    esistenti (Alimentari, Casa, Bollette, Auto, Salute, Svago, Altro);
+  - `expenses` (giorno, importo in centesimi, categoria facoltativa, chi ha pagato facoltativo, nota): eliminando
+    la categoria la spesa resta senza; se chi ha pagato lascia la casa, la spesa resta e "chi ha pagato" si
+    svuota;
+  - `expense_budgets` (budget mensile per categoria, valido da un mese in poi, con lo storico);
+  - permessi per i membri della casa, tempo reale per le tre tabelle.
+- `rls_check.sql`: 149 controlli (compresa la persona tolta dalla casa). Advisor: solo i 4 avvisi già accettati.
+
+### App
+- Nuova sezione **Spese** nel menu: mese con ‹ ›, totale, totali per categoria con la barra del budget, spese
+  giorno per giorno; **Spese per mese** (ultimi 12 mesi); nuova spesa, modifica, **Copia**, eliminazione con
+  conferma.
+- **Impostazioni → Categorie delle spese**: nome, emoji, colore, ordine e budget mensile "da questo mese in poi".
+- **Avviso del budget**: giallo dall'80%, rosso dal 100%; pallino rosso su Spese nel menu (e sul ☰) quando il mese
+  in corso ha un avviso.
+- Importi in euro scritti all'italiana (`1.234,50`), salvati in centesimi (niente arrotondamenti).
+- Copia locale versione 6: le spese si leggono anche senza rete; per scriverle serve la connessione.
+- 1024 test (anche con l'orologio in UTC, Europe/Rome e New York).
+
 ## Cambio di priorità delle fasi (2026-12-18)
 - Nuovo ordine, scelto dall'utente: Fase 6 **Spese** (nuova), Fase 7 Foto (era la 6), Fase 8 Home "Oggi", Fase 9
   Notifiche e riepiloghi (era la 7), Fase 10 Rifinitura (era la 8). Bollette (collegate alle spese) e app nativa

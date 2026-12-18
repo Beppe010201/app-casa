@@ -1342,3 +1342,36 @@ Versione 2: bollette (collegate al registro spese), schede apparecchi, prezzi e 
 **Fuori dal perimetro delle Spese:** la divisione dei conti tra le due persone ("chi deve quanto").
 
 **Nota sui documenti.** Le voci già scritte (questo file, CHANGELOG, checklist chiuse) citano le fasi con i numeri di allora e non si correggono: "Fase 6" lì significa Foto, "Fase 7" Notifiche, "Fase 8" Rifinitura. La regola 12 di `CLAUDE.md` (estetica) vale ora per la **Fase 10**.
+
+## 2026-12-18 — Fase 6 – Spese: piano approvato
+
+Piano approvato il 2026-12-18, sul ramo `fase-6` senza sottofasi (regola 13). Nessuna dipendenza nuova.
+
+**Risposte dell'utente alle domande del piano:**
+1. **Budget** fisso per categoria, **con storico**: un budget nuovo vale "da questo mese in poi", i mesi passati tengono quello di allora.
+2. **Chi ha pagato** facoltativo: una delle due persone oppure vuoto.
+3. **Avviso** fisso: giallo dall'80%, rosso dal 100%.
+4. **Senza rete** si possono solo leggere le spese.
+5. **Categorie di partenza**: Alimentari 🛒, Casa 🏠, Bollette 💡, Auto 🚗, Salute 💊, Svago 🎉, Altro 📦, senza budget.
+6. **Categoria** facoltativa ("Senza categoria").
+7. **Nessun budget totale** del mese: solo per categoria.
+8. **Nessuna spesa ricorrente** in questa fase: al suo posto **Copia**.
+9. **Nessuna divisione dei conti**.
+
+**Precisazioni all'approvazione:**
+- Se una persona viene tolta dalla casa, le sue spese restano e "chi ha pagato" diventa vuoto: non deve bloccare l'uscita dalla casa né eliminare spese. Caso aggiunto a `rls_check` (controllo E13) e ai test.
+- `@vitejs/plugin-react` 6.3.1: se l'installazione riuscisse, fermarsi e chiedere prima di toccare `package.json` e il lockfile (rifiutata anche questa volta, nulla cambiato).
+
+## 2026-12-18 — Spese: come sono fatte
+
+**Importi in centesimi.** `amount_cents integer` (da 1 a 100 milioni, cioè 1.000.000 €), mai numeri con la virgola: somme e percentuali sono esatte. L'app legge gli importi scritti all'italiana (`12,5`, `1.234,50`, anche `12.50`) senza passare per i numeri con la virgola e li mostra con il separatore delle migliaia scritto a mano (non `Intl` con `useGrouping`, che sui vecchi iPhone si comporta in modo diverso). *Alternativa scartata:* `numeric` nel database e `number` nell'app (arrotondamenti nelle somme).
+
+**Budget con storico.** Tabella `expense_budgets` con `valid_from` (sempre il primo del mese) e `amount_cents` facoltativo (vuoto = "da questo mese nessun budget"). Il budget di un mese è la riga con il `valid_from` più recente non successivo al mese. Cambiare il budget scrive (o aggiorna) la riga del mese in corso; si può modificare solo l'importo. *Alternativa scartata:* una colonna `budget` sulla categoria (cambiarla riscriverebbe anche i mesi passati).
+
+**Chi ha pagato.** `expenses.paid_by` ha una chiave esterna composta `(paid_by, household_id)` verso `household_members(user_id, household_id)` con `on delete set null (paid_by)`: si può indicare solo un membro della **stessa** casa, e quando il membro viene tolto la spesa resta con il campo vuoto. Per questo `household_members` ha un vincolo `unique (user_id, household_id)`. Lo stesso schema (`set null` solo sulla colonna) vale per la categoria eliminata.
+
+**Avviso nel menu.** I dati delle spese si caricano una volta per tutta l'app (`useExpenses` nella cornice, `AppShell`), così il pallino rosso su Spese è sempre aggiornato e la sezione non li ricarica. L'avviso riguarda solo il mese in corso (fuso Europe/Rome). Nella Fase 9 l'avviso diventerà anche una notifica.
+
+**Copia locale versione 6.** Tre tabelle nuove in Dexie (`expenseCategories`, `expenses`, `expenseBudgets`); le versioni precedenti restano. Nessuna coda delle modifiche: senza rete le pagine di modifica mostrano il messaggio "serve la connessione".
+
+**Barre del budget.** La larghezza si imposta con `style` da React (CSSOM), che la Content-Security-Policy `style-src 'self'` consente: provato nel browser.

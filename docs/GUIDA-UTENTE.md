@@ -146,6 +146,29 @@ prenotazioni).
 - **Senza connessione**: la pagina mostra la copia salvata; per aggiungere o cambiare regole e tipi serve la
   connessione.
 
+## Spese
+
+- **La pagina Spese** (menu, icona del portafoglio): il mese in corso, con ‹ › per gli altri mesi. In alto il **totale del mese**,
+  poi i totali **per categoria** (con la barra del budget, se c'è) e l'elenco delle spese giorno per giorno.
+  **Spese per mese** mostra gli ultimi 12 mesi.
+- **Nuova spesa**: giorno, importo in euro (es. `12,50` oppure `1.234,50`), categoria, chi ha pagato e una nota.
+  **Categoria** e **chi ha pagato** sono facoltativi ("Senza categoria", "—").
+- **Copia**: dalla pagina di una spesa, **Copia** apre una spesa nuova già compilata con la data di oggi (utile per
+  le spese che tornano, es. l'affitto). Controlla giorno e importo e tocca **Aggiungi spesa**.
+- **Categorie e budget** (Impostazioni → Categorie delle spese, oppure il collegamento in fondo alla pagina Spese):
+  all'inizio ci sono Alimentari, Casa, Bollette, Auto, Salute, Svago e Altro, **senza budget**. Si cambiano nome,
+  emoji, colore e ordine; si possono aggiungere ed eliminare (le spese di una categoria eliminata restano, senza
+  categoria).
+- **Budget mensile** di una categoria (facoltativo): vale **dal mese in corso in poi**. I mesi passati tengono il
+  budget che avevano allora; lasciare il campo vuoto toglie il budget da questo mese in poi.
+- **Avviso del budget**: quando una categoria arriva all'**80%** del budget compare un riquadro giallo "vicino al
+  budget"; dal **100%** diventa rosso, "budget superato". Finché c'è un avviso nel mese in corso, accanto a
+  **Spese** nel menu (e sul ☰ del telefono) c'è un **pallino rosso**.
+- **Chi ha pagato**: se una persona lascia la casa, le sue spese restano e "chi ha pagato" diventa vuoto.
+- **Non c'è la divisione dei conti** ("chi deve quanto"): l'app registra soltanto le spese.
+- **Senza connessione**: vedi la copia salvata sul telefono; per aggiungere, modificare o eliminare spese,
+  categorie e budget serve la connessione.
+
 ## Password dimenticata (procedura per chi gestisce l'app)
 
 L'app non può mandare email di recupero: il servizio email gratuito di Supabase consegna solo agli indirizzi

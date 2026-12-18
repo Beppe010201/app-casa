@@ -46,6 +46,13 @@ Formato: data, dove, idea, chi l'ha proposta. Quando un'idea viene fatta (o scar
 - **2026-12-16 – Schermi molto stretti**: a 320 px con il testo al 200% quasi tutte le pagine (anche quelle delle
   fasi precedenti, es. Impostazioni → Calendari) sforano di poco a destra; a 360 px al 200% e a 320 px al 150%
   sono a posto. Si può ridurre il margine interno delle schede su schermi stretti. _(Claude, Fase 5)_
+- **2026-12-18 – Spese a 320 px con testo al 200%**: nessuno sbordo, ma il nome della categoria nell'elenco delle
+  spese va a capo a metà parola ("Alimenta-ri") e la data e i menu a tendina del modulo si vedono tagliati. Si
+  può mettere l'importo sotto il nome sugli schermi stretti. _(Claude, Fase 6)_
+- **2026-12-18 – Importo nel modulo della spesa**: una spesa intera si rilegge come "20" invece di "20,00"; si
+  può mostrare sempre con due decimali. _(Claude, Fase 6)_
+- **2026-12-18 – Pagina Spese**: si possono aggiungere un grafico degli ultimi mesi, i totali per persona ("chi ha
+  pagato", senza divisione dei conti) e un filtro per categoria. _(Claude, Fase 6)_
 
 ## Fatte o scartate
 
