@@ -4,10 +4,11 @@ Prove sull'**anteprima** del ramo `fase-5` (`https://fase-5.app-casa-3bn.pages.d
 `prova1` sul telefono e `prova3` sul PC (stessa casa). Segna `[x]` ciò che va bene, `[-]` ciò che salti (con il
 motivo). "Senza rete" = **modalità aereo** sul telefono.
 
-Già verificato con i test automatici (900, anche con l'orologio in UTC, Europe/Rome e New York): validazione dei
+Già verificato con i test automatici (923, anche con l'orologio in UTC, Europe/Rome e New York): validazione dei
 campi e link sicuri, importi in euro con due decimali, lettura dei modelli vecchi e nuovi, modello → progetto con
 sezioni (compreso l'annullamento se un passo fallisce), gruppi dei progetti, spunta delle sezioni in coda,
-schermate. Permessi del database con `rls_check` (122 controlli).
+schermate. Permessi del database con `rls_check` (132 controlli, compresi i progetti senza calendario e l'eliminazione di
+un calendario condiviso o personale).
 
 Già provato da Claude nel browser (2026-12-16, `localhost` su `casa-dev`, **un solo account**): campo Costo (€)
 sul calendario Casa compilato in un evento; Salva come modello e Aggiorna il modello (il nuovo valore arriva in
@@ -35,6 +36,9 @@ sotto.
 - [ ] Senza rete sul telefono: la voce si spunta e parte quando torna la rete
 - [ ] Un evento normale → **Trasforma in progetto**; il progetto si vede nei Calendari con 📋
 - [ ] Eliminando un progetto la conferma dice che spariscono anche sezioni e voci
+- [ ] **Progetto senza calendario** (Nuovo progetto, calendario "---"): lo vede e lo modifica anche l'altro
+      account, compare solo in Progetti; poi, dalla sua pagina, messo in un calendario condiviso compare anche lì.
+      Eliminando quel calendario la conferma dice che il progetto resta, e resta davvero (con sezioni e voci)
 
 ## 3. Modelli
 

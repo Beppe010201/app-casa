@@ -22,6 +22,10 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   - modelli di partenza per ogni casa (anche quelle esistenti): progetti **Trasloco** e **Vacanza**, calendari
     **Manutenzioni** e **Compleanni**.
 - `rls_check.sql`: 122 controlli. Advisor: solo i 4 avvisi già accettati.
+- Migrazione 11 `projects_without_calendar` (deviazione chiesta dall'utente): un progetto può non avere
+  calendario (lo vedono e modificano entrambi i membri della casa); eliminando un calendario **condiviso** i suoi
+  progetti restano senza calendario, con un calendario **personale** se ne vanno; Trasloco e Vacanza di partenza
+  "senza calendario". `rls_check.sql`: 132 controlli. Advisor: nessun avviso nuovo.
 
 ### Logica e strato dati
 - `src/lib/fields`: validazione dei valori costruita dalle definizioni, link solo `http`/`https`.
@@ -41,7 +45,11 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
   in Nuovo evento e Nuovo progetto; "Nuovo calendario da modello". Salvataggio in più passi: se un passo fallisce
   l'app elimina ciò che ha appena creato. Impostazioni → Modelli diviso in **Liste / Eventi e progetti /
   Calendari**.
-- 900 test.
+- **Progetti senza calendario**: in Nuovo progetto e nella modifica di un progetto il calendario può essere
+  "---"; il progetto compare solo in Progetti, con la scritta "Senza calendario"; i valori dei campi restano da
+  parte. La conferma di eliminazione di un calendario dice quanti eventi vanno via e quanti progetti restano.
+- Corretti: importi in euro con due decimali; comandi delle sezioni che sbordavano a 320 px.
+- 923 test.
 
 ## Fase 4 – Differenziata (completata il 2026-12-13)
 

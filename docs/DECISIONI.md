@@ -1308,3 +1308,19 @@ Piano approvato il 2026-12-14, sul ramo `fase-5` senza sottofasi (regola 13). Ne
 **Salvataggio in più passi.** "Da modello" crea prima l'evento (o il calendario), poi sezioni e voci (o campi), con id scelti dall'app per collegare le voci alle sezioni in un solo invio. Se un passo fallisce, l'app elimina ciò che ha appena creato (le sezioni vanno via con l'evento per `on delete cascade`). *Alternativa scartata:* una funzione del database che fa tutto in una transazione: più robusta, ma porta logica dell'app nel database (portabilità verso PocketBase) e per due persone il caso è raro.
 
 **Modelli di partenza nella casa reale.** La migrazione li crea anche per le case esistenti, quindi su `casa-prod` compaiono alla migrazione. `is_builtin` indica solo l'origine: si modificano ed eliminano come gli altri.
+
+## 2026-12-16 — Progetti senza calendario (deviazione dal piano, chiesta dall'utente)
+
+**Decisione.** Un progetto può non avere calendario: `events.calendar_id` può essere vuoto **solo** se `is_project` è vero (vincolo `events_calendar_or_project`, che esclude anche la Differenziata); un evento normale ha sempre un calendario. La data resta obbligatoria. Migrazione 11 nuova (la 10 era già applicata su `casa-dev`).
+
+**Chi lo vede.** Un progetto senza calendario lo vedono e lo modificano tutti i membri della casa, con sezioni e voci: `private.can_access_event` e la policy `events_visible` usano `is_household_member` quando il calendario manca. Compare solo in **Progetti**, non nei calendari.
+
+**Nel modulo.** Solo per i progetti il menu Calendario ha come prima voce "---"; "Nuovo progetto" parte da "---", i nuovi eventi normali dal primo calendario. Dalla pagina del progetto lo si mette in un calendario o lo si toglie. "Non è più un progetto" solo se il progetto ha un calendario (e nessuna sezione).
+
+**Campi personalizzati.** Arrivano dal calendario: un progetto senza calendario non ne ha. I valori già scritti **restano** nel jsonb (salvare senza calendario non li cancella) e tornano visibili se il progetto torna nel calendario che ha quei campi.
+
+**Eliminazione di un calendario.** Se è **condiviso**, i suoi progetti restano, senza calendario, con sezioni e voci (trigger `private.calendars_keep_projects`, `before delete`); gli eventi normali se ne vanno come prima. Se è **personale**, anche i suoi progetti se ne vanno, per non renderli visibili all'altra persona. La conferma dice quanti eventi vengono eliminati e quanti progetti restano.
+
+**Modelli.** Il contenuto di un modello di evento ha il campo facoltativo `noCalendar` (assente = falso, quindi i modelli già salvati si leggono come prima; vale solo per i progetti). Trasloco e Vacanza di partenza diventano "senza calendario": la funzione dei modelli di partenza per le case nuove, e un aggiornamento dei modelli di partenza già creati e **mai modificati** (`updated_at = created_at`).
+
+*Alternative scartate:* un calendario nascosto "Progetti" per ogni casa (dati finti, e i calendari personali avrebbero complicato la visibilità); spostare i progetti di un calendario personale eliminato in "senza calendario" (li renderebbe visibili all'altra persona senza che il proprietario lo scelga).
