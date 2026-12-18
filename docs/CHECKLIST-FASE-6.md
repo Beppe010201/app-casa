@@ -22,27 +22,28 @@ sotto.
 
 ## 1. Spese (in due)
 
-- [ ] Menu → **Spese**: il mese in corso; ci sono le 7 categorie di partenza (Impostazioni → Categorie delle spese)
-- [ ] Una spesa aggiunta sul telefono (con categoria, "chi ha pagato" e nota) compare sul PC **senza ricaricare**, e
+- [x] Menu → **Spese**: il mese in corso; ci sono le 7 categorie di partenza (Impostazioni → Categorie delle spese)
+- [x] Una spesa aggiunta sul telefono (con categoria, "chi ha pagato" e nota) compare sul PC **senza ricaricare**, e
       il totale del mese cambia
-- [ ] Importi scritti in modi diversi (`12,5`, `1.234,50`): si leggono giusti; un importo sbagliato (`12,345`) dà
+- [x] Importi scritti in modi diversi (`12,5`, `1.234,50`): si leggono giusti; un importo sbagliato (`12,345`) dà
       un messaggio chiaro
-- [ ] **Copia** di una spesa: arriva compilata con la data di oggi
-- [ ] Una spesa di un mese passato (cambia il giorno): compare in quel mese con ‹ e in **Spese per mese**
+- [x] **Copia** di una spesa: arriva compilata con la data di oggi
+- [x] Una spesa di un mese passato (cambia il giorno): compare in quel mese con ‹ e in **Spese per mese**
 
 ## 2. Budget
 
-- [ ] Un budget su una categoria; spese fino all'80% → riquadro giallo e **pallino rosso** su Spese (anche sul ☰ del
+- [x] Un budget su una categoria; spese fino all'80% → riquadro giallo e **pallino rosso** su Spese (anche sul ☰ del
       telefono e sull'altro dispositivo); oltre il 100% → rosso
-- [ ] Cambiato il budget, il mese scorso (‹) tiene il budget di prima
-- [ ] Eliminando una categoria, la conferma dice che le spese restano senza categoria, e restano davvero
+- [x] Cambiato il budget, il mese scorso (‹) tiene il budget di prima
+- [x] Eliminando una categoria, la conferma dice che le spese restano senza categoria, e restano davvero
 
 ## 3. Senza rete e aspetto (telefono)
 
-- [ ] Senza rete: la pagina Spese si legge; "Nuova spesa" e le modifiche dicono che serve la connessione
-- [ ] Pagine Spese, modulo e Categorie delle spese leggibili sul telefono, anche con il testo ingrandito
-- [ ] iPhone (se possibile): aggiungere una spesa e vedere il totale
+- [x] Senza rete: la pagina Spese si legge; "Nuova spesa" e le modifiche dicono che serve la connessione
+- [x] Pagine Spese, modulo e Categorie delle spese leggibili sul telefono, anche con il testo ingrandito
+- [x] iPhone (se possibile): aggiungere una spesa e vedere il totale
 
 ## Esito
 
-_(da compilare dopo la prova)_
+Provata dall'utente sull'anteprima il 2026-12-18: tutto ok, nessuna osservazione. Prossimi passi, con conferma:
+migrazione 12 su `casa-prod`, backup esteso a `expenses`, unione su `main`.
