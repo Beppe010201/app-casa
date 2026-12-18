@@ -654,14 +654,12 @@ describe('local copy: expenses (version 6)', () => {
       templates: 'id',
     })
     old.version(2).stores({ outbox: '++seq' })
-    old
-      .version(3)
-      .stores({
-        calendars: 'id',
-        events: 'id',
-        exceptions: 'id',
-        statuses: 'id',
-      })
+    old.version(3).stores({
+      calendars: 'id',
+      events: 'id',
+      exceptions: 'id',
+      statuses: 'id',
+    })
     old.version(4).stores({ wasteTypes: 'id' })
     old.version(5).stores({ fields: 'id', sections: 'id', sectionItems: 'id' })
     await old.open()
