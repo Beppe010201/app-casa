@@ -4,6 +4,7 @@
 // that does not match makes the whole part count as "not saved yet".
 
 import { FIELD_TYPES, fieldOptionsSchema } from '@/lib/fields/fields.ts'
+import { isLocalDate } from '@/lib/recurrence/localDate.ts'
 import { SECTION_TYPES } from '@/lib/projects/sections.ts'
 import { listTemplatePayloadSchema } from '@/lib/templates/listTemplate.ts'
 import { z } from '@/lib/zod.ts'
@@ -11,6 +12,9 @@ import type {
   Calendar,
   CalendarEvent,
   EventException,
+  Expense,
+  ExpenseBudget,
+  ExpenseCategory,
   FieldDefinition,
   HouseholdWithMembers,
   ListItem,
@@ -241,6 +245,35 @@ export const localSessionSchema = z.object({
 })
 
 /** The rows if every one matches the schema, otherwise null. */
+export const localExpenseCategorySchema = z.object({
+  id,
+  name: z.string(),
+  icon: z.string(),
+  color: z.string(),
+  position: z.number().int(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<ExpenseCategory>
+
+export const localExpenseSchema = z.object({
+  id,
+  spentOn: z.string().refine(isLocalDate),
+  amountCents: z.number().int(),
+  categoryId: id.nullable(),
+  paidBy: id.nullable(),
+  note: z.string().nullable(),
+  createdBy: id.nullable(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+}) satisfies z.ZodType<Expense>
+
+export const localExpenseBudgetSchema = z.object({
+  id,
+  categoryId: id,
+  validFrom: z.string().refine(isLocalDate),
+  amountCents: z.number().int().nullable(),
+  updatedAt: timestamp,
+}) satisfies z.ZodType<ExpenseBudget>
+
 export function parseAll<T>(schema: z.ZodType<T>, rows: unknown[]): T[] | null {
   const result = z.array(schema).safeParse(rows)
   return result.success ? result.data : null

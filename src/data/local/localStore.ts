@@ -12,11 +12,15 @@
 import Dexie, { type Table } from 'dexie'
 import { applyRowChange, mergeSnapshot } from '@/lib/shopping/sync.ts'
 import type { z } from '@/lib/zod.ts'
+import type { ExpenseChange } from '../expensesRealtime.ts'
 import type { SyncedChange } from '../sync/sendOperation.ts'
 import type {
   Calendar,
   CalendarEvent,
   EventException,
+  Expense,
+  ExpenseBudget,
+  ExpenseCategory,
   FieldDefinition,
   HouseholdWithMembers,
   ListItem,
@@ -35,6 +39,9 @@ import {
   localCategorySchema,
   localEventSchema,
   localExceptionSchema,
+  localExpenseBudgetSchema,
+  localExpenseCategorySchema,
+  localExpenseSchema,
   localFieldSchema,
   localHiddenSchema,
   localSectionItemSchema,
@@ -68,6 +75,7 @@ const TEMPLATES_KEY = 'templates'
 const CALENDARS_KEY = 'calendars'
 /** Calendars hidden by the filter (an account preference, kept here too). */
 const HIDDEN_KEY = 'hiddenCalendars'
+const EXPENSES_KEY = 'expenses'
 /** Marker "items of this list saved": items:<list id>. */
 const ITEMS_PREFIX = 'items:'
 
@@ -87,6 +95,9 @@ class LocalDb extends Dexie {
   fields!: Table<FieldDefinition, string>
   sections!: Table<ProjectSection, string>
   sectionItems!: Table<SectionItem, string>
+  expenseCategories!: Table<ExpenseCategory, string>
+  expenses!: Table<Expense, string>
+  expenseBudgets!: Table<ExpenseBudget, string>
   /** Changes waiting for the server, in order (seq given by the database). */
   outbox!: Table<QueuedOperation, number, Omit<QueuedOperation, 'seq'>>
 
@@ -110,6 +121,11 @@ class LocalDb extends Dexie {
     })
     this.version(4).stores({ wasteTypes: 'id' })
     this.version(5).stores({ fields: 'id', sections: 'id', sectionItems: 'id' })
+    this.version(6).stores({
+      expenseCategories: 'id',
+      expenses: 'id',
+      expenseBudgets: 'id',
+    })
   }
 }
 
@@ -138,6 +154,13 @@ export interface CalendarSnapshot {
   sectionItems: SectionItem[]
 }
 
+/** What the Spese section needs, as last read (read only without a connection). */
+export interface ExpenseSnapshot {
+  expenseCategories: ExpenseCategory[]
+  expenses: Expense[]
+  expenseBudgets: ExpenseBudget[]
+}
+
 export function localDbName(userId: string): string {
   return NAME_PREFIX + userId
 }
@@ -164,6 +187,9 @@ const ORDER = {
     b: { position: number; id: string },
   ) => a.position - b.position || byText(a.id, b.id),
   byId: (a: { id: string }, b: { id: string }) => byText(a.id, b.id),
+  /** Same order as the server: newest day first, then last written first. */
+  expenses: (a: Expense, b: Expense) =>
+    byText(b.spentOn, a.spentOn) || byText(b.createdAt, a.createdAt),
 }
 
 function checked<T>(
@@ -220,6 +246,9 @@ function storeFor(userId: string, db: LocalDb) {
     db.fields,
     db.sections,
     db.sectionItems,
+    db.expenseCategories,
+    db.expenses,
+    db.expenseBudgets,
   ]
 
   /** Custom fields; copies saved before Fase 5 have none. */
@@ -232,7 +261,9 @@ function storeFor(userId: string, db: LocalDb) {
   }
 
   /** Applies a change unless the stored row is newer (inside a transaction). */
-  async function putChange(change: SyncedChange): Promise<void> {
+  async function putChange(
+    change: SyncedChange | ExpenseChange,
+  ): Promise<void> {
     const table = db[change.table] as Table<
       { id: string; updatedAt: string },
       string
@@ -405,6 +436,45 @@ function storeFor(userId: string, db: LocalDb) {
         await replaceRows(db.sectionItems, snapshot.sectionItems)
         await db.meta.put({ key: CALENDARS_KEY, value: true })
       })
+    },
+
+    /** Categories, expenses and budgets, or null if never saved. */
+    async readExpenses(): Promise<ExpenseSnapshot | null> {
+      return db.transaction('r', allTables, async () => {
+        if (!(await isSaved(db, EXPENSES_KEY))) return null
+        const expenseCategories = checked(
+          localExpenseCategorySchema,
+          await db.expenseCategories.toArray(),
+          ORDER.categories,
+        )
+        const expenses = checked(
+          localExpenseSchema,
+          await db.expenses.toArray(),
+          ORDER.expenses,
+        )
+        const expenseBudgets = checked(
+          localExpenseBudgetSchema,
+          await db.expenseBudgets.toArray(),
+          ORDER.byId,
+        )
+        if (!expenseCategories || !expenses || !expenseBudgets) return null
+        return { expenseCategories, expenses, expenseBudgets }
+      })
+    },
+
+    /** A fresh read from the server: replaces the saved one. */
+    async saveExpenses(snapshot: ExpenseSnapshot): Promise<void> {
+      await db.transaction('rw', allTables, async () => {
+        await replaceRows(db.expenseCategories, snapshot.expenseCategories)
+        await replaceRows(db.expenses, snapshot.expenses)
+        await replaceRows(db.expenseBudgets, snapshot.expenseBudgets)
+        await db.meta.put({ key: EXPENSES_KEY, value: true })
+      })
+    },
+
+    /** A change of the expenses (realtime or our own save). */
+    async applyExpenseChange(change: ExpenseChange): Promise<void> {
+      await db.transaction('rw', allTables, () => putChange(change))
     },
 
     /** The calendar filter, or null if never saved (or unreadable). */

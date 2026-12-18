@@ -276,3 +276,42 @@ export interface RedeemInviteInput {
   email: string
   password: string
 }
+
+/** Category of the expenses (Fase 6): one set per household. */
+export interface ExpenseCategory {
+  id: string
+  name: string
+  /** One emoji. */
+  icon: string
+  /** "#rrggbb", from the palette. */
+  color: string
+  position: number
+  updatedAt: string
+}
+
+export interface Expense {
+  id: string
+  /** The day of the expense ("YYYY-MM-DD"). */
+  spentOn: string
+  /** Whole cents: 12,50 € = 1250. */
+  amountCents: number
+  /** null = "Senza categoria". */
+  categoryId: string | null
+  /** A member of the household; null = not said (or no longer in the house). */
+  paidBy: string | null
+  note: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** Monthly budget of a category, valid from a month on. */
+export interface ExpenseBudget {
+  id: string
+  categoryId: string
+  /** First day of the month ("YYYY-MM-01"). */
+  validFrom: string
+  /** null = no budget from that month on. */
+  amountCents: number | null
+  updatedAt: string
+}

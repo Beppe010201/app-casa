@@ -548,3 +548,136 @@ describe('local copy: upgrade from version 2 (before the calendars)', () => {
     expect((await store.readCalendars())?.calendars).toEqual([calendar()])
   })
 })
+
+describe('local copy: expenses (version 6)', () => {
+  const food = {
+    id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    name: 'Alimentari',
+    icon: '🛒',
+    color: '#16a34a',
+    position: 0,
+    updatedAt: T,
+  }
+  function expense(id: string, spentOn: string, createdAt: string) {
+    return {
+      id,
+      spentOn,
+      amountCents: 1250,
+      categoryId: food.id,
+      paidBy: ME,
+      note: null,
+      createdBy: ME,
+      createdAt,
+      updatedAt: createdAt,
+    }
+  }
+  const older = expense(
+    'd1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1',
+    '2027-03-01',
+    EARLIER,
+  )
+  const newer = expense(
+    'd2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2',
+    '2027-03-02',
+    EARLIER,
+  )
+  const budget = {
+    id: 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1',
+    categoryId: food.id,
+    validFrom: '2027-01-01',
+    amountCents: 40000,
+    updatedAt: T,
+  }
+
+  it('is empty until saved, then gives back what was saved, newest day first', async () => {
+    const store = localStore.forUser(ME)
+    expect(await store.readExpenses()).toBeNull()
+    await store.saveExpenses({
+      expenseCategories: [food],
+      expenses: [older, newer],
+      expenseBudgets: [budget],
+    })
+    expect(await store.readExpenses()).toEqual({
+      expenseCategories: [food],
+      expenses: [newer, older],
+      expenseBudgets: [budget],
+    })
+  })
+
+  it('applies changes: newer wins, deletions remove', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveExpenses({
+      expenseCategories: [food],
+      expenses: [older],
+      expenseBudgets: [],
+    })
+    const changed = { ...older, amountCents: 999, updatedAt: LATER }
+    await store.applyExpenseChange({
+      table: 'expenses',
+      kind: 'upsert',
+      row: changed,
+    })
+    // An older version arriving later does not replace it
+    await store.applyExpenseChange({
+      table: 'expenses',
+      kind: 'upsert',
+      row: older,
+    })
+    expect((await store.readExpenses())?.expenses).toEqual([changed])
+    await store.applyExpenseChange({
+      table: 'expenses',
+      kind: 'delete',
+      id: older.id,
+    })
+    expect((await store.readExpenses())?.expenses).toEqual([])
+  })
+
+  it('a row that does not match counts as "not saved yet"', async () => {
+    const store = localStore.forUser(ME)
+    await store.saveExpenses({
+      expenseCategories: [food],
+      expenses: [older],
+      expenseBudgets: [],
+    })
+    await writeRaw(ME, 'expenses', { ...newer, amountCents: 'tanti' })
+    expect(await store.readExpenses()).toBeNull()
+  })
+
+  it('an upgrade from version 5 keeps the calendars and adds the expenses', async () => {
+    const old = new Dexie(localDbName(ME))
+    old.version(1).stores({
+      meta: 'key',
+      categories: 'id',
+      lists: 'id',
+      items: 'id, listId',
+      products: 'id',
+      templates: 'id',
+    })
+    old.version(2).stores({ outbox: '++seq' })
+    old
+      .version(3)
+      .stores({
+        calendars: 'id',
+        events: 'id',
+        exceptions: 'id',
+        statuses: 'id',
+      })
+    old.version(4).stores({ wasteTypes: 'id' })
+    old.version(5).stores({ fields: 'id', sections: 'id', sectionItems: 'id' })
+    await old.open()
+    await old.table('calendars').put(calendar())
+    old.close()
+
+    const store = localStore.forUser(ME)
+    await store.saveExpenses({
+      expenseCategories: [food],
+      expenses: [],
+      expenseBudgets: [],
+    })
+    expect((await store.readExpenses())?.expenseCategories).toEqual([food])
+    const db = new Dexie(localDbName(ME))
+    await db.open()
+    expect(await db.table('calendars').count()).toBe(1)
+    db.close()
+  })
+})
