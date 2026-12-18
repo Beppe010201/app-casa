@@ -9,7 +9,7 @@
 // Values are never trusted when read: one that does not match its field
 // (e.g. a choice removed later) is simply not shown. Unknown keys (a field
 // deleted, an event moved to another calendar) are dropped at the next save.
-// Photo and attachment fields arrive with Fase 6.
+// Photo and attachment fields arrive with Fase 7.
 
 import { isLocalDate } from '@/lib/recurrence/localDate.ts'
 import { shortDate } from '@/lib/recurrence/describe.ts'

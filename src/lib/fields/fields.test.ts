@@ -60,7 +60,7 @@ describe('fieldSpecSchema', () => {
     expect(fieldSpecSchema.safeParse(TIPO).success).toBe(true)
   })
 
-  it('refuses unknown types (photo arrives with Fase 6) and bad keys', () => {
+  it('refuses unknown types (photo arrives with Fase 7) and bad keys', () => {
     expect(fieldSpecSchema.safeParse({ ...DITTA, type: 'photo' }).success).toBe(
       false,
     )

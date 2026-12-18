@@ -15,7 +15,7 @@ export const SECTION_ITEM_COLUMNS =
   'id, section_id, text, quantity, unit, checked, checked_by, checked_at, position, created_at, updated_at'
 
 /**
- * A field of a type this version does not know (e.g. "photo", Fase 6) does
+ * A field of a type this version does not know (e.g. "photo", Fase 7) does
  * not parse: lists skip it (see parseSome) instead of failing whole.
  */
 export const fieldRowSchema = z
