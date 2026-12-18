@@ -1,7 +1,8 @@
-# Idee per la rifinitura (Fase 8)
+# Idee per la rifinitura (Fase 10)
 
 Qui si annotano idee estetiche e miglioramenti **non urgenti** emersi durante le fasi (di Claude o dell'utente).
-Non si implementano subito: si valutano tutti insieme nella **Fase 8 – Rifinitura** (regola 12 di `CLAUDE.md`).
+Non si implementano subito: si valutano tutti insieme nella **Fase 10 – Rifinitura** (regola 12 di `CLAUDE.md`;
+era la Fase 8 fino al cambio di priorità del 2026-12-18).
 Durante le fasi si correggono subito solo i bug che impediscono l'uso (layout rotto, pagina bianca, testo illeggibile,
 errori).
 

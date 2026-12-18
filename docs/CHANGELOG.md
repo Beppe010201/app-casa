@@ -2,13 +2,21 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 5 – Modelli e campi personalizzati (in corso)
+## Cambio di priorità delle fasi (2026-12-18)
+- Nuovo ordine, scelto dall'utente: Fase 6 **Spese** (nuova), Fase 7 Foto (era la 6), Fase 8 Home "Oggi", Fase 9
+  Notifiche e riepiloghi (era la 7), Fase 10 Rifinitura (era la 8). Bollette (collegate alle spese) e app nativa
+  nella versione 2. Aggiornati `CLAUDE.md` e `IDEE-RIFINITURA.md`; i riferimenti alle fasi nei documenti già
+  chiusi restano com'erano.
 
-### Chiusura (in corso)
+## Fase 5 – Modelli e campi personalizzati (completata il 2026-12-18)
+
+### Chiusura
 - Checklist provata dall'utente sull'anteprima il 2026-12-18: tutto ok. 923 test.
 - Migrazioni 10 e 11 su `casa-prod` il 2026-12-18: 11 su 11; catalogo identico a dev (302 righe, stessa
   impronta); Advisor: solo i 4 avvisi accettati. La casa reale ha ricevuto i 4 modelli di partenza (Trasloco e
   Vacanza senza calendario).
+- Backup esteso a `field_definitions` e `project_sections` (backup manuale di verifica riuscito); unione su
+  `main` il 2026-12-18.
 
 ### Inizio fase
 - Piano approvato il 2026-12-14, con quattro precisazioni dell'utente (`docs/DECISIONI.md`). Su `main` unito

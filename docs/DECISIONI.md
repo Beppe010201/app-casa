@@ -1324,3 +1324,21 @@ Piano approvato il 2026-12-14, sul ramo `fase-5` senza sottofasi (regola 13). Ne
 **Modelli.** Il contenuto di un modello di evento ha il campo facoltativo `noCalendar` (assente = falso, quindi i modelli già salvati si leggono come prima; vale solo per i progetti). Trasloco e Vacanza di partenza diventano "senza calendario": la funzione dei modelli di partenza per le case nuove, e un aggiornamento dei modelli di partenza già creati e **mai modificati** (`updated_at = created_at`).
 
 *Alternative scartate:* un calendario nascosto "Progetti" per ogni casa (dati finti, e i calendari personali avrebbero complicato la visibilità); spostare i progetti di un calendario personale eliminato in "senza calendario" (li renderebbe visibili all'altra persona senza che il proprietario lo scelga).
+
+## 2026-12-18 — Cambio di priorità delle fasi (scelta dell'utente)
+
+**Decisione.** Dopo la Fase 5 il nuovo ordine è:
+
+| Fase | Contenuto | Prima |
+|---|---|---|
+| 6 | **Spese** (nuova): registro, categorie personalizzabili, totali per mese e categoria, budget mensile per categoria con avviso nell'app | — |
+| 7 | Foto, con campi foto/allegato e backup delle foto | Fase 6 |
+| 8 | Home "Oggi" a riquadri, compresi spese e budget | dentro la Fase 8 |
+| 9 | Notifiche e riepiloghi; l'avviso del budget diventa anche notifica | Fase 7 |
+| 10 | Rifinitura grafica, accessibilità, peso dell'app (`docs/IDEE-RIFINITURA.md` resta valido) | Fase 8 |
+
+Versione 2: bollette (collegate al registro spese), schede apparecchi, prezzi e negozi, app nativa (prima nella versione 3).
+
+**Fuori dal perimetro delle Spese:** la divisione dei conti tra le due persone ("chi deve quanto").
+
+**Nota sui documenti.** Le voci già scritte (questo file, CHANGELOG, checklist chiuse) citano le fasi con i numeri di allora e non si correggono: "Fase 6" lì significa Foto, "Fase 7" Notifiche, "Fase 8" Rifinitura. La regola 12 di `CLAUDE.md` (estetica) vale ora per la **Fase 10**.
