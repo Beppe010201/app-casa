@@ -1,5 +1,5 @@
 -- Permission check (GRANT + RLS) for profiles, households, members, invites,
--- shopping list, calendars and waste collection.
+-- shopping list, calendars, waste collection, templates, projects and expenses.
 --
 -- Run ONLY on casa-dev: npx supabase db query --remote -f supabase/tests/rls_check.sql
 -- Self-contained: it creates two temporary accounts (A and B) and needs no
@@ -59,6 +59,14 @@ declare
   cal_tmp uuid;
   ev_keep uuid;
   ev_gone uuid;
+  -- Expenses (migration 12)
+  ecat_a uuid;
+  ecat_a2 uuid;
+  ecat_b uuid;
+  exp_a uuid;
+  exp_b uuid;
+  exp_bb uuid;
+  bud_a uuid;
 begin
   -- ------------------------------------------------------------- setup (admin)
   -- Two temporary accounts, created here and removed by the final rollback
@@ -84,7 +92,8 @@ begin
     'profiles', 'households', 'household_members', 'household_invites',
     'shopping_categories', 'templates', 'lists', 'products', 'list_items', 'stores', 'product_prices',
     'calendars', 'events', 'event_exceptions', 'occurrence_status', 'waste_types',
-    'field_definitions', 'project_sections', 'section_items'
+    'field_definitions', 'project_sections', 'section_items',
+    'expense_categories', 'expenses', 'expense_budgets'
   ] loop
     begin
       execute format('select 1 from public.%I limit 1', t);
@@ -923,6 +932,146 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
 
+  -- ------------------------------------------------------------- expenses (A)
+  -- E1. Each new house got the seven starting categories, without budgets
+  select count(*) into n from public.expense_categories where household_id = ha;
+  if n <> 7 then raise exception 'FAIL E1: % categorie delle spese di partenza', n; end if;
+  select count(*) into n from public.expense_budgets where household_id = ha;
+  if n <> 0 then raise exception 'FAIL E1: budget di partenza presenti (%)', n; end if;
+  select id into ecat_a from public.expense_categories where household_id = ha and name = 'Alimentari';
+  select id into ecat_a2 from public.expense_categories where household_id = ha and name = 'Altro';
+  checks := checks + 1;
+
+  -- E2. An expense paid by A; the author is written by the database
+  insert into public.expenses (household_id, spent_on, amount_cents, category_id, paid_by, note)
+  values (ha, '2027-03-31', 1250, ecat_a, a, 'Spesa grande')
+  returning id into exp_a;
+  select count(*) into n from public.expenses where id = exp_a and created_by = a;
+  if n <> 1 then raise exception 'FAIL E2: spesa non creata o autore sbagliato'; end if;
+  insert into public.expenses (household_id, spent_on, amount_cents)
+  values (ha, '2027-04-01', 99);
+  checks := checks + 1;
+
+  -- E3. Amount above zero and within the limit; no blank note
+  foreach t in array array['0', '-100', '100000001'] loop
+    begin
+      execute format('insert into public.expenses (household_id, spent_on, amount_cents) values (%L, %L, %s)',
+        ha, '2027-03-01', t);
+      raise exception 'FAIL E3: importo % accettato', t;
+    exception when others then
+      if sqlstate <> '23514' then raise; end if;
+    end;
+  end loop;
+  begin
+    insert into public.expenses (household_id, spent_on, amount_cents, note) values (ha, '2027-03-01', 100, ' ');
+    raise exception 'FAIL E3: nota vuota accettata';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  checks := checks + 1;
+
+  -- E4. "Who paid" is a member of the same house (B is not, yet)
+  begin
+    insert into public.expenses (household_id, spent_on, amount_cents, paid_by) values (ha, '2027-03-01', 100, b);
+    raise exception 'FAIL E4: pagata da chi non è della casa';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- E5. The author cannot be chosen by the app
+  begin
+    insert into public.expenses (household_id, spent_on, amount_cents, created_by) values (ha, '2027-03-01', 100, b);
+    raise exception 'FAIL E5: autore della spesa scelto dall''app';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+
+  -- E6. Budgets: from the first day of a month, one row per month; only the
+  -- amount can change; "no budget from this month" is a row without amount
+  insert into public.expense_budgets (household_id, category_id, valid_from, amount_cents)
+  values (ha, ecat_a, '2027-01-01', 40000)
+  returning id into bud_a;
+  insert into public.expense_budgets (household_id, category_id, valid_from, amount_cents)
+  values (ha, ecat_a, '2027-06-01', null);
+  update public.expense_budgets set amount_cents = 45000 where id = bud_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL E6: importo del budget non modificato'; end if;
+  begin
+    insert into public.expense_budgets (household_id, category_id, valid_from, amount_cents)
+    values (ha, ecat_a, '2027-02-15', 100);
+    raise exception 'FAIL E6: budget non dal primo del mese';
+  exception when others then
+    if sqlstate <> '23514' then raise; end if;
+  end;
+  begin
+    insert into public.expense_budgets (household_id, category_id, valid_from, amount_cents)
+    values (ha, ecat_a, '2027-01-01', 100);
+    raise exception 'FAIL E6: due budget nello stesso mese';
+  exception when others then
+    if sqlstate <> '23505' then raise; end if;
+  end;
+  begin
+    update public.expense_budgets set valid_from = '2027-02-01' where id = bud_a;
+    raise exception 'FAIL E6: mese del budget modificato';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+  checks := checks + 1;
+
+  -- E7. Nothing across households: expense or budget in B's house, or with
+  -- B's category
+  perform set_config('role', 'postgres', true);
+  select id into ecat_b from public.expense_categories where household_id = hb and name = 'Alimentari';
+  perform set_config('role', 'authenticated', true);
+  begin
+    insert into public.expenses (household_id, spent_on, amount_cents) values (hb, '2027-03-01', 100);
+    raise exception 'FAIL E7: spesa nella casa di B';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+  begin
+    insert into public.expenses (household_id, spent_on, amount_cents, category_id) values (ha, '2027-03-01', 100, ecat_b);
+    raise exception 'FAIL E7: spesa con una categoria di B';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+  end;
+  begin
+    insert into public.expense_budgets (household_id, category_id, valid_from, amount_cents)
+    values (ha, ecat_b, '2027-01-01', 100);
+    raise exception 'FAIL E7: budget per una categoria di B';
+  exception when others then
+    if sqlstate <> '23503' then raise; end if;
+  end;
+  checks := checks + 1;
+
+  -- E8. Deleting a category keeps its expenses, without category, and
+  -- deletes its budgets
+  update public.expenses set category_id = ecat_a2 where id = exp_a;
+  insert into public.expense_budgets (household_id, category_id, valid_from, amount_cents)
+  values (ha, ecat_a2, '2027-01-01', 1000);
+  delete from public.expense_categories where id = ecat_a2;
+  select count(*) into n from public.expenses where id = exp_a and category_id is null;
+  if n <> 1 then raise exception 'FAIL E8: spesa persa o ancora con la categoria eliminata'; end if;
+  select count(*) into n from public.expense_budgets where category_id = ecat_a2;
+  if n <> 0 then raise exception 'FAIL E8: budget della categoria eliminata rimasti'; end if;
+  update public.expenses set category_id = ecat_a where id = exp_a;
+  checks := checks + 1;
+
+  -- E9. anon sees nothing of the expenses
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  begin
+    perform 1 from public.expenses where id = exp_a;
+    raise exception 'FAIL E9: anon legge le spese';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+    checks := checks + 1;
+  end;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+
   -- S13. B (other house) sees nothing of A's shopping data and cannot touch it
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.lists where household_id = ha;
@@ -1006,6 +1155,32 @@ begin
   update public.section_items set checked = true where id = si_nc;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL N7: B spunta una voce del progetto senza calendario di A'; end if;
+  checks := checks + 1;
+
+  -- E10. B (other house) sees nothing of A's expenses and cannot touch them;
+  -- B writes an expense of its own, paid by itself (used by E11)
+  select count(*) into n from public.expenses where household_id = ha;
+  if n <> 0 then raise exception 'FAIL E10: B vede le spese di A'; end if;
+  select count(*) into n from public.expense_categories where household_id = ha;
+  if n <> 0 then raise exception 'FAIL E10: B vede le categorie delle spese di A'; end if;
+  select count(*) into n from public.expense_budgets where household_id = ha;
+  if n <> 0 then raise exception 'FAIL E10: B vede i budget di A'; end if;
+  update public.expenses set amount_cents = 1 where id = exp_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL E10: B modifica una spesa di A'; end if;
+  delete from public.expense_budgets where id = bud_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL E10: B elimina un budget di A'; end if;
+  insert into public.expenses (household_id, spent_on, amount_cents, paid_by)
+  values (hb, '2027-03-02', 500, b)
+  returning id into exp_bb;
+  checks := checks + 1;
+
+  -- E14. Expense tables are published for realtime
+  select count(*) into n from pg_catalog.pg_publication_tables
+  where pubname = 'supabase_realtime' and schemaname = 'public'
+    and tablename in ('expense_categories', 'expenses', 'expense_budgets');
+  if n <> 3 then raise exception 'FAIL E14: % tabelle delle spese nel realtime', n; end if;
   checks := checks + 1;
 
   -- F14. The new tables are published for realtime
@@ -1095,6 +1270,12 @@ begin
   -- B leaves its house (admin, test only) so it can join A's house
   perform set_config('role', 'postgres', true);
   delete from public.household_members where user_id = b;
+
+  -- E11. B left its house (it was the only member): its expense stays, with
+  -- "who paid" empty; leaving was not blocked
+  select count(*) into n from public.expenses where id = exp_bb and paid_by is null;
+  if n <> 1 then raise exception 'FAIL E11: spesa persa o "chi ha pagato" non svuotato'; end if;
+  checks := checks + 1;
 
   perform set_config('role', 'service_role', true);
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
@@ -1319,6 +1500,37 @@ begin
   select count(*) into n from public.project_sections where event_id = ev_pp;
   if n <> 0 then raise exception 'FAIL N10: sezioni del progetto personale rimaste'; end if;
   perform set_config('role', 'authenticated', true);
+  checks := checks + 1;
+
+  -- E12. Now a housemate, B sees A's expenses and budgets, writes one paid
+  -- by itself and changes A's
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.expenses where household_id = ha;
+  if n <> 2 then raise exception 'FAIL E12: B vede % spese della casa', n; end if;
+  select count(*) into n from public.expense_budgets where household_id = ha;
+  if n <> 2 then raise exception 'FAIL E12: B vede % budget della casa', n; end if;
+  insert into public.expenses (household_id, spent_on, amount_cents, category_id, paid_by)
+  values (ha, '2027-03-03', 2000, ecat_a, b)
+  returning id into exp_b;
+  update public.expenses set note = 'Corretta da B', paid_by = b where id = exp_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL E12: B non modifica una spesa della casa'; end if;
+  checks := checks + 1;
+
+  -- E13. B is taken out of the house (admin): A stays; B's expenses stay,
+  -- with "who paid" empty, and A still sees them
+  perform set_config('role', 'postgres', true);
+  delete from public.household_members where user_id = b;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL E13: B non tolto dalla casa'; end if;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.expenses where id in (exp_a, exp_b) and paid_by is null;
+  if n <> 2 then raise exception 'FAIL E13: spese di B perse o "chi ha pagato" non svuotato (%)', n; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.expenses where household_id = ha;
+  if n <> 0 then raise exception 'FAIL E13: B, uscito dalla casa, vede ancora % spese', n; end if;
   checks := checks + 1;
 
   -- 35. An expired code is refused
