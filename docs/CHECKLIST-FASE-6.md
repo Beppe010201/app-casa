@@ -45,5 +45,5 @@ sotto.
 
 ## Esito
 
-Provata dall'utente sull'anteprima il 2026-12-18: tutto ok, nessuna osservazione. Prossimi passi, con conferma:
-migrazione 12 su `casa-prod`, backup esteso a `expenses`, unione su `main`.
+Provata dall'utente sull'anteprima il 2026-12-18: tutto ok, nessuna osservazione. Poi, con
+conferma: migrazione 12 su `casa-prod`, backup esteso a `expenses`, unione su `main`.

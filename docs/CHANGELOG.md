@@ -2,7 +2,13 @@
 
 Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECISIONI.md](DECISIONI.md).
 
-## Fase 6 – Spese (in corso, ramo `fase-6`)
+## Fase 6 – Spese (completata il 2026-12-18)
+
+### Chiusura
+- Checklist provata dall'utente sull'anteprima il 2026-12-18: tutto ok. 1024 test.
+- Migrazione 12 su `casa-prod` il 2026-12-18: 12 su 12; catalogo identico a dev (342 righe, stessa impronta);
+  Advisor: solo i 4 avvisi accettati. La casa reale ha ricevuto le 7 categorie di partenza, senza budget.
+- Backup esteso a `expenses` (backup manuale di verifica riuscito); unione su `main` il 2026-12-18.
 
 ### Inizio fase
 - Piano approvato il 2026-12-18, con due precisazioni dell'utente (`docs/DECISIONI.md`). Ramo `fase-6` da `main`.
@@ -10,7 +16,7 @@ Le modifiche più recenti sono in alto. Le scelte e i loro motivi sono in [DECIS
 - `npm audit` senza problemi; override di `glob` ancora necessario (`workbox-build` 7.4.1 chiede ancora `glob`
   11); `@vitejs/plugin-react` 6.3.1 ancora rifiutato da `npm` per lo stesso conflitto (non forzato).
 
-### Database (solo su `casa-dev`)
+### Database
 - Migrazione 12 `expenses`:
   - `expense_categories` (nome, emoji, colore, ordine), con 7 categorie di partenza per ogni casa, anche quelle
     esistenti (Alimentari, Casa, Bollette, Auto, Salute, Svago, Altro);
