@@ -24,38 +24,39 @@ sotto.
 
 ## 1. Campi personalizzati
 
-- [ ] Impostazioni → Calendari → **Campi degli eventi** di un calendario: un campo numero con unità (es. Costo,
+- [x] Impostazioni → Calendari → **Campi degli eventi** di un calendario: un campo numero con unità (es. Costo,
       €) e una scelta singola; compilati in un evento, si leggono nella sua pagina **anche sull'altro dispositivo**
-- [ ] Lista → Gestisci → **Campi delle voci**: un campo (es. Marca); compilato in una voce, compare sotto la voce
-- [ ] Un campo **link**: si apre in una nuova scheda; un campo rinominato tiene i valori già scritti
+- [x] Lista → Gestisci → **Campi delle voci**: un campo (es. Marca); compilato in una voce, compare sotto la voce
+- [x] Un campo **link**: si apre in una nuova scheda; un campo rinominato tiene i valori già scritti
 
 ## 2. Progetti (in due)
 
-- [ ] Menu → **Progetti** → Nuovo progetto → **Parti da un modello** → Trasloco: arriva con le sezioni e le voci
-- [ ] Una voce spuntata sul telefono compare spuntata sul PC **senza ricaricare**, e il conteggio "x di y" cambia
-- [ ] Senza rete sul telefono: la voce si spunta e parte quando torna la rete
-- [ ] Un evento normale → **Trasforma in progetto**; il progetto si vede nei Calendari con 📋
-- [ ] Eliminando un progetto la conferma dice che spariscono anche sezioni e voci
-- [ ] **Progetto senza calendario** (Nuovo progetto, calendario "---"): lo vede e lo modifica anche l'altro
+- [x] Menu → **Progetti** → Nuovo progetto → **Parti da un modello** → Trasloco: arriva con le sezioni e le voci
+- [x] Una voce spuntata sul telefono compare spuntata sul PC **senza ricaricare**, e il conteggio "x di y" cambia
+- [x] Senza rete sul telefono: la voce si spunta e parte quando torna la rete
+- [x] Un evento normale → **Trasforma in progetto**; il progetto si vede nei Calendari con 📋
+- [x] Eliminando un progetto la conferma dice che spariscono anche sezioni e voci
+- [x] **Progetto senza calendario** (Nuovo progetto, calendario "---"): lo vede e lo modifica anche l'altro
       account, compare solo in Progetti; poi, dalla sua pagina, messo in un calendario condiviso compare anche lì.
       Eliminando quel calendario la conferma dice che il progetto resta, e resta davvero (con sezioni e voci)
 
 ## 3. Modelli
 
-- [ ] Un progetto modificato (sezione in più) → **Salva come modello**; poi **Aggiorna il modello** dopo un'altra
+- [x] Un progetto modificato (sezione in più) → **Salva come modello**; poi **Aggiorna il modello** dopo un'altra
       modifica: in Impostazioni → Modelli il contenuto è quello nuovo
-- [ ] Impostazioni → Calendari → **Nuovo calendario da modello** → Manutenzioni: arriva con i 3 campi
-- [ ] Un calendario esistente → matita → **Salva come modello**; il modello compare in Impostazioni → Modelli →
+- [x] Impostazioni → Calendari → **Nuovo calendario da modello** → Manutenzioni: arriva con i 3 campi
+- [x] Un calendario esistente → matita → **Salva come modello**; il modello compare in Impostazioni → Modelli →
       Calendari, anche sull'altro account
-- [ ] Impostazioni → Modelli: i gruppi **Liste / Eventi e progetti / Calendari**; rinominare ed eliminare un
+- [x] Impostazioni → Modelli: i gruppi **Liste / Eventi e progetti / Calendari**; rinominare ed eliminare un
       modello
 
 ## 4. Aspetto (telefono)
 
-- [ ] Editor dei campi, pagina del progetto e pagina Modelli leggibili su telefono, anche con il testo
+- [x] Editor dei campi, pagina del progetto e pagina Modelli leggibili su telefono, anche con il testo
       ingrandito dalle impostazioni del telefono
-- [ ] iPhone (se possibile): spuntare una voce di un progetto e scrivere un campo personalizzato
+- [x] iPhone (se possibile): spuntare una voce di un progetto e scrivere un campo personalizzato
 
 ## Esito
 
-_(da compilare dopo la prova)_
+Provata dall'utente sull'anteprima il 2026-12-18: tutto ok, nessuna osservazione (comprese le voci sui progetti
+senza calendario). Prossimi passi, con conferma: migrazioni 10 e 11 su `casa-prod`, backup esteso, unione su `main`.
